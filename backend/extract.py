@@ -1,0 +1,208 @@
+# backend/extract.py
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Dict, Optional, Tuple
+
+import ssl
+
+import httpx
+import trafilatura
+
+try:
+    import truststore
+    _SSL_CTX = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+except Exception:
+    _SSL_CTX = True  # httpx default
+from bs4 import BeautifulSoup
+
+
+@dataclass
+class ExtractResult:
+    ok: bool
+    text: str
+    title: Optional[str] = None
+    byline_present: Optional[bool] = None
+    date_present: Optional[bool] = None
+    error: Optional[str] = None
+    details: Optional[Dict] = None
+
+
+def _detect_byline_and_date(html: str) -> Tuple[bool, bool]:
+    soup = BeautifulSoup(html, "lxml")
+
+    # Byline heuristics
+    byline = False
+    # Common meta tags
+    for name in ["author", "article:author", "parsely-author"]:
+        tag = soup.find("meta", attrs={"name": name}) or soup.find("meta", attrs={"property": name})
+        if tag and (tag.get("content") or "").strip():
+            byline = True
+            break
+
+    # Common visible patterns
+    if not byline:
+        text = soup.get_text(" ", strip=True)[:5000].lower()
+        if re.search(r"\bby\s+[a-z][a-z .'-]{2,40}\b", text):
+            byline = True
+
+    # Date heuristics
+    date = False
+    for name in ["article:published_time", "date", "pubdate", "publish-date", "parsely-pub-date"]:
+        tag = soup.find("meta", attrs={"name": name}) or soup.find("meta", attrs={"property": name})
+        if tag and (tag.get("content") or "").strip():
+            date = True
+            break
+
+    if not date:
+        # <time datetime="...">
+        t = soup.find("time")
+        if t and ((t.get("datetime") or "").strip() or (t.get_text(strip=True) or "").strip()):
+            date = True
+
+    return byline, date
+
+
+def _is_twitter_url(url: str) -> bool:
+    return "twitter.com" in url.lower() or "x.com" in url.lower()
+
+
+async def _extract_tweet(url: str, timeout_s: float = 10.0) -> ExtractResult:
+    """Extract tweet text via the public oEmbed API (no auth required)."""
+    oembed_url = f"https://publish.twitter.com/oembed?url={url}&omit_script=true"
+    try:
+        async with httpx.AsyncClient(follow_redirects=True, timeout=timeout_s, verify=_SSL_CTX) as client:
+            resp = await client.get(oembed_url)
+            if resp.status_code >= 400:
+                return ExtractResult(ok=False, text="", error="Tweet not found or unavailable.",
+                                     details={"status_code": resp.status_code})
+            data = resp.json()
+    except Exception as e:
+        return ExtractResult(ok=False, text="", error="Tweet fetch error.", details={"exception": str(e)})
+
+    # Extract plain text from the HTML snippet
+    html_snippet = data.get("html", "")
+    author = data.get("author_name", "")
+    soup = BeautifulSoup(html_snippet, "lxml")
+    # The tweet text is in <p> tags inside the blockquote
+    paragraphs = soup.find_all("p")
+    text = " ".join(p.get_text(" ", strip=True) for p in paragraphs).strip()
+    if not text:
+        return ExtractResult(ok=False, text="", error="Could not extract tweet text.")
+
+    full_text = f"Tweet by {author}:\n{text}" if author else text
+    return ExtractResult(ok=True, text=full_text, title=f"Tweet by {author}", byline_present=bool(author), date_present=False)
+
+
+_MIN_TEXT = 100  # minimum characters to consider extraction successful
+
+_FETCH_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Cache-Control": "no-cache",
+    "Pragma": "no-cache",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "none",
+    "Sec-Fetch-User": "?1",
+    "Upgrade-Insecure-Requests": "1",
+}
+
+
+def _trafilatura_extract(html: str, favor_precision: bool) -> Optional[str]:
+    try:
+        result = trafilatura.extract(
+            html,
+            include_comments=False,
+            include_tables=False,
+            favor_precision=favor_precision,
+            no_fallback=False,
+        )
+        text = (result or "").strip()
+        return text if len(text) >= _MIN_TEXT else None
+    except Exception:
+        return None
+
+
+def _readability_extract(html: str) -> Optional[str]:
+    try:
+        from readability import Document  # type: ignore
+        doc = Document(html)
+        summary_html = doc.summary()
+        soup = BeautifulSoup(summary_html, "lxml")
+        text = soup.get_text("\n", strip=True).strip()
+        return text if len(text) >= _MIN_TEXT else None
+    except Exception:
+        return None
+
+
+def _raw_body_extract(html: str) -> Optional[str]:
+    """Last-resort: strip all tags and return whatever text is in <body>."""
+    try:
+        soup = BeautifulSoup(html, "lxml")
+        for tag in soup(["script", "style", "nav", "header", "footer", "aside"]):
+            tag.decompose()
+        body = soup.find("body")
+        text = (body or soup).get_text(" ", strip=True).strip()
+        return text if len(text) >= _MIN_TEXT else None
+    except Exception:
+        return None
+
+
+async def fetch_and_extract(url: str, timeout_s: float = 15.0) -> ExtractResult:
+    if _is_twitter_url(url):
+        return await _extract_tweet(url, timeout_s=timeout_s)
+
+    try:
+        async with httpx.AsyncClient(
+            follow_redirects=True, timeout=timeout_s,
+            headers=_FETCH_HEADERS, verify=_SSL_CTX,
+        ) as client:
+            resp = await client.get(url)
+            ct = resp.headers.get("content-type", "")
+            if resp.status_code >= 400:
+                return ExtractResult(
+                    ok=False, text="",
+                    error="URL fetch failed.",
+                    details={"status_code": resp.status_code, "content_type": ct},
+                )
+            html = resp.text
+    except Exception as e:
+        return ExtractResult(ok=False, text="", error="URL fetch error.", details={"exception": str(e)})
+
+    byline, date = _detect_byline_and_date(html)
+    title = None
+    try:
+        soup = BeautifulSoup(html, "lxml")
+        if soup.title and soup.title.string:
+            title = soup.title.string.strip()[:200]
+    except Exception:
+        pass
+
+    # Extraction cascade: precision → recall → readability → raw body
+    extracted = (
+        _trafilatura_extract(html, favor_precision=True)
+        or _trafilatura_extract(html, favor_precision=False)
+        or _readability_extract(html)
+        or _raw_body_extract(html)
+    )
+
+    if not extracted:
+        return ExtractResult(
+            ok=False, text="",
+            error="Article extraction failed.",
+            details={"reason": "All extraction methods returned too little text."},
+            title=title, byline_present=byline, date_present=date,
+        )
+
+    return ExtractResult(
+        ok=True, text=extracted,
+        title=title, byline_present=byline, date_present=date,
+    )

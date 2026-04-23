@@ -883,6 +883,14 @@ footer {
             <div class="section-body" id="claimsBody"></div>
           </div>
 
+          <div class="section" id="secAI" style="display:none">
+            <div class="section-head" onclick="toggleSection('secAI')">
+              <span class="section-name">AI GENERATION ANALYSIS</span>
+              <span class="section-chevron">▼</span>
+            </div>
+            <div class="section-body" id="aiBody"></div>
+          </div>
+
           <div class="section" id="secWeb" style="display:none">
             <div class="section-head" onclick="toggleSection('secWeb')">
               <span class="section-name">WEB SOURCES</span>
@@ -1076,6 +1084,27 @@ function renderResults(d) {
       `;
       claimsBody.appendChild(card);
     });
+  }
+
+  // AI detection
+  const aiBody = document.getElementById('aiBody');
+  const secAI = document.getElementById('secAI');
+  const aiData = d.ai_generated;
+  if (aiData) {
+    secAI.style.display = '';
+    const verdictColors = { likely_ai: 'var(--red)', possibly_ai: 'var(--accent)', unclear: 'var(--text)', likely_human: 'var(--green)' };
+    const verdictLabels = { likely_ai: 'LIKELY AI-GENERATED', possibly_ai: 'POSSIBLY AI-GENERATED', unclear: 'UNCLEAR', likely_human: 'LIKELY HUMAN-WRITTEN' };
+    const color = verdictColors[aiData.verdict] || 'var(--text)';
+    const label = verdictLabels[aiData.verdict] || aiData.verdict.toUpperCase();
+    aiBody.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid ${color};border-radius:3px;background:var(--bg2);margin-bottom:8px">
+        <span style="font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:0.1em;color:${color}">${esc(label)}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text2)">${Math.round(aiData.confidence * 100)}% confidence</span>
+      </div>
+      ${aiData.signals?.length ? `<div class="bullet-list">${aiData.signals.map(s => `<div class="bullet-item">${esc(s)}</div>`).join('')}</div>` : ''}
+    `;
+  } else {
+    secAI.style.display = 'none';
   }
 
   // Web sources

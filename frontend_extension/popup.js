@@ -224,6 +224,47 @@ function renderResults(data) {
     });
   }
 
+  // AI detection
+  const aiBody = $("aiDetectionBody");
+  const aiData = data.ai_generated;
+  if (aiData) {
+    const verdictClass = { likely_ai: "harm-high", possibly_ai: "harm-medium", unclear: "", likely_human: "harm-low" }[aiData.verdict] || "";
+    const verdictLabel = { likely_ai: "LIKELY AI-GENERATED", possibly_ai: "POSSIBLY AI-GENERATED", unclear: "UNCLEAR", likely_human: "LIKELY HUMAN-WRITTEN" }[aiData.verdict] || aiData.verdict.toUpperCase();
+    aiBody.innerHTML = `
+      <div class="ai-verdict ${verdictClass}">
+        <span class="ai-verdict-label">${verdictLabel}</span>
+        <span class="ai-verdict-conf">${Math.round(aiData.confidence * 100)}%</span>
+      </div>
+      ${aiData.signals?.length ? `
+        <div class="claim-signals" style="margin-top:6px">
+          <div class="claim-signals-label">SIGNALS</div>
+          ${aiData.signals.map(s => `<div class="signal-item">${escHtml(s)}</div>`).join("")}
+        </div>` : ""}
+    `;
+  } else {
+    aiBody.innerHTML = `<div class="signal-item">AI detection unavailable.</div>`;
+  }
+
+  // Web sources (SERPAPI)
+  const webSection = $("webSection");
+  const webSourcesBody = $("webSourcesBody");
+  webSourcesBody.innerHTML = "";
+  const webSources = data.web_sources || [];
+  if (webSources.length) {
+    webSection.style.display = "";
+    webSources.forEach(entry => {
+      const group = document.createElement("div");
+      group.className = "signal-group";
+      group.innerHTML = `
+        <div class="signal-group-label">${escHtml(entry.claim)}</div>
+        ${entry.snippets.map(s => `<div class="signal-item">${escHtml(s)}</div>`).join("")}
+      `;
+      webSourcesBody.appendChild(group);
+    });
+  } else {
+    webSection.style.display = "none";
+  }
+
   // Manipulation signals
   const manip = data.manipulation_signals || {};
   const manipBody = $("manipulationBody");

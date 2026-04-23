@@ -43,6 +43,14 @@ Checkability = Literal["low", "medium", "high"]
 TimeSensitivity = Literal["low", "medium", "high"]
 PotentialHarm = Literal["low", "medium", "high"]
 PrimarySourcesCited = Literal["none", "weak", "moderate", "strong", "unknown"]
+AiGeneratedVerdict = Literal["likely_ai", "possibly_ai", "unclear", "likely_human"]
+
+
+class AiGenerated(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    verdict: AiGeneratedVerdict
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    signals: List[StrictStr]
 
 
 class AnalyzeMetadata(BaseModel):
@@ -134,4 +142,5 @@ class AnalyzeResponse(BaseModel):
     transparency: Transparency
     uncertainty_and_limits: List[StrictStr]
     notes: StrictStr
+    ai_generated: Optional[AiGenerated] = None
     web_sources: Optional[List[WebSourceEntry]] = None

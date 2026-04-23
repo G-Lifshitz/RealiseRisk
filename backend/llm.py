@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import ssl
 
@@ -17,44 +17,58 @@ try:
 except Exception:
     _SSL_CTX = True
 
-from .models import AnalyzeResponse, WebSourceEntry
+from .models import AiGenerated, AnalyzeResponse, WebSourceEntry
 from .search import search_claims
 from .utils import truncate
 
 
-ANALYSIS_SYSTEM_PROMPT = """You are a careful assistant that analyzes content for (1) AI-generated text signals and (2) misinformation-risk signals.
-You MUST NOT claim definitive truth or falsehood. You only surface risk signals, uncertainties, and concrete verification steps.
-You MUST output STRICT JSON matching the provided schema. No markdown. No extra keys. No trailing commentary.
-All claims you extract MUST be grounded in the input text exactly as written (paraphrase allowed but no new facts).
-If the input has no clear claims, return an empty claims list and explain limits in uncertainty_and_limits.
-"""
+ANALYSIS_SYSTEM_PROMPT = """You are an expert misinformation analyst. Analyze content for risk signals and AI-generation patterns.
+Output STRICT JSON only — no markdown, no extra keys, no comments. Claims MUST be directly grounded in the input text.
 
-ANALYSIS_USER_PROMPT_TEMPLATE = """Analyze the content below. Return JSON only — no markdown, no extra keys.
+RISK LEVEL — pick one decisively, don't default to "medium":
+  high:    Makes specific unverifiable factual claims; fabricates/omits critical context; uses fear, urgency, or identity-threat tactics; attributes fake quotes or statistics
+  medium:  Contains checkable claims without sources; uses emotional framing that could mislead; notable selection bias or framing
+  low:     Claims are clearly opinionated or well-sourced; balanced tone; no deception tactics detected
+  unknown: Too short, no discernible claims, or non-text content
 
-Schema:
+AI GENERATION — require strong concrete evidence; default to "unclear" when in doubt:
+  likely_ai:    3+ specific signals: em-dash overuse (>1 per 80 words), rare AI phrases (delve, pivotal, seamlessly, "in the realm of", "it is worth noting that"), zero contractions across 150+ words of conversational text, AND robotic colon-then-bullet structure throughout
+  possibly_ai:  2 strong signals clearly present; formal or academic human writing does NOT qualify — contractions absent in journalism/news is normal
+  unclear:      1–2 weak signals or content is formal/journalistic (absence of contractions alone is NOT a signal for news/academic text)
+  likely_human: Natural voice, contractions, personal anecdotes, imperfect phrasing, varied sentence rhythm
+
+Be specific in all signal descriptions — name the exact phrase, statistic, or pattern."""
+
+ANALYSIS_USER_PROMPT_TEMPLATE = """Analyze this content. Return JSON only.
+
 {
-  "summary": str,
-  "overall_risk": {"level": "low"|"medium"|"high"|"unknown", "confidence": float 0-1, "rationale": [str]},
+  "summary": "2-3 sentences: what this content is and your overall assessment",
+  "overall_risk": {"level": "low"|"medium"|"high"|"unknown", "confidence": 0.0-1.0, "rationale": ["specific reason — name the exact claim, tactic, or phrase"]},
   "claims": [{
-    "claim_id": str (e.g. "C1", "C2"),
-    "claim_text": str,
+    "claim_id": "C1",
+    "claim_text": "exact or close paraphrase from the text",
     "claim_type": "verifiable_fact"|"causal_claim"|"numerical_claim"|"quote_claim"|"identity_claim"|"medical_claim"|"legal_claim"|"financial_claim"|"prediction"|"opinion_or_value"|"call_to_action"|"other",
     "topic": "public_health"|"politics"|"conflict"|"crime"|"finance"|"climate"|"science"|"tech"|"entertainment"|"other",
     "specificity": "low"|"medium"|"high",
     "checkability": "low"|"medium"|"high",
     "time_sensitivity": "low"|"medium"|"high",
     "potential_harm": "low"|"medium"|"high",
-    "risk_signals": [str],
-    "missing_context": [str],
-    "recommended_verification_steps": [str]
+    "risk_signals": ["e.g. 'no source cited for this statistic'", "e.g. 'contradicts CDC data'"],
+    "missing_context": ["e.g. 'no comparison group mentioned'"],
+    "recommended_verification_steps": ["e.g. 'Search PubMed for the cited study title'", "e.g. 'Check WHO for official figures'"]
   }],
-  "manipulation_signals": {"language_cues": [str], "structure_cues": [str], "source_cues": [str], "media_cues": [str], "engagement_cues": [str]},
-  "transparency": {"byline_present": bool, "date_present": bool, "primary_sources_cited": "none"|"weak"|"moderate"|"strong"|"unknown", "evidence_quality_notes": [str]},
-  "uncertainty_and_limits": [str],
-  "notes": str
+  "manipulation_signals": {
+    "language_cues": ["e.g. fear framing: 'they don't want you to know'"],
+    "structure_cues": ["e.g. headline overstates findings"],
+    "source_cues": ["e.g. no author or institution listed"],
+    "media_cues": ["e.g. image unrelated to story"],
+    "engagement_cues": ["e.g. 'share before it's deleted'"]
+  },
+  "transparency": {"byline_present": bool, "date_present": bool, "primary_sources_cited": "none"|"weak"|"moderate"|"strong"|"unknown", "evidence_quality_notes": ["note"]},
+  "uncertainty_and_limits": ["e.g. 'content is too short to assess fully'"],
+  "notes": "anything not captured above",
+  "ai_generated": {"verdict": "likely_ai"|"possibly_ai"|"unclear"|"likely_human", "confidence": 0.0-1.0, "signals": ["name specific phrase or pattern observed"]}
 }
-
-Rules: claims must be grounded in the input; use cautious language; overall_risk reflects misleading/unverified risk not truth.
 
 Metadata: {metadata_json}
 
@@ -62,29 +76,24 @@ Content:
 {content}
 """
 
-SELFCHECK_SYSTEM_PROMPT = """You are a strict fact-checker, adversarial reviewer, and JSON schema validator.
-You will be given (A) the original input content and (B) a candidate JSON analysis.
+SELFCHECK_SYSTEM_PROMPT = """You are a JSON validator and fact-checker. Review this analysis of content.
 
-Check ALL of the following:
-1) Every extracted claim is directly grounded in the input content — no invented facts allowed.
-2) Using your own knowledge, flag any claims that appear factually incorrect, outdated, or misleading. Add these as risk_signals or missing_context in the corrected output.
-3) Check that recommended_verification_steps are concrete and specific (not generic like "consult an expert"). Improve them if vague.
-4) Ensure manipulation_signals are thorough — emotional language, urgency framing, false balance, loaded terms.
-5) The JSON output contains ONLY keys from the schema with correct types.
+Check only:
+1) Every claim.claim_text must be directly present in the original content — remove any that are invented.
+2) risk_signals and recommended_verification_steps must be specific (not generic like "consult an expert").
+3) overall_risk.level must match the evidence in rationale — if rationale is weak, lower the confidence.
+4) JSON must exactly match the schema with correct types.
 
-Be adversarial: assume the content is trying to mislead and look for what the first-pass analysis missed.
-If ANY issues found, produce a fully corrected analysis JSON.
-Return STRICT JSON only: {"ok": boolean, "issues": [string], "corrected": object|null}.
-Do not include markdown."""
+Return STRICT JSON: {"ok": true} if no issues, or {"ok": false, "corrected": <full corrected object>}.
+No markdown, no explanation outside the JSON."""
 
 SELFCHECK_USER_TEMPLATE = """Original content:
 {content}
 
-Candidate analysis JSON:
+Candidate analysis:
 {candidate}
 {web_context}
-Return the self-check JSON now.
-"""
+Validate and return JSON now."""
 
 
 @dataclass
@@ -130,7 +139,8 @@ class OpenAICompatClient:
 def load_llm_config() -> LlmConfig:
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
     base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com").strip()
-    model = os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip()
+    # OPENAI_ANALYSIS_MODEL overrides OPENAI_MODEL for analysis calls — use gpt-4o for best accuracy
+    model = (os.getenv("OPENAI_ANALYSIS_MODEL") or os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip()
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not set.")
     return LlmConfig(api_key=api_key, base_url=base_url, model=model)
@@ -162,6 +172,19 @@ def _safe_unknown_result(byline_present: bool, date_present: bool, note: str) ->
     )
 
 
+def _merge_heuristic_signals(result: AnalyzeResponse, heuristic_signals: Optional[List[str]]) -> None:
+    """Prepend heuristic signals to ai_generated.signals if not already present."""
+    if not heuristic_signals:
+        return
+    if result.ai_generated is None:
+        result.ai_generated = AiGenerated(verdict="unclear", confidence=0.0, signals=list(heuristic_signals))
+        return
+    existing = set(result.ai_generated.signals)
+    extras = [s for s in heuristic_signals if s not in existing]
+    if extras:
+        result.ai_generated.signals = extras + result.ai_generated.signals
+
+
 def _parse_and_validate(candidate_text: str) -> Tuple[Optional[AnalyzeResponse], Optional[str]]:
     # Strip markdown code fences if the LLM wrapped the JSON anyway
     text = candidate_text.strip()
@@ -190,6 +213,7 @@ async def analyze_with_llm(
     date_present: bool,
     enable_selfcheck: bool = True,
     serpapi_key: Optional[str] = None,
+    heuristic_signals: Optional[List[str]] = None,
 ) -> AnalyzeResponse:
     content = truncate(content, 5_000)
     user_prompt = (
@@ -197,6 +221,9 @@ async def analyze_with_llm(
         .replace("{metadata_json}", json.dumps(metadata or {}, ensure_ascii=False))
         .replace("{content}", content)
     )
+    if heuristic_signals:
+        signals_block = "\n".join(f"- {s}" for s in heuristic_signals)
+        user_prompt += f"\n\nPre-analysis AI-writing heuristic signals detected:\n{signals_block}"
 
     # 1) Primary attempt
     raw = await llm.chat(ANALYSIS_SYSTEM_PROMPT, user_prompt, temperature=0.2)
@@ -221,7 +248,8 @@ async def analyze_with_llm(
     web_sources_list: list[WebSourceEntry] = []
     if serpapi_key:
         high_check_claims = [
-            c.claim_text for c in parsed.claims if c.checkability == "high"
+            c.claim_text for c in parsed.claims
+            if c.checkability in ("high", "medium")
         ]
         if high_check_claims:
             search_results = await search_claims(high_check_claims, serpapi_key, max_claims=3)
@@ -257,6 +285,7 @@ async def analyze_with_llm(
 
     if ok:
         parsed.web_sources = web_sources_list or None
+        _merge_heuristic_signals(parsed, heuristic_signals)
         return parsed
 
     # 4) If self-check provides corrected analysis, validate and return it
@@ -266,6 +295,7 @@ async def analyze_with_llm(
             corrected_model.transparency.byline_present = bool(byline_present)
             corrected_model.transparency.date_present = bool(date_present)
             corrected_model.web_sources = web_sources_list or None
+            _merge_heuristic_signals(corrected_model, heuristic_signals)
             return corrected_model
         except ValidationError:
             pass
@@ -297,6 +327,7 @@ async def analyze_with_llm(
         sc2 = json.loads(sc_raw2)
         if bool(sc2.get("ok", False)):
             redo_parsed.web_sources = web_sources_list or None
+            _merge_heuristic_signals(redo_parsed, heuristic_signals)
             return redo_parsed
     except Exception:
         pass

@@ -18,6 +18,7 @@ from .models import AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest
 from .ratelimit import TokenBucketLimiter
 from .utils import client_ip, error_envelope, sha256_hex, stable_json_dumps
 from .video import download_and_transcribe, is_video_url, platform_from_url
+from .ai_detect import run_heuristics
 from .vision import describe_image
 
 
@@ -78,6 +79,7 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
     if cached is not None:
         return JSONResponse(content=cached)
 
+    _, heuristic_signals = run_heuristics(body.text)
     try:
         llm = OpenAICompatClient(load_llm_config())
         resp = await analyze_with_llm(
@@ -88,6 +90,7 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
             date_present=date_present,
             enable_selfcheck=True,
             serpapi_key=_SERPAPI_KEY,
+            heuristic_signals=heuristic_signals or None,
         )
     except Exception as e:
         return JSONResponse(
@@ -214,6 +217,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
             ),
         )
 
+    _, heuristic_signals = run_heuristics(ex.text)
     try:
         llm = OpenAICompatClient(llm_cfg)
         resp = await analyze_with_llm(
@@ -224,6 +228,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
             date_present=bool(ex.date_present),
             enable_selfcheck=True,
             serpapi_key=_SERPAPI_KEY,
+            heuristic_signals=heuristic_signals or None,
         )
     except Exception as e:
         return JSONResponse(

@@ -113,6 +113,11 @@ _FETCH_HEADERS = {
     "Sec-Fetch-Site": "none",
     "Sec-Fetch-User": "?1",
     "Upgrade-Insecure-Requests": "1",
+    # Chromium client-hint headers — required by many modern anti-bot systems
+    "sec-ch-ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"macOS"',
+    "Connection": "keep-alive",
 }
 
 
@@ -160,22 +165,45 @@ async def fetch_and_extract(url: str, timeout_s: float = 15.0) -> ExtractResult:
     if _is_twitter_url(url):
         return await _extract_tweet(url, timeout_s=timeout_s)
 
+    import asyncio
+
+    html: Optional[str] = None
+    block_status: Optional[int] = None
+
+    # Primary fetch: httpx with browser-like headers
     try:
         async with httpx.AsyncClient(
             follow_redirects=True, timeout=timeout_s,
             headers=_FETCH_HEADERS, verify=_SSL_CTX,
         ) as client:
             resp = await client.get(url)
-            ct = resp.headers.get("content-type", "")
-            if resp.status_code >= 400:
-                return ExtractResult(
-                    ok=False, text="",
-                    error="URL fetch failed.",
-                    details={"status_code": resp.status_code, "content_type": ct},
-                )
-            html = resp.text
-    except Exception as e:
-        return ExtractResult(ok=False, text="", error="URL fetch error.", details={"exception": str(e)})
+            if resp.status_code < 400:
+                html = resp.text
+            else:
+                block_status = resp.status_code
+    except Exception:
+        pass
+
+    # Fallback: trafilatura's own fetch (different headers + retry logic, bypasses more bot-checks)
+    if html is None:
+        try:
+            html = await asyncio.to_thread(trafilatura.fetch_url, url)
+        except Exception:
+            pass
+
+    if not html:
+        if block_status == 403:
+            msg = (
+                "Site blocked the request (HTTP 403). "
+                "This site likely uses bot protection. Try pasting the article text directly."
+            )
+        elif block_status == 429:
+            msg = "Site returned rate-limit (HTTP 429). Wait a moment then retry, or paste the text."
+        elif block_status and block_status >= 400:
+            msg = f"Site returned HTTP {block_status}. It may require login or a subscription."
+        else:
+            msg = "Could not reach the URL. Check it is publicly accessible, then try pasting the text."
+        return ExtractResult(ok=False, text="", error=msg, details={"status_code": block_status})
 
     byline, date = _detect_byline_and_date(html)
     title = None

@@ -9,7 +9,7 @@ Run (Python 3.11):
 2) Set env for OpenAI-compatible endpoint:
    export OPENAI_API_KEY=""
    export OPENAI_BASE_URL="https://api.openai.com"
-   export OPENAI_MODEL="gpt-4o-mini"
+   export OPENAI_MODEL="gpt-4o"
    export SERPAPI_KEY=""         
 
 3) Start server:

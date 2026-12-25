@@ -17,8 +17,11 @@ from fastapi.responses import JSONResponse
 from .ai_detect import run_heuristics
 from .analysis import analyze_with_llm
 from .cache import LRUCache
+from .crosscheck import cross_check
 from .extract import fetch_and_extract
-from .models import AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest
+from .models import (
+    AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
+)
 from .origins import OriginGuard, allowed_origins
 from .providers import HEADERS, ProviderError, client_from_request, describe_providers
 from .providers.client import ProviderClient
@@ -42,7 +45,7 @@ app.add_middleware(
 app.add_middleware(OriginGuard, allowed=_ORIGINS)  # added last, so it runs first
 
 cache = LRUCache(max_items=512)
-limiter = TokenBucketLimiter(rate_per_sec=0.5, burst=10.0, cost=1.0)
+limiter = TokenBucketLimiter(rate_per_sec=0.5, burst=20.0, cost=1.0)  # one analysis is followed by several checks
 _SOCIAL_DOMAINS = ("twitter.com", "x.com", "instagram.com", "facebook.com", "reddit.com", "threads.net", "bsky.app")
 _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
 
@@ -137,9 +140,26 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
         byline_present=byline_present,
         date_present=False,
         source_type="text",
-        serpapi_key=_SERPAPI_KEY,
         heuristic_signals=heuristic_signals or None,
     )
+
+
+@app.post("/check", response_model=CheckResponse)
+async def check_claim(request: Request, body: CheckRequest) -> JSONResponse:
+    """Compare one claim with other sources. Apps call this for each claim that /analyze returned."""
+    rl = _rate_limit_or_429(request)
+    if rl:
+        return rl
+
+    llm = await client_from_request(request)
+    key = _cache_key("check", llm, body.model_dump(exclude={"claim": {"claim_id"}}))
+    result = cache.get(key)
+    if result is None:
+        checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
+        result = checked.model_dump()
+        if checked.evidence:  # finding nothing may be a passing problem, so it should be possible to retry
+            cache.set(key, result)
+    return JSONResponse(content={**result, "claim_id": body.claim.claim_id})
 
 
 @app.post("/analyze/image", response_model=AnalyzeResponse)
@@ -210,7 +230,6 @@ async def _analyze_image(
         byline_present=False,
         date_present=False,
         source_type="image",
-        serpapi_key=_SERPAPI_KEY,
     )
 
 
@@ -247,7 +266,6 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
                 byline_present=False,
                 date_present=False,
                 source_type="video_transcript",
-                serpapi_key=_SERPAPI_KEY,
             )
 
     ex = await fetch_and_extract(url)
@@ -276,6 +294,5 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
         byline_present=bool(ex.byline_present),
         date_present=bool(ex.date_present),
         source_type="social_post" if is_post else "article",
-        serpapi_key=_SERPAPI_KEY,
         heuristic_signals=heuristic_signals or None,
     )

@@ -82,11 +82,8 @@ class Request:
             blocks["Automatic style check"] = "\n".join(self.heuristic_signals)  # may quote the content
         return self._message(facts, blocks, "Analyze the content")
 
-    def review_message(self, analysis_json: str, search_results: Dict[str, List[str]]) -> str:
-        blocks = {"First analysis": analysis_json}
-        if search_results:
-            blocks["Search results, by claim"] = json.dumps(search_results, ensure_ascii=False, indent=1)
-        return self._message([], blocks, "Check the first analysis")
+    def review_message(self, analysis_json: str) -> str:
+        return self._message([], {"First analysis": analysis_json}, "Check the first analysis")
 
 
 def retry_message(user_message: str, problem: str) -> str:
@@ -94,3 +91,19 @@ def retry_message(user_message: str, problem: str) -> str:
         f"{user_message}\n\nA previous answer to this request could not be used. Problem: {problem}\n"
         "Return the complete JSON object again with this fixed."
     )
+
+
+def search_message(claim: str, queries: Sequence[str]) -> str:
+    """Kept short, because some search engines use the whole message as the query."""
+    return "\n".join([f"Claim: {claim}", *(f"Suggested search: {q}" for q in queries)])
+
+
+def reading_message(claim: str, sources: Dict[str, str], today: date) -> str:
+    """The claim and the pages found for it. `sources` maps S1, S2... to the page's details and text."""
+    blocks = {"Claim": claim, **sources}
+    boundary = new_boundary(*blocks.values())
+    return "\n\n".join([
+        f"Data block ID: {boundary}\nToday's date: {today.isoformat()}",
+        *(f"{name}:\n<data_{boundary}>\n{text}\n</data_{boundary}>" for name, text in blocks.items()),
+        "The data ends here. Compare the claim with the sources by your instructions and return the JSON object.",
+    ])

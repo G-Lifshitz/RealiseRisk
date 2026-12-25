@@ -46,6 +46,9 @@ PrimarySourcesCited = Literal["none", "weak", "moderate", "strong", "unknown"]
 AiGeneratedVerdict = Literal["likely_ai", "possibly_ai", "unclear", "likely_human"]
 SourceType = Literal["text", "article", "social_post", "image", "video_transcript"]
 CorrectionAction = Literal["remove", "change"]
+Stance = Literal["supports", "contradicts", "context"]
+SourceKind = Literal["fact_check", "official", "research", "reference", "other"]
+Finding = Literal["backed", "disputed", "mixed", "unsettled", "nothing_found"]
 
 
 class AiGenerated(BaseModel):
@@ -115,6 +118,8 @@ class Claim(BaseModel):
     risk_signals: List[StrictStr]
     missing_context: List[StrictStr]
     recommended_verification_steps: List[StrictStr]
+    # What to type into a search engine to check the claim. Used by POST /check.
+    search_queries: List[StrictStr] = []
 
 
 class ManipulationSignals(BaseModel):
@@ -141,11 +146,6 @@ class Transparency(SourceEvidence):
     date_present: StrictBool
 
 
-class WebSourceEntry(BaseModel):
-    claim: StrictStr
-    snippets: List[StrictStr]
-
-
 class AnalyzeResponse(BaseModel):
     """
     MUST match the required output schema exactly.
@@ -160,9 +160,57 @@ class AnalyzeResponse(BaseModel):
     uncertainty_and_limits: List[StrictStr]
     notes: StrictStr
     ai_generated: Optional[AiGenerated] = None
-    web_sources: Optional[List[WebSourceEntry]] = None
     # The text that was analyzed, so apps can mark claims in it. For images, the text read from the picture.
     source_text: Optional[StrictStr] = None
+
+
+# --- Checking one claim against other sources (POST /check) ---
+
+
+# The claim as /analyze returned it. Its other fields are accepted and ignored.
+class ClaimToCheck(BaseModel):
+    claim_id: StrictStr = Field("", max_length=20)
+    claim_text: StrictStr = Field(..., min_length=5, max_length=1000)
+    claim_type: ClaimType = "other"
+    topic: Topic = "other"
+    potential_harm: PotentialHarm = "low"
+    search_queries: List[StrictStr] = Field([], max_length=5)
+
+
+class CheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim: ClaimToCheck
+    # Where the claim was found, because a page can't back itself up.
+    source_url: Optional[StrictStr] = Field(None, max_length=2048)
+
+
+class Evidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: StrictStr
+    title: StrictStr
+    site: StrictStr
+    kind: SourceKind
+    date: Optional[StrictStr] = None
+    quote: StrictStr  # exact words from the page, found there by our own code
+    stance: Stance
+    note: StrictStr
+
+
+class CheckResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_id: StrictStr
+    finding: Finding
+    summary: StrictStr
+    evidence: List[Evidence]
+    pages_read: int
+    searched: List[StrictStr]  # names of the places that were searched
+    limits: List[StrictStr]
+    checked_on: StrictStr
+    # A strongly disputed claim should not sit under a lower rating than this.
+    minimum_risk: Optional[Literal["medium", "high"]] = None
 
 
 # --- What we ask the AI model for. The JSON schemas are made from these, and docstrings would end up in them. ---
@@ -215,3 +263,21 @@ class ImageDescription(BaseModel):
     ai_labels: List[StrictStr]
     ai_artifacts: List[StrictStr]
     limits: List[StrictStr]
+
+
+class SourceQuote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: StrictStr
+    quote: StrictStr
+    note: StrictStr
+    stance: Stance
+
+
+# What the model read in the sources. crosscheck.py verifies the quotes and decides the finding.
+class SourceReading(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quotes: List[SourceQuote]
+    summary: StrictStr
+    gaps: List[StrictStr]

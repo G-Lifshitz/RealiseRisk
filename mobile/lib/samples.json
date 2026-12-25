@@ -113,8 +113,7 @@
         "signals": [
           "Too short to judge writing style reliably"
         ]
-      },
-      "web_sources": null
+      }
     }
   },
   {
@@ -206,8 +205,7 @@
           "Cluster of stock phrases often seen in AI text (weak evidence): \"in today's fast-paced\", 'pivotal', 'seamlessly', 'it is worth noting that', 'delve', 'game-changer'",
           "Frequent em dashes as well: 3 in 52 words (weak evidence)"
         ]
-      },
-      "web_sources": null
+      }
     }
   },
   {
@@ -288,8 +286,7 @@
         "signals": [
           "Formal news style looks much the same whether a person or an AI wrote it"
         ]
-      },
-      "web_sources": null
+      }
     }
   }
 ]

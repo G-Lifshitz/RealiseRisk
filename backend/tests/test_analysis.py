@@ -6,10 +6,9 @@ import json
 
 import pytest
 
-from backend import analysis as analysis_module
 from backend.analysis import MAX_CONTENT_CHARS, analyze_with_llm, cut_at_sentence
 from backend.grounding import QuoteFinder
-from backend.models import ImageDescription, ModelAnalysis, Review
+from backend.models import ImageDescription, ModelAnalysis, Review, SourceReading
 from backend.providers import ProviderError
 from backend.providers.schema import portable_schema
 from backend.structured import parse_json
@@ -49,7 +48,7 @@ def correction(claim_id: str, action: str, **changes) -> dict:
 def reply(analysis) -> dict:
     """A model reply. It includes keys that only the server should set, which must be ignored."""
     ai = {"verdict": "unclear", "confidence": 0.3, "signals": ["Too short to judge"]}
-    return {**analysis, "ai_generated": ai, "web_sources": []}
+    return {**analysis, "ai_generated": ai}
 
 
 def analyze(llm: FakeLLM, **kwargs):
@@ -65,10 +64,9 @@ def test_usual_path_is_two_calls_and_server_fields_win(reply):
     result = analyze(llm)
     assert len(llm.requests) == 2
     assert result.overall_risk.level == "high"
-    # The model claimed a byline, a date and web sources; what we found ourselves wins.
+    # The model claimed a byline and a date; what we found ourselves wins.
     assert result.transparency.byline_present is False
     assert result.transparency.date_present is False
-    assert result.web_sources is None
 
 
 def test_invalid_output_is_retried_once_with_the_reason(reply):
@@ -213,17 +211,6 @@ def test_review_rating_changes(reply, rationale, new_level, expected_level, expe
     assert (risk.level, risk.confidence) == (expected_level, expected_confidence)
 
 
-def test_search_results_reach_the_review_and_the_result(reply, monkeypatch):
-    async def fake_search(claims, api_key):
-        return {claims[0]: ["Health agency (example.org): no such cure"]}
-
-    monkeypatch.setattr(analysis_module, "search_claims", fake_search)
-    llm = FakeLLM(reply, review())
-    result = analyze(llm, serpapi_key="test")
-    assert "no such cure" in llm.requests[1]["user"]
-    assert result.web_sources[0].snippets == ["Health agency (example.org): no such cure"]
-
-
 def test_merges_heuristic_signals_without_repeats(reply):
     signals = ["Cluster of stock phrases", "Too short to judge"]
     assert analyze(FakeLLM(reply, review()), heuristic_signals=signals).ai_generated.signals == signals
@@ -258,7 +245,7 @@ def test_cut_at_sentence(unit):
 # --- Schemas ---
 
 
-@pytest.mark.parametrize("model", [ModelAnalysis, Review, ImageDescription])
+@pytest.mark.parametrize("model", [ModelAnalysis, Review, ImageDescription, SourceReading])
 def test_schemas_can_be_sent_to_every_provider(model):
     def walk(node):
         assert set(node) <= {"type", "enum", "description", "properties", "required", "additionalProperties", "items"}
@@ -277,7 +264,7 @@ def test_schemas_can_be_sent_to_every_provider(model):
 
 def test_schema_leaves_out_what_the_server_sets():
     schema = json.dumps(ModelAnalysis.model_json_schema())
-    assert not any(name in schema for name in ("web_sources", "byline_present", "date_present"))
+    assert not any(name in schema for name in ("source_text", "byline_present", "date_present"))
 
 
 def test_parse_json_reports_problems_without_echoing_the_reply():

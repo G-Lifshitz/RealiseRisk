@@ -1,5 +1,5 @@
 """
-The analysis pipeline: analyze, ground the quotes, look up claims (optional), review.
+The analysis pipeline: analyze, ground the quotes, review. crosscheck.py compares claims with other sources.
 
 Model calls per analysis, which users pay for: 2 normally, 3 at most (one retry when the first answer is
 unusable), 1 when there was nothing to assess, 0 for blank content. An image needs one more, for the
@@ -11,10 +11,9 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from .grounding import QuoteFinder
-from .models import AnalyzeResponse, Claim, ModelAnalysis, Review, SourceType, WebSourceEntry
+from .models import AnalyzeResponse, Claim, ModelAnalysis, Review, SourceType
 from .prompts import ANALYSIS_SYSTEM, REVIEW_SYSTEM, Request, retry_message
 from .providers.base import LLMClient, ProviderError
-from .search import search_claims
 from .structured import parse_json
 from .vision import NO_TEXT, VISIBLE_TEXT_HEADING
 
@@ -22,7 +21,6 @@ from .vision import NO_TEXT, VISIBLE_TEXT_HEADING
 MAX_CONTENT_CHARS = 24_000
 
 _SENTENCE_END = re.compile(r"[.!?\u2026][\"'\u201d\u2019)\]]*(?=\s)|[\u3002\uff01\uff1f\u061f\u0964]|\n")
-_HARM_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
 def cut_at_sentence(text: str, limit: int) -> str:
@@ -139,7 +137,6 @@ async def analyze_with_llm(
     byline_present: bool,
     date_present: bool,
     source_type: SourceType = "text",
-    serpapi_key: Optional[str] = None,
     heuristic_signals: Optional[List[str]] = None,
 ) -> AnalyzeResponse:
     """Analyze one piece of content. Raises ProviderError when the AI provider fails."""
@@ -175,16 +172,10 @@ async def analyze_with_llm(
         limits.insert(0, f"Only the first {len(content):,} of {len(full_text):,} characters were analyzed.")
 
     if result.claims or result.overall_risk.level != "unknown":
-        found: Dict[str, List[str]] = {}
-        if serpapi_key:
-            checkable = [c for c in result.claims if c.checkability != "low"]
-            checkable.sort(key=lambda c: _HARM_ORDER[c.potential_harm])
-            found = await search_claims([c.claim_text for c in checkable], serpapi_key) if checkable else {}
-            result.web_sources = [WebSourceEntry(claim=k, snippets=v) for k, v in found.items()] or None
         try:
             reply = await llm.complete(
                 system=REVIEW_SYSTEM,
-                user=request.review_message(analysis.model_dump_json(), found),
+                user=request.review_message(analysis.model_dump_json()),
                 schema=Review.model_json_schema(),
             )
             review, _ = parse_json(Review, reply)

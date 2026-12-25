@@ -148,3 +148,9 @@ CORRECTION_ACTION = {
 
 def bullets(definitions: Dict[str, str], indent: str = "") -> str:
     return "\n".join(f"{indent}- {value}: {meaning}" for value, meaning in definitions.items())
+
+STANCE: Dict[str, str] = {
+    "supports": "it says the same as the claim, from its own knowledge, data or reporting.",
+    "contradicts": "it cannot be right together with the claim, or it says there is no evidence for it.",
+    "context": "a reader should know it, but it settles nothing: a condition, a missing detail, a related case.",
+}

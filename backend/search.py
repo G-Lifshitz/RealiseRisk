@@ -1,59 +1,137 @@
-# backend/search.py
+"""Finds pages that may say something about a claim. Every function returns [] when its service has a problem."""
 from __future__ import annotations
 
 import asyncio
-import ssl
-from typing import Dict, List
-from urllib.parse import urlsplit
+import re
+from dataclasses import dataclass
+from html import unescape
+from typing import Any, Dict, List, Optional, Sequence
+from urllib.parse import quote
 
 import httpx
 
-try:
-    import truststore
-    _SSL_CTX = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-except Exception:
-    _SSL_CTX = True
+from .models import ClaimToCheck
+from .pages import HEADERS, Page
+from .prompts import SEARCH_SYSTEM, search_message
+from .providers.base import LLMClient, ProviderError
+from .providers.http import SSL_CTX
 
-_SERPAPI_URL = "https://serpapi.com/search.json"
+MAX_QUERIES = 2
+_WIKIPEDIA = "https://en.wikipedia.org/w/api.php"
+_EUROPE_PMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+_SERPAPI = "https://serpapi.com/search.json"
+_RESEARCH_TOPICS = ("public_health", "science", "climate")
+
+transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 
 
-async def _search_one(query: str, api_key: str, num: int = 4) -> List[str]:
-    """Query SerpAPI for a single claim. Returns 'Title (site): snippet' strings, so readers can weigh the site."""
-    params = {
-        "q": query,
-        "api_key": api_key,
-        "engine": "google",
-        "num": num,
-        "gl": "us",
-        "hl": "en",
-    }
+@dataclass
+class Hit:
+    url: str
+    page: Optional[Page] = None  # when the search already returned the text
+
+
+@dataclass
+class Found:
+    hits: List[Hit]  # best leads first
+    searched: List[str]  # where we looked, for the reader
+    limits: List[str]
+    wider_web: bool  # False when only the open sources were searched
+
+
+async def _get(url: str, params: Dict[str, Any]) -> Dict[str, Any]:
+    async with httpx.AsyncClient(timeout=10.0, verify=SSL_CTX, headers=HEADERS, transport=transport) as http:
+        response = await http.get(url, params=params)
+        response.raise_for_status()
+        return response.json()
+
+
+async def search_wikipedia(query: str) -> List[Hit]:
+    params = {"action": "query", "list": "search", "srsearch": query, "srlimit": 3, "srprop": "", "format": "json"}
     try:
-        async with httpx.AsyncClient(timeout=10.0, verify=_SSL_CTX) as client:
-            resp = await client.get(_SERPAPI_URL, params=params)
-            if resp.status_code >= 400:
-                return []
-            data = resp.json()
-            snippets = []
-            for r in data.get("organic_results", [])[:num]:
-                site = urlsplit(r.get("link", "")).hostname
-                label = f"{r.get('title', '')} ({site})" if site else r.get("title", "")
-                snippet = r.get("snippet", "")[:400]
-                if snippet:
-                    snippets.append(f"{label.strip()}: {snippet}" if label else snippet)
-            return snippets
-    except Exception:
+        titles = [r["title"] for r in (await _get(_WIKIPEDIA, params))["query"]["search"]]
+    except (httpx.HTTPError, ValueError, KeyError):
+        return []
+    return [Hit(f"https://en.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}") for title in titles]
+
+
+async def search_research(query: str) -> List[Hit]:
+    """Reviews in Europe PMC, which includes PubMed. A review weighs many studies, so it says more than a single one."""
+    words = re.sub(r"[^\w\s-]", " ", query)
+    reviews = '(PUB_TYPE:"review" OR PUB_TYPE:"systematic-review" OR PUB_TYPE:"meta-analysis")'
+    params = {"query": f"TITLE_ABS:({words}) AND {reviews}", "format": "json", "resultType": "core", "pageSize": 4}
+    try:
+        results = (await _get(_EUROPE_PMC, params))["resultList"]["result"]
+    except (httpx.HTTPError, ValueError, KeyError):
+        return []
+    hits = []
+    for r in results:
+        abstract = _plain(r.get("abstractText") or "")
+        if len(abstract) < 100:
+            continue
+        url = f"https://europepmc.org/article/{r['source']}/{r['id']}"
+        page = Page(url=url, title=_plain(r.get("title") or ""), text=abstract, date=r.get("firstPublicationDate"))
+        hits.append(Hit(url, page=page))
+    return hits
+
+
+def _plain(html: str) -> str:
+    return unescape(re.sub(r"<[^>]+>", "", re.sub(r"</?h4>", "\n", unescape(html)))).strip()
+
+
+async def search_google(query: str, api_key: str) -> List[Hit]:
+    params = {"q": query, "api_key": api_key, "engine": "google", "num": 6, "hl": "en"}
+    try:
+        results = (await _get(_SERPAPI, params)).get("organic_results") or []
+    except (httpx.HTTPError, ValueError):
+        return []
+    return [Hit(r["link"]) for r in results if r.get("link")]
+
+
+async def _search_with_provider(llm: LLMClient, claim: ClaimToCheck, queries: Sequence[str]) -> Optional[List[Hit]]:
+    """Pages from the AI provider's own web search, or None when it doesn't work with this model or account."""
+    try:
+        urls = await llm.search_web(system=SEARCH_SYSTEM, user=search_message(claim.claim_text, queries))
+    except ProviderError:
+        return None
+    return [Hit(url) for url in urls]
+
+
+async def find_pages(llm: LLMClient, claim: ClaimToCheck, serpapi_key: Optional[str] = None) -> Found:
+    queries = [q.strip()[:200] for q in claim.search_queries if q.strip()][:MAX_QUERIES] or [claim.claim_text[:200]]
+    searched: List[str] = []
+    limits: List[str] = []
+
+    async def none() -> List[Hit]:
         return []
 
+    has_own_search = llm.can_search
+    is_research = claim.topic in _RESEARCH_TOPICS or claim.claim_type == "medical_claim"
+    own, google, wikipedia, research = await asyncio.gather(
+        _search_with_provider(llm, claim, queries) if has_own_search else none(),
+        _all(search_google(q, serpapi_key) for q in queries) if serpapi_key else none(),
+        _all(search_wikipedia(q) for q in queries),
+        _all(search_research(q) for q in queries) if is_research else none(),
+    )
+    if own is None:
+        limits.append(f"Web search through {llm.name} didn't work with this model or account.")
+    elif has_own_search:
+        searched.append(f"The web, through {llm.name}")
+    if serpapi_key:
+        searched.append("Google")
+    searched.append("Wikipedia")
+    if is_research:
+        searched.append("Medical research (Europe PMC)")
+    wider_web = bool(serpapi_key) or (has_own_search and own is not None)
+    hits = _take_turns(own or [], google, wikipedia, research)
+    return Found(hits=hits, searched=searched, limits=limits, wider_web=wider_web)
 
-async def search_claims(
-    claim_texts: List[str],
-    api_key: str,
-    max_claims: int = 3,
-) -> Dict[str, List[str]]:
-    """
-    Search the first `max_claims` claims concurrently.
-    Returns {claim_text: [result_snippet, ...]}
-    """
-    to_search = claim_texts[:max_claims]
-    results = await asyncio.gather(*[_search_one(c, api_key) for c in to_search])
-    return {claim: snippets for claim, snippets in zip(to_search, results) if snippets}
+
+async def _all(searches: Any) -> List[Hit]:
+    return _take_turns(*await asyncio.gather(*searches))
+
+
+def _take_turns(*lists: List[Hit]) -> List[Hit]:
+    """The first of each list, then the second of each, and so on, so no search crowds out the others."""
+    longest = max(map(len, lists), default=0)
+    return [hits[i] for i in range(longest) for hits in lists if i < len(hits)]

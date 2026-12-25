@@ -1,0 +1,219 @@
+"""
+Compares one claim with what other sources say.
+
+Search for pages, open them, let the AI model pick quotes for and against the claim, then verify every quote on
+its page. The finding is counted from the verified quotes by the code below. It is never the model's own opinion.
+
+Model calls: 1 to read the sources, plus 1 to search the web when the AI provider has its own search. No reading
+call is made when no page was found.
+"""
+from __future__ import annotations
+
+import asyncio
+from datetime import date
+from typing import Dict, List, Optional, Set, Tuple
+
+from .grounding import QuoteFinder, normalize
+from .models import CheckResponse, ClaimToCheck, Evidence, Finding, SourceKind, SourceReading
+from .pages import Page, cited_links, excerpt, is_wikipedia, key_terms, read_page, site_of
+from .prompts import READING_SYSTEM, reading_message, retry_message
+from .providers.base import LLMClient, ProviderError
+from .search import Hit, find_pages
+from .structured import parse_json
+from .utils import matching_domain
+
+MAX_OPENED = 12
+MAX_SOURCES = 7
+MAX_PER_SITE = 2
+MAX_CITED = 6  # original sources to open per Wikipedia article
+SOURCE_CHARS = 14_000  # for all sources together
+MAX_EXCERPT_CHARS = 3500
+MIN_QUOTE_CHARS = 20
+MAX_QUOTE_CHARS = 500
+
+# Anyone can post here, so a page says nothing about whether a claim holds up.
+_POSTS = (
+    "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com", "threads.net", "bsky.app", "reddit.com",
+    "quora.com", "pinterest.com", "youtube.com", "youtu.be", "t.me", "medium.com", "tumblr.com", "linkedin.com",
+)
+_FACT_CHECKERS = (
+    "snopes.com", "politifact.com", "factcheck.org", "fullfact.org", "leadstories.com", "factcheck.afp.com",
+    "factuel.afp.com", "science.feedback.org", "healthfeedback.org", "climatefeedback.org", "africacheck.org",
+    "correctiv.org", "maldita.es", "newtral.es", "chequeado.com", "aosfatos.org", "boomlive.in", "altnews.in",
+    "teyit.org", "pagellapolitica.it", "demagog.org.pl", "vistinomer.mk",
+)
+_OFFICIAL = (
+    "gov", "mil", "int", "europa.eu", "un.org", "nhs.uk", "gc.ca", "canada.ca", "gouv.fr", "bund.de", "admin.ch",
+    "worldbank.org", "oecd.org", "imf.org", "unesco.org", "unicef.org",
+)
+_RESEARCH = (
+    "edu", "europepmc.org", "ncbi.nlm.nih.gov", "doi.org", "nature.com", "science.org", "thelancet.com", "nejm.org", "bmj.com", "jamanetwork.com",
+    "cochranelibrary.com", "cochrane.org", "cell.com", "pnas.org", "plos.org", "nationalacademies.org",
+)
+_REFERENCE = ("wikipedia.org", "britannica.com")
+_STRONG = ("fact_check", "official", "research")
+
+_NOTHING = {
+    "nothing_found": "No page we could open says anything about this claim. That does not make it true or false.",
+    "unsettled": "The sources touch on this subject but don't settle the claim.",
+}
+
+
+def kind_of(url: str) -> SourceKind:
+    # Two-part public endings, such as .gov.uk and .ac.jp, are matched on their first part.
+    endings = site_of(url).split(".")[1:]
+    if matching_domain(url, _FACT_CHECKERS):
+        return "fact_check"
+    if matching_domain(url, _RESEARCH) or (len(endings) == 2 and endings[0] in ("ac", "edu")):
+        return "research"
+    if matching_domain(url, _OFFICIAL) or (len(endings) == 2 and endings[0] in ("gov", "gob", "go", "govt")):
+        return "official"
+    return "reference" if matching_domain(url, _REFERENCE) else "other"
+
+
+def pick_hits(hits: List[Hit], source_url: Optional[str]) -> List[Hit]:
+    """Leave out the site the claim came from, places where anyone can post, and repeats."""
+    own_site = site_of(source_url) if source_url else ""
+    seen: Set[str] = set()
+    per_site: Dict[str, int] = {}
+    picked = []
+    for hit in hits:
+        site = site_of(hit.url)
+        address = hit.url.split("#")[0].rstrip("/")
+        if not site or site == own_site or address in seen or matching_domain(hit.url, _POSTS):
+            continue
+        if per_site.get(site, 0) >= MAX_PER_SITE:
+            continue
+        seen.add(address)
+        per_site[site] = per_site.get(site, 0) + 1
+        picked.append(hit)
+    return picked[:MAX_OPENED]
+
+
+def verify(reading: SourceReading, pages: Dict[str, Page]) -> Tuple[List[Evidence], int]:
+    """
+    Keep only quotes that are really on their page, in the page's own spelling. Also returns how many were not.
+    The same words on two sites are one source that was copied, so only the first counts.
+    """
+    finders = {name: QuoteFinder(page.text) for name, page in pages.items()}
+    evidence: List[Evidence] = []
+    wordings: List[str] = []
+    invented = 0
+    for item in reading.quotes:
+        page = pages.get(item.source.strip())
+        quote = finders[item.source.strip()].find(item.quote) if page else None
+        if not page or not quote or not MIN_QUOTE_CHARS <= len(quote) <= MAX_QUOTE_CHARS:
+            invented += 1
+            continue
+        wording = normalize(quote)
+        if any(wording in other or other in wording for other in wordings):
+            continue
+        wordings.append(wording)
+        evidence.append(Evidence(
+            url=page.url, title=page.title, site=site_of(page.url), kind=kind_of(page.url), date=page.date,
+            quote=quote, stance=item.stance, note=item.note,
+        ))
+    return evidence, invented
+
+
+def weigh(evidence: List[Evidence]) -> Finding:
+    """Count sites, not quotes. A site that says both things counts for neither side."""
+    if not evidence:
+        return "nothing_found"
+    backing = {e.site for e in evidence if e.stance == "supports"}
+    disputing = {e.site for e in evidence if e.stance == "contradicts"}
+    if backing & disputing and backing == disputing:
+        return "mixed"
+    backing, disputing = backing - disputing, disputing - backing
+    if backing and disputing:
+        return "mixed"
+    return "backed" if backing else "disputed" if disputing else "unsettled"
+
+
+def minimum_risk(claim: ClaimToCheck, evidence: List[Evidence], finding: Finding) -> Optional[str]:
+    """One weak page is not enough to change a rating."""
+    against = [e for e in evidence if e.stance == "contradicts"]
+    is_solid = len({e.site for e in against}) >= 2 or any(e.kind in _STRONG for e in against)
+    if finding != "disputed" or not is_solid or claim.potential_harm == "low":
+        return None
+    return claim.potential_harm
+
+
+async def _read_sources(llm: LLMClient, claim: ClaimToCheck, pages: Dict[str, Page], terms: Set[str], today: date) -> Optional[SourceReading]:
+    sources = {}
+    room = min(MAX_EXCERPT_CHARS, SOURCE_CHARS // len(pages))
+    for name, page in pages.items():
+        details = f"Title: {page.title}\nSite: {site_of(page.url)}\nDate: {page.date or 'unknown'}"
+        sources[name] = f"{details}\n\n{excerpt(page.text, terms, room)}"
+    user = message = reading_message(claim.claim_text, sources, today)
+    for _ in range(2):
+        reply = await llm.complete(system=READING_SYSTEM, user=message, schema=SourceReading.model_json_schema())
+        reading, problem = parse_json(SourceReading, reply)
+        if reading:
+            return reading
+        message = retry_message(user, problem)
+    return None
+
+
+async def cross_check(
+    llm: LLMClient, claim: ClaimToCheck, *, source_url: Optional[str] = None, serpapi_key: Optional[str] = None
+) -> CheckResponse:
+    """Look one claim up. Raises ProviderError when the AI provider can't read the sources."""
+    today = date.today()
+    found = await find_pages(llm, claim, serpapi_key)
+    hits = pick_hits(found.hits, source_url)
+    opened = await asyncio.gather(*(_open(hit) for hit in hits))
+    terms = key_terms([claim.claim_text, *claim.search_queries])
+    limits = found.limits
+    if not found.wider_web:
+        # Wikipedia names its sources, which leads to the agencies, papers and news reports it rests on.
+        articles = [page for page in opened if page and is_wikipedia(page.url)]
+        cited = [Hit(link) for page in articles for link in cited_links(page, terms, MAX_CITED)]
+        cited = [hit for hit in pick_hits([*hits, *cited], source_url) if hit not in hits]
+        if cited:
+            found.searched.append("Sources cited on Wikipedia")
+            opened += await asyncio.gather(*(_open(hit) for hit in cited))
+        limits.append("The wider web was not searched, so news and official pages may be missing.")
+    about = [page for page in opened if page and excerpt(page.text, terms, MAX_EXCERPT_CHARS)]
+    # A redirect can lead to the site the claim came from, or to a page we already have.
+    pages = {f"S{i}": page for i, page in enumerate(_distinct(about, source_url)[:MAX_SOURCES], start=1)}
+    closed = sum(page is None for page in opened)
+    if closed:
+        limits.append(f"{closed} of the {len(opened)} pages found could not be opened.")
+
+    evidence: List[Evidence] = []
+    summary = ""
+    if pages:
+        reading = await _read_sources(llm, claim, pages, terms, today)
+        if reading is None:
+            raise ProviderError("empty", "The AI model could not compare the sources. Try again or pick another model.")
+        evidence, invented = verify(reading, pages)
+        limits += reading.gaps
+        if invented:
+            limits.append("Some quotes were left out because they are not on the page they were said to come from.")
+        else:
+            summary = reading.summary.strip()  # rests only on quotes that exist
+    finding = weigh(evidence)
+    if finding == "nothing_found":
+        summary = ""
+    return CheckResponse(
+        claim_id=claim.claim_id,
+        finding=finding,
+        summary=summary or _NOTHING.get(finding, ""),
+        evidence=evidence,
+        pages_read=len(pages),
+        searched=found.searched,
+        limits=limits,
+        checked_on=today.isoformat(),
+        minimum_risk=minimum_risk(claim, evidence, finding),
+    )
+
+
+async def _open(hit: Hit) -> Optional[Page]:
+    return hit.page or await read_page(hit.url)
+
+
+def _distinct(pages: List[Page], source_url: Optional[str]) -> List[Page]:
+    allowed = {hit.url for hit in pick_hits([Hit(page.url) for page in pages], source_url)}
+    distinct = {page.url: page for page in pages if page.url in allowed}
+    return list(distinct.values())

@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(source .venv/bin/activate)",
-      "Bash(python -c \"import backend.app\")",
-      "Bash(lsof -i :8000)"
-    ]
-  }
-}

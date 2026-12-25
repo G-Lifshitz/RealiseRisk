@@ -1,5 +1,26 @@
+# Python
 .venv/
-node_modules/
-.env
-*.pem
+venv/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Packed extension builds
+*.crx
+*.zip
+
+# Local tooling
+.claude/
+.expo/
+.vscode/
+*.code-workspace
+.DS_Store

@@ -1,17 +1,32 @@
 // The marked-up text: breaks it into real lines, so the paper can part between them, and draws the marks.
+import { canCheck, checkedLine, checkStatus, kindLabel, quoteLink, shortDate, sortedEvidence, stanceLabel } from './checks.js';
 import { clamp, el, link, pen, prefersStill } from './dom.js';
 import { breakLines } from './lines.js';
-import { checkLine, searchFor, typeLabel } from './marks.js';
+import { checkLine, typeLabel } from './marks.js';
 import { hash, rng, smooth, strokesFor } from './pen.js';
 
 const WIDE = '(min-width: 1100px)'; // there is room for notes in the margin
 const RTL = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
+const STANCE_TONE = { contradicts: 'high', supports: 'low', context: 'soft' };
 const TICK = 'M2 9C4 11 6 13 7.500 16 10 9 13 4 18 -1';
 
+/** The outline of a piece of paper cut out by hand with scissors. */
+function cutEdges(random) {
+  const nick = () => `${(1.5 + random() * 1.5).toFixed(1)}px`; // random() is between -1 and 1
+  const far = () => `calc(100% - ${nick()})`;
+  return `polygon(${[
+    `${nick()} ${nick()}`, `38% ${nick()}`, `72% ${nick()}`, `${far()} ${nick()}`, `${far()} 55%`,
+    `${far()} ${far()}`, `64% ${far()}`, `27% ${far()}`, `${nick()} ${far()}`, `${nick()} 48%`,
+  ].join(',')})`;
+}
+
 export class Page {
-  /** `ticked` remembers which checks the reader has done, so a redraw keeps them. */
-  constructor(box, doc, { onToggle, ticked = new Set() }) {
-    Object.assign(this, { box, doc, onToggle, ticked, segments: [], notes: new Map(), parts: new Map() });
+  /**
+   * `ticked` remembers which checks the reader has done, so a redraw keeps them.
+   * `onLookUp(claim)` compares a claim with other sources. Leave it out where that is not possible.
+   */
+  constructor(box, doc, { onToggle, onLookUp, ticked = new Set() }) {
+    Object.assign(this, { box, doc, onToggle, onLookUp, ticked, segments: [], notes: new Map(), parts: new Map() });
     box.className = 'lines';
     box.replaceChildren();
     this.rtl = RTL.test(doc.text);
@@ -128,20 +143,88 @@ export class Page {
       };
       return el('li', {}, el('label', {}, box, el('span', { textContent: step }), pen([TICK])));
     });
+    const sources = el('section', { class: 'sources', tabIndex: -1 });
+    this.#fillSources(claim, sources);
     return [
       el('header', {}, el('h3', {}, `${typeLabel(claim)}, `,
         el('span', { class: claim.type, textContent: `${claim.type} potential harm` })), close),
       claim.claim_text !== claim.quote && el('p', { class: 'restated', textContent: claim.claim_text }),
+      sources,
       el('div', { class: 'cols' },
         el('div', {},
           section('Why it is marked', signals) || section('No risk signals', ['Nothing about this claim stands out.']),
-          section('What is missing', claim.missing_context),
-          section('What a search found', searchFor(this.doc, claim))),
+          section('What is missing', claim.missing_context)),
         el('div', {},
           steps.length > 0 && el('h4', { textContent: 'How to check it' }),
           el('ul', { class: 'steps' }, steps),
           el('p', { class: 'quiet effort', textContent: checkLine(claim) }))),
     ];
+  }
+
+  /** What other sources say: an offer to look, the wait, or the quotes that were found. */
+  #fillSources(claim, box) {
+    const check = this.doc.checks.get(claim.key);
+    const lookUp = text => this.onLookUp && canCheck(claim) && link(text, () => this.onLookUp(claim));
+    box.classList.remove('laid');
+    if (!check) {
+      const offer = lookUp('Look this up in other sources');
+      box.hidden = !offer;
+      box.replaceChildren(...(offer ? [offer] : []));
+      return;
+    }
+    box.hidden = false;
+    if (check.state !== 'done') {
+      const isBusy = check.state === 'busy';
+      box.replaceChildren(...[
+        el('p', { class: isBusy ? 'finding busy' : 'finding', textContent: checkStatus(check).text }),
+        !isBusy && el('p', { class: 'quiet' }, `${check.message} `, lookUp('Try again')),
+      ].filter(Boolean));
+      return;
+    }
+    const { result } = check;
+    const { text, tone } = checkStatus(check);
+    box.replaceChildren(...[
+      el('p', { class: `finding ${tone}`, textContent: text }),
+      result.summary && el('p', { class: 'found-summary', textContent: result.summary }),
+      result.evidence.length > 0 && el('ul', { class: 'clips' }, sortedEvidence(result).map((e, i) => this.#clip(e, i))),
+      el('p', { class: 'quiet searched', textContent: [checkedLine(result), ...result.limits.map(l => l.replace(/([^.])$/, '$1.'))].join(' ') }),
+    ].filter(Boolean));
+  }
+
+  /** A quote, cut out of its page. */
+  #clip(evidence, i) {
+    const about = [kindLabel(evidence), evidence.date && shortDate(evidence.date)].filter(Boolean).join(', ');
+    const href = quoteLink(evidence);
+    const clip = el('li', { class: `clip ${evidence.stance}` },
+      el('figure', {},
+        el('blockquote', { dir: 'auto' }, el('span', { textContent: evidence.quote })),
+        el('figcaption', {}, href
+          ? el('a', { href, target: '_blank', rel: 'noreferrer', title: evidence.title, textContent: evidence.site })
+          : evidence.site, about && `, ${about}`)),
+      el('p', {}, el('b', { class: STANCE_TONE[evidence.stance], textContent: `${stanceLabel(evidence)}. ` }), evidence.note));
+    clip.style.setProperty('--i', i);
+    clip.firstChild.style.clipPath = cutEdges(rng(hash(evidence.url) + i));
+    return clip;
+  }
+
+  /** Show the current state of a look-up everywhere the claim appears on the page. */
+  showCheck(claim) {
+    const box = this.parts.get(claim.key).querySelector('.sources');
+    const hadFocus = box.contains(document.activeElement);
+    this.#fillSources(claim, box);
+    if (hadFocus) box.focus({ preventScroll: true });
+    box.offsetWidth; // so that clippings start from outside the page
+    box.classList.add('laid');
+    this.#noteCheck(claim.key);
+    this.#placeNotes();
+  }
+
+  #noteCheck(key) {
+    const found = this.notes.get(key)?.note.querySelector('.found');
+    const status = checkStatus(this.doc.checks.get(key));
+    if (!found || !status) return;
+    found.textContent = status.text;
+    found.className = `found ${status.tone}`;
   }
 
   /** Whether every check of a claim is ticked. */
@@ -171,33 +254,40 @@ export class Page {
     const left = this.width + pad + 34;
     const width = Math.min(290, room - 62);
     const aiMarks = this.doc.marks.filter(m => m.kind === 'ai');
-    let floor = -99;
+    this.noteLeft = left;
     for (const mark of this.doc.marks) {
       if (mark.kind === 'ai' && mark !== aiMarks[0]) continue; // one note for all of them
       const segment = this.segments.findLast(s => s.mark === mark);
       const line = this.lines[segment.line].node;
-      const top = segment.line * this.lead;
       const isClaim = mark.kind === 'claim';
       const text = isClaim ? mark.risk_signals[0] || typeLabel(mark)
         : aiMarks.length > 1 && mark.kind === 'ai' ? `${mark.name}, ${aiMarks.length} places` : mark.name;
       const note = el(isClaim ? 'button' : 'span', { class: `mnote ${isClaim ? 'claim-note' : ''}`, tabIndex: -1, dir: 'ltr' },
-        isClaim && el('b', { class: mark.type, textContent: `${mark.number}\u2002` }), text);
+        isClaim && el('b', { class: mark.type, textContent: `${mark.number}\u2002` }), text, isClaim && el('span', { class: 'found' }));
       if (isClaim) note.onclick = () => this.onToggle(mark.key);
       note.style.setProperty('--nw', `${width}px`);
-      line.append(note);
+      note.style.left = `${left}px`;
+      const leader = pen([''], 'leader');
+      line.append(note, leader);
+      this.notes.set(mark.key, { note, leader, mark, segment });
+      this.#noteCheck(mark.key);
+    }
+    this.#placeNotes();
+  }
+
+  #placeNotes() {
+    let floor = -99;
+    for (const { note, leader, mark, segment } of this.notes.values()) {
+      const top = segment.line * this.lead;
       const y = Math.max(top + this.lead * 0.81 - 14, floor + 11) - top;
       floor = top + y + note.offsetHeight;
-      note.style.left = `${left}px`;
       note.style.top = `${y}px`;
-
       const gap = mark.kind === 'pressure' ? 6 : 4;
       const x0 = segment.left + segment.width + gap;
       const y0 = this.lead * 0.81 + (mark.kind === 'pressure' ? 1 : 3);
       const bend = Math.max(this.width + 14, x0 + 4);
       const path = smooth([[x0, y0], [(x0 + bend) / 2, y0 + 1.5 + rng(hash(mark.key))()], [bend, y0]]);
-      const leader = pen([`${path}L${left - 9} ${y + 12}`], 'leader');
-      line.append(leader);
-      this.notes.set(mark.key, { note, leader });
+      leader.firstChild.setAttribute('d', `${path}L${this.noteLeft - 9} ${y + 12}`);
     }
   }
 

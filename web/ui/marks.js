@@ -40,7 +40,7 @@ export const typeLabel = claim => TYPE[claim.claim_type] || TYPE.other;
 export const levelLabel = level => LEVEL[level] || 'Unknown';
 export const percent = n => `${Math.round(n * 100)}%`;
 export const headline = risk => (LEVEL[risk.level] ? `${LEVEL[risk.level]} risk` : 'Not rated');
-export const confidence = risk => (LEVEL[risk.level] ? `${percent(risk.confidence)} confident` : 'Not enough to go on');
+export const confidence = risk => (risk.raised ? 'Raised after sources disputed a claim' : LEVEL[risk.level] ? `${percent(risk.confidence)} confident` : 'Not enough to go on');
 
 /** One sentence on how much work a claim is to check. */
 export function checkLine(claim) {
@@ -115,7 +115,7 @@ export function buildDoc(text, result) {
     }
   }
   marks.sort((a, b) => a.start - b.start);
-  return { text, result, marks, loose, claims: [...placed, ...loose] };
+  return { text, result, marks, loose, claims: [...placed, ...loose], checks: new Map() };
 }
 
 /** What a reader would expect to find and doesn't. Only for content where it can be told. */
@@ -136,8 +136,6 @@ export function factsFor(doc) {
   const pressure = [signals.language_cues, signals.structure_cues, signals.engagement_cues, signals.media_cues].flat();
   const facts = result.transparency;
   const ai = result.ai_generated;
-  const claimTexts = new Set(result.claims.map(c => c.claim_text));
-  const searches = (result.web_sources || []).filter(s => !claimTexts.has(s.claim));
   // The API calls claims C1, C2 by importance. On screen they are numbered in reading order.
   const numbers = Object.fromEntries(doc.claims.map(c => [c.claim_id, c.number]));
   const notes = result.notes.replace(/\bC\d+\b/g, id => (numbers[id] ? `Claim ${numbers[id]}` : 'A claim'));
@@ -155,12 +153,7 @@ export function factsFor(doc) {
       items: [SOURCES[facts.primary_sources_cited], ...facts.evidence_quality_notes, ...signals.source_cues],
     },
     ai && { title: 'Made with AI?', answer: `${AI_VERDICT[ai.verdict]}, ${percent(ai.confidence)} confident`, items: ai.signals },
-    ...searches.map(s => ({ title: 'Search results', answer: s.claim, items: s.snippets })),
     { title: 'What this could not check', items: result.uncertainty_and_limits },
     { title: 'Notes', items: notes.split('\n').filter(Boolean) },
   ].filter(section => section && (section.answer || section.items.length));
 }
-
-/** Search results that belong to one claim. */
-export const searchFor = (doc, claim) =>
-  (doc.result.web_sources || []).find(s => s.claim === claim.claim_text)?.snippets || [];

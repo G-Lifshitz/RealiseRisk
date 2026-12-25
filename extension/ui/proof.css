@@ -112,6 +112,9 @@ textarea::placeholder,.linkfield::placeholder{color:var(--unread);opacity:1}
 .mnote b{font-weight:700}
 .mnote.claim-note{color:var(--ink)}
 button.mnote:hover{color:#fff}
+.found{display:block}
+.found:empty{display:none}
+.found.soft{color:var(--soft)}
 .leader{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .leader path{fill:none;stroke:#75695a;stroke-width:1;stroke-dasharray:1 3;stroke-dashoffset:1.04;transition:stroke-dashoffset .4s cubic-bezier(.5,0,.3,1)}
 .leader.on path{stroke-dashoffset:0}
@@ -139,6 +142,29 @@ button.mnote:hover{color:#fff}
 .part-in .effort{margin-top:12px}
 .part-in .restated{margin-bottom:14px;max-width:60ch}
 .quiet{color:var(--soft)}
+.soft{color:var(--soft)}
+
+/* quotes from other pages, cut out and laid on the table */
+.sources{margin-bottom:26px;outline:0}
+.finding{font:500 20px/1.35 'Literata',serif;margin-bottom:6px}
+.finding.soft{color:var(--ink)}
+.finding.busy::after{content:'';display:inline-block;width:2px;height:.95em;margin-left:5px;vertical-align:-.12em;background:var(--amber);animation:blink 1.1s steps(1) infinite}
+.found-summary{max-width:62ch}
+.clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;align-items:start;margin:18px 0 20px}
+.part-in .clips li{padding:0;margin:0;color:var(--ink)}
+.clip{transform:translate(70px,14px) rotate(2deg);opacity:0;transition:transform .55s var(--part),opacity .12s;transition-delay:calc(var(--i)*90ms + 120ms)}
+.part.on .laid .clip{transform:none;opacity:1}
+.clip figure{background:#ebe3d2;color:#1d1914;padding:17px 20px 15px;--line:#8a7b60}
+.clip blockquote{font:400 18px/1.55 'Literata',serif;overflow-wrap:anywhere}
+.clip blockquote span{background:linear-gradient(var(--line),var(--line)) 0 100%/0 2px no-repeat;transition:background-size .9s cubic-bezier(.4,0,.3,1);transition-delay:calc(var(--i)*90ms + 560ms)}
+.part.on .laid .clip blockquote span{background-size:100% 2px}
+.clip.contradicts figure{--line:#c4382b}.clip.supports figure{--line:#1f7f4c}
+.clip figcaption{margin-top:9px;font:400 16px/1.35 'Alegreya Sans',sans-serif;color:#5a5142}
+.clip a{color:#1d1914;font-weight:700;text-underline-offset:3px;text-decoration-thickness:1px}
+.clip a:hover{text-decoration-thickness:2px}
+.clip a:focus-visible{outline-color:#1d1914}
+.clip>p{margin-top:8px}
+.searched{max-width:70ch}
 
 /* things that are missing are inserted with a caret, as an editor would */
 .missing{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--part)}
@@ -169,6 +195,8 @@ button.mnote:hover{color:#fff}
 .sample-note{color:var(--soft);margin-top:16px}
 
 .tally .t em{font-style:normal;color:var(--soft)}
+.looked{color:var(--soft);margin-top:10px}
+.looked:empty{display:none}
 
 /* below the text */
 .foot{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:30px 40px}
@@ -240,7 +268,11 @@ button.mnote:hover{color:#fff}
   .foot{gap:22px;margin-top:32px}
   .verdict .sum{margin-bottom:8px}
   .tally{display:flex;gap:6px 20px;flex-wrap:wrap;margin-top:0}
-  .tally .t{font-size:0}.tally .t b{font-size:16px}
+  .tally .t{font-size:0;display:flex;gap:8px}.tally .t b,.tally .found{font-size:16px}
+  .tally .t em:empty{display:none}
+  .clips{grid-template-columns:minmax(0,1fr);gap:18px;margin:14px 0 16px}
+  .clip figure{padding:14px 16px 12px}
+  .clip blockquote{font-size:17px}
   .tally button{gap:8px}
   .sample-note{margin-top:4px}
   .part-in,.mnote,.missing ul{font-size:16px}

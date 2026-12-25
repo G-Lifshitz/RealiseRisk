@@ -1,5 +1,5 @@
 // The popup: connects the shared screen in ui/ to the backend and to the page you are on.
-import { analyzeWith } from './ui/api.js';
+import { analyzeWith, checkWith } from './ui/api.js';
 import { mountProof } from './ui/proof.js';
 
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -20,6 +20,7 @@ async function selectedText() {
 
 const screen = mountProof(document.getElementById('app'), {
   analyze: analyzeWith(RiskLensSettings, 'extension'),
+  lookUp: checkWith(RiskLensSettings),
   settings: RiskLensSettings,
   kind: pageUrl ? 'url' : 'text',
   shortcuts: {

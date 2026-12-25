@@ -1,4 +1,5 @@
 // The RiskLens screen, shared by the web app and the extension: input, reading, results and settings.
+import { checksSummary, checkStatus, ratingAfter, worthChecking } from './checks.js';
 import { el, link, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
 import { Page } from './page.js';
@@ -11,17 +12,19 @@ const KINDS = {
   image: { label: 'Image', go: 'Check this image' },
 };
 const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
+const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
 
 /**
  * Build the screen inside `root`.
  * analyze({ kind, value, signal }): runs a check and returns the API's result. `value` is a string or an image File.
+ * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
  * settings: the RiskLensSettings object.
- * samples: [{ label, about, text, result }] that work without a backend.
+ * samples: [{ label, about, text, result, checks }] that work without a backend.
  * shortcuts: { text | url: { label, get } } to fill a field from somewhere else, such as the current page.
  * Returns { fill(kind, value), warn(message) }.
  */
-export function mountProof(root, { analyze, settings, samples = [], shortcuts = {}, kind: firstKind = 'text' }) {
+export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, kind: firstKind = 'text' }) {
   const $ = {};
   const named = (name, node) => ($[name] = node);
   let kind = firstKind;
@@ -58,6 +61,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
       named('confidence', el('p', { class: 'conf' })),
       named('summary', el('p', { class: 'sum' }))),
     named('tally', el('ol', { class: 'tally' })),
+    named('looked', el('p', { class: 'looked', role: 'status' })),
     grow('footnote', 'grow', el('p', { class: 'sample-note', textContent: 'This is a sample result, written in advance.' }))));
 
   const settingsPart = named('settings', el('section', { class: 'part settings', id: 'settings', 'aria-label': 'Settings' },
@@ -202,7 +206,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
     const value = readInput();
     if (!value) return;
     const same = text => text.replace(/\s+/g, ' ').trim();
-    const sample = kind === 'text' && samples.find(s => same(s.text) === same(value));
+    const sample = kind === 'text' ? samples.find(s => same(s.text) === same(value)) : undefined;
     if (!sample && settings.HOSTED) {
       warn('This online demo only shows the samples. To check your own content, run RiskLens on your computer.');
       return;
@@ -220,6 +224,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
     $.kinds.hidden = $.samples.hidden = true;
     $.verdict.hidden = $.status.hidden = false;
     $.tally.replaceChildren();
+    $.looked.textContent = '';
     $.rating.classList.remove('on');
     $.footnote.classList.remove('on');
     $.go.textContent = 'Stop';
@@ -263,7 +268,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
     state = 'marking';
     $.status.textContent = 'Marking';
     const text = kind === 'text' ? value : result.source_text || '';
-    doc = { ...buildDoc(text, result), sample: Boolean(sample), kind };
+    doc = { ...buildDoc(text, result), sample, kind, sourceUrl: kind === 'url' ? value : undefined, risk: result.overall_risk };
     layPage(doc);
     $.lines.classList.add('reading');
     if (kind !== 'text' && !prefersStill()) {
@@ -292,7 +297,9 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
   }
 
   function layPage(content) {
-    page = new Page($.lines, content, { onToggle: toggle, ticked });
+    page = new Page($.lines, content, {
+      onToggle: toggle, ticked, onLookUp: settings.HOSTED ? null : claim => lookUpClaim(claim),
+    });
     page.onTick = showTicks;
     $.lines.style.visibility = 'visible';
   }
@@ -338,7 +345,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
   function addToTally(claim, animate = false) {
     const key = el('span', { class: `key ${claim.type}` }, pen(strokesFor(claim.type, 34, 8, rng(claim.number + 2))));
     const label = el('span', { class: 't' }, el('b', { textContent: levelLabel(claim.type) }),
-      ` harm, ${typeLabel(claim).toLowerCase()}`, el('em'));
+      ` harm, ${typeLabel(claim).toLowerCase()}`, el('em'), el('span', { class: 'found' }));
     const button = el('button', { type: 'button', 'aria-expanded': 'false', onclick: () => toggle(claim.key) }, key, label);
     button.dataset.key = claim.key;
     $.tally.append(el('li', {}, button));
@@ -361,21 +368,71 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
     $.tally.querySelector(`[data-key="${claim.key}"] em`).textContent = page.isChecked(claim) ? ', checked by you' : '';
   }
 
+  // ── Other sources ──
+
+  /** Look up the claims that matter most, a few at a time. Samples have theirs written in advance. */
+  async function lookUpClaims() {
+    const saved = doc.sample?.checks;
+    const waiting = saved ? doc.claims.filter(claim => saved[claim.claim_id])
+      : settings.lookUp.on ? worthChecking(doc.claims) : [];
+    if (!waiting.length) return;
+    request = new AbortController();
+    waiting.forEach(claim => setCheck(claim, { state: 'busy' }));
+    const next = async () => {
+      while (waiting.length) await lookUpClaim(waiting.shift());
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, next));
+  }
+
+  async function lookUpClaim(claim) {
+    const id = run;
+    const saved = doc.sample?.checks?.[claim.claim_id];
+    let check;
+    setCheck(claim, { state: 'busy' });
+    try {
+      if (saved) await wait(prefersStill() ? 0 : 1100 + 250 * claim.number);
+      request ??= new AbortController();
+      const result = saved || await lookUp({ claim, sourceUrl: doc.sourceUrl, signal: request.signal });
+      check = { state: 'done', result };
+    } catch (e) {
+      check = { state: 'failed', message: e.message || 'Something went wrong.' };
+    }
+    if (id === run) setCheck(claim, check);
+  }
+
+  function setCheck(claim, check) {
+    doc.checks.set(claim.key, check);
+    page.showCheck(claim);
+    const { text, tone } = checkStatus(check);
+    const found = $.tally.querySelector(`[data-key="${claim.key}"] .found`);
+    found.textContent = text;
+    found.className = `found ${tone}`;
+    const checks = [...doc.checks.values()];
+    $.looked.textContent = checksSummary(checks);
+    const risk = ratingAfter(doc.result.overall_risk, checks);
+    if (risk.level === doc.risk.level) return;
+    doc.risk = risk;
+    showRating();
+  }
+
+  function showRating(still) {
+    $.headline.textContent = headline(doc.risk);
+    $.headline.style.setProperty('--c', `var(--${doc.risk.level})`);
+    $.confidence.textContent = confidence(doc.risk);
+    underline(doc.risk.level, still);
+  }
+
   // ── Results ──
 
   function finish() {
     const { result } = doc;
-    const risk = result.overall_risk;
     state = 'results';
     page.enable();
-    $.headline.textContent = headline(risk);
-    $.headline.style.setProperty('--c', `var(--${risk.level})`);
-    $.confidence.textContent = confidence(risk);
     $.summary.textContent = result.summary;
     $.status.hidden = true;
     $.rating.classList.add('on');
-    $.footnote.classList.toggle('on', doc.sample);
-    underline(risk.level);
+    $.footnote.classList.toggle('on', Boolean(doc.sample));
+    showRating();
     page.sendCaretTo($.headline);
 
     const missing = missingFrom(doc, kind);
@@ -392,6 +449,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
         answer && el('p', { class: 'a', textContent: answer }), el('ul', {}, items.map(item => el('li', { textContent: item }))))),
       el('p', { class: 'end' }, link('Check something else', () => back())));
     $.headline.focus({ preventScroll: true });
+    lookUpClaims();
   }
 
   function underline(level, still = prefersStill()) {
@@ -553,7 +611,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
         finish();
       } else {
         page.enable();
-        underline(doc.result.overall_risk.level, true);
+        underline(doc.risk.level, true);
       }
       if (key) page.open(key);
     }

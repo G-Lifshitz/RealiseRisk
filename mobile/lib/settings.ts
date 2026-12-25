@@ -115,15 +115,26 @@ export async function headers(): Promise<Record<string, string>> {
   return headersFor(provider, provider ? await load(provider) : {});
 }
 
-async function call(path: string, options?: RequestInit) {
+export class ApiError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
+
+/** Call the backend. Throws an ApiError with a readable message, or the original error if the request was cancelled. */
+export async function call(path: string, options?: RequestInit) {
   let res: Response;
   try {
     res = await fetch(API + path, options);
-  } catch {
-    throw new Error('Could not reach the RiskLens backend. Start it, then try again.');
+  } catch (e) {
+    if (options?.signal?.aborted) throw e;
+    throw new ApiError('Could not reach the RiskLens backend. Start it, then try again.');
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error?.message ?? `The backend answered with an error (${res.status}).`);
+  if (!res.ok) {
+    const { details, message, code } = data.error ?? {};
+    throw new ApiError(details?.error || message || `The backend answered with an error (${res.status}).`, code);
+  }
   return data;
 }
 

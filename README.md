@@ -11,11 +11,11 @@
 
 [**Try the demo**](https://g-lifshitz.github.io/RiskLens/) · [Quick start](#quick-start) · [How it works](#how-it-works)
 
-<img src="docs/web.png" width="820" alt="RiskLens web app showing a high-risk result for a miracle-cure post">
+<img src="docs/demo.webp" width="820" alt="RiskLens marking the claims in a miracle-cure post, then opening one to show how to check it">
 
 </div>
 
-Give RiskLens a link, some text or an image. It pulls out the claims, explains what makes each one risky, and suggests how to check it. It works as a Chrome extension, a web app and a mobile app, all using the same API.
+Give RiskLens a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Open a mark to see what makes the claim risky and tick off the steps to check it. It works as a Chrome extension, a web app and a mobile app, all using the same API.
 
 It reports **risk signals, not verdicts**. It won't tell you whether something is true.
 
@@ -23,6 +23,7 @@ The online demo shows prewritten sample results. Run RiskLens yourself to analyz
 
 ## Features
 
+- **Marks on the text:** wavy, double and single lines show how much harm each claim could do, and circled words push you to react.
 - **Claim breakdown:** each claim gets a type, a potential harm level, risk signals and steps to verify it.
 - **Manipulation signals:** fear framing, urgency, missing sources and engagement bait.
 - **AI-writing check:** rule-based signals, such as leftover chatbot text and clusters of stock phrases, combined with the model's own assessment.
@@ -31,7 +32,7 @@ The online demo shows prewritten sample results. Run RiskLens yourself to analyz
 - **Your choice of AI:** OpenAI, Claude, Gemini, Grok, Mistral, Groq, DeepSeek, OpenRouter, or a model on your own computer with Ollama.
 - **Web lookup (optional):** searches Google for key claims through SerpAPI.
 
-<img src="docs/extension.png" width="320" alt="RiskLens Chrome extension showing a medium-risk result">
+<img src="docs/apps.png" width="820" alt="The Chrome extension with a medium-risk result, and the mobile app marking a text and showing its result">
 
 ## How it works
 
@@ -149,15 +150,19 @@ curl -X POST http://localhost:8000/analyze/text \
 pip install -r backend/requirements-dev.txt
 pytest                        # no API key needed
 ruff check backend scripts
+node --test "tests/ui/*.test.mjs"  # needs Node 22 or newer
 cd mobile && npx tsc --noEmit && npm run lint
 ```
+
+The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies.
 
 ```text
 backend/     FastAPI service and tests
 extension/   Chrome extension (Manifest V3)
-web/         Single-page web app and sample results
+web/         Web app, shared interface and sample results
 mobile/      Expo / React Native app
-scripts/     Manual API client
+scripts/     Manual API client and the script that copies the shared interface
+tests/       Tests for the shared interface
 ```
 
 ## License

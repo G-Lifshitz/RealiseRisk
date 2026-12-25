@@ -214,6 +214,7 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
     state = 'waiting';
     ticked = new Set();
     openKey = null;
+    page = null;
     showSettings(false);
     hint('');
     $.kinds.hidden = $.samples.hidden = true;
@@ -237,11 +238,15 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
         if (text) stopReading = page.startReading();
         else page.caret.style.opacity = 1;
       };
-      layWaitingPage();
       const slow = tellProgress(isCurrent);
       request = new AbortController();
       try {
-        result = await analyze({ kind, value, signal: request.signal });
+        const answer = analyze({ kind, value, signal: request.signal });
+        answer.catch(() => {}); // reported below, even if it comes while the font loads
+        await textFont(text);
+        if (isCurrent()) layWaitingPage();
+        result = await answer;
+        await textFont(result.source_text);
       } catch (e) {
         if (isCurrent()) {
           back();
@@ -252,8 +257,8 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
         clearInterval(slow);
         stopReading?.();
       }
-      if (!isCurrent()) return;
-    }
+    } else await textFont(value);
+    if (!isCurrent()) return;
 
     state = 'marking';
     $.status.textContent = 'Marking';
@@ -276,6 +281,14 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
       doc.loose.forEach(claim => addToTally(claim, true));
     }
     finish();
+  }
+
+  /** Line breaks depend on the font. Wait for it a little, and lay the page out again if it comes later. */
+  function textFont(text) {
+    let isLate = false;
+    const { font } = getComputedStyle($.lines);
+    const loaded = document.fonts.load(font, text || undefined).catch(() => {}).then(() => { if (isLate) layAgain(); });
+    return Promise.race([loaded, wait(1200).then(() => { isLate = true; })]);
   }
 
   function layPage(content) {
@@ -523,13 +536,11 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
     e.preventDefault(); // Escape would also close the extension popup
   });
 
-  // Line breaks change with the width, so the page is laid out again.
-  let width = innerWidth;
-  addEventListener('resize', () => {
-    if (innerWidth === width) return;
-    width = innerWidth;
+  /** Break the lines again, for a new width or font. */
+  function layAgain() {
     fitText();
     drawKinds();
+    if (!page) return;
     if (state === 'waiting') layWaitingPage();
     if (state === 'marking') run++; // stops the animation, and the results appear at once
     if (state === 'marking' || state === 'results') {
@@ -546,6 +557,13 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
       }
       if (key) page.open(key);
     }
+  }
+
+  let width = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === width) return;
+    width = innerWidth;
+    layAgain();
   });
 
   function drawKinds() {

@@ -9,6 +9,7 @@ import pytest
 
 from backend import app as app_module
 from backend import crosscheck, pages, search
+from backend.cache import LRUCache
 from backend.crosscheck import cross_check, kind_of, minimum_risk, pick_hits, verify, weigh
 from backend.models import ClaimToCheck, Evidence, SourceReading
 from backend.pages import Page, cited_links, excerpt, is_about, key_terms, read_page, site_of
@@ -78,6 +79,8 @@ def web(monkeypatch):
     monkeypatch.setattr(search, "transport", httpx.MockTransport(handle))
     monkeypatch.setattr(pages, "is_public_host", is_public)
     monkeypatch.setattr(search, "RETRY_DELAY_S", 0)
+    monkeypatch.setattr(search, "_titles", LRUCache(max_items=9))
+    monkeypatch.setattr(pages, "_articles", LRUCache(max_items=9))
     sites["https://en.wikipedia.org/w/api.php"] = {"query": {"search": []}}
     sites["https://www.ebi.ac.uk/europepmc/webservices/rest/search"] = {"resultList": {"result": []}}
     return type("Web", (), {"sites": sites, "opened": opened})
@@ -149,6 +152,9 @@ def test_without_web_search_the_sources_cited_on_wikipedia_are_opened(web):
     assert [e.site for e in result.evidence] == ["wikipedia.org", "nasa.gov"]
     assert result.evidence[0].title == "Great Wall" and result.evidence[0].date is None
     assert "Sources cited on Wikipedia" in result.searched
+    before = [url for url in web.opened if "wikipedia" in url]
+    check(FakeLLM(reading()))
+    assert [url for url in web.opened if "wikipedia" in url] == before  # nothing is asked twice
 
 
 def test_research_abstracts_are_read_without_opening_the_page(web):
@@ -216,6 +222,15 @@ def test_copied_wording_counts_once():
     found = {"S1": Page("https://a.example/", "A", MOON), "S2": Page("https://b.example/", "B", MOON)}
     evidence, invented = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
     assert [e.site for e in evidence] == ["a.example"] and invented == 0
+
+
+def test_best_pages_come_first_and_every_site_once_before_any_twice():
+    full, half = CLAIM.claim_text, "A wall in China."
+    found = [Page(url, "", text) for url, text in [
+        ("https://a.example/1", half), ("https://b.example/1", full), ("https://b.example/2", full), ("https://c.example/1", half),
+    ]]
+    order = [page.url[8:] for page in crosscheck._best_first(found, CLAIM)]
+    assert order == ["b.example/1", "a.example/1", "c.example/1", "b.example/2"]
 
 
 def says(site: str, stance: str, kind: str = "other") -> Evidence:

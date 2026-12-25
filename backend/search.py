@@ -10,6 +10,7 @@ from urllib.parse import quote
 
 import httpx
 
+from .cache import LRUCache
 from .models import ClaimToCheck
 from .pages import HEADERS, Page
 from .prompts import SEARCH_SYSTEM, search_message
@@ -25,6 +26,7 @@ _RESEARCH_TOPICS = ("public_health", "science", "climate")
 RETRY_DELAY_S = 1.5
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
+_titles = LRUCache(max_items=256)
 
 
 @dataclass
@@ -53,12 +55,23 @@ class SearchFailed(Exception):
     pass
 
 
-async def search_wikipedia(query: str) -> List[Hit]:
+async def search_wikipedia(queries: Iterable[str]) -> List[Hit]:
+    """One search at a time, and none twice, because Wikipedia allows only a few requests in a row."""
+    results = []
+    for query in queries:
+        titles = _titles.get(query)
+        if titles is None:
+            titles = await _wikipedia_titles(query)
+            _titles.set(query, titles)
+        results.append([Hit(f"https://en.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}") for title in titles])
+    return _take_turns(*results)
+
+
+async def _wikipedia_titles(query: str) -> List[str]:
     params = {"action": "query", "list": "search", "srsearch": query, "srlimit": 3, "srprop": "", "format": "json"}
     for is_last in (False, True):
         try:
-            titles = [r["title"] for r in (await _get(_WIKIPEDIA, params))["query"]["search"]]
-            return [Hit(f"https://en.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}") for title in titles]
+            return [r["title"] for r in (await _get(_WIKIPEDIA, params))["query"]["search"]]
         except (httpx.HTTPError, ValueError, KeyError):  # when busy, it answers 200 without "query"
             if is_last:
                 raise SearchFailed from None
@@ -115,7 +128,7 @@ async def find_pages(llm: LLMClient, claim: ClaimToCheck, serpapi_key: Optional[
     if serpapi_key:
         searches["Google"] = _all(search_google(q, serpapi_key) for q in queries)
     wider = list(searches)
-    searches["Wikipedia"] = _all(search_wikipedia(q) for q in queries)
+    searches["Wikipedia"] = search_wikipedia(queries)
     if claim.topic in _RESEARCH_TOPICS or claim.claim_type == "medical_claim":
         searches["Medical research (Europe PMC)"] = _all(search_research(q) for q in queries)
 

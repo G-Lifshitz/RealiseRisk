@@ -15,7 +15,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from .grounding import QuoteFinder, normalize
 from .models import CheckResponse, ClaimToCheck, Evidence, Finding, SourceKind, SourceReading
-from .pages import Page, cited_links, excerpt, is_about, is_wikipedia, key_terms, read_page, site_of
+from .pages import Page, cited_links, coverage, excerpt, is_about, is_wikipedia, key_terms, read_page, site_of
 from .prompts import READING_SYSTEM, reading_message, retry_message
 from .providers.base import LLMClient, ProviderError
 from .search import Hit, find_pages
@@ -23,8 +23,9 @@ from .structured import parse_json
 from .utils import matching_domain
 
 MAX_OPENED = 12
-MAX_SOURCES = 7
+MAX_SOURCES = 8
 MAX_PER_SITE = 2
+MAX_ARTICLES = 3  # from Wikipedia, whose articles each cover something else
 MAX_CITED = 6  # original sources to open per Wikipedia article
 SOURCE_CHARS = 14_000  # for all sources together
 MAX_EXCERPT_CHARS = 3500
@@ -82,7 +83,7 @@ def pick_hits(hits: List[Hit], source_url: Optional[str]) -> List[Hit]:
         address = hit.url.split("#")[0].rstrip("/")
         if not site or site == own_site or address in seen or matching_domain(hit.url, _POSTS):
             continue
-        if per_site.get(site, 0) >= MAX_PER_SITE:
+        if per_site.get(site, 0) >= (MAX_ARTICLES if is_wikipedia(hit.url) else MAX_PER_SITE):
             continue
         seen.add(address)
         per_site[site] = per_site.get(site, 0) + 1
@@ -177,7 +178,7 @@ async def cross_check(
         limits.append("The wider web was not searched, so news and official pages may be missing.")
     about = [page for page in opened if page and is_about(page.text, subjects)]
     # A redirect can lead to the site the claim came from, or to a page we already have.
-    pages = {f"S{i}": page for i, page in enumerate(_distinct(about, source_url)[:MAX_SOURCES], start=1)}
+    pages = {f"S{i}": page for i, page in enumerate(_best_first(_distinct(about, source_url), claim)[:MAX_SOURCES], start=1)}
     closed = sum(page is None for page in opened)
     if closed:
         limits.append(f"{closed} of the {len(opened)} pages found could not be opened.")
@@ -218,3 +219,10 @@ def _distinct(pages: List[Page], source_url: Optional[str]) -> List[Page]:
     allowed = {hit.url for hit in pick_hits([Hit(page.url) for page in pages], source_url)}
     distinct = {page.url: page for page in pages if page.url in allowed}
     return list(distinct.values())
+
+
+def _best_first(pages: List[Page], claim: ClaimToCheck) -> List[Page]:
+    """Pages that cover most of the claim first, and every site once before any site twice."""
+    ranked = sorted(pages, key=lambda page: -coverage(page.text, claim.claim_text))
+    first = list({site_of(page.url): page for page in reversed(ranked)}.values())[::-1]
+    return [page for page in ranked if page in first] + [page for page in ranked if page not in first]

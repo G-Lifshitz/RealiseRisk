@@ -15,6 +15,7 @@ import trafilatura
 from bs4 import BeautifulSoup
 from courlan import extract_domain
 
+from .cache import LRUCache
 from .grounding import normalize
 from .net import is_public_host
 from .providers.http import SSL_CTX
@@ -25,6 +26,7 @@ TIMEOUT = httpx.Timeout(8.0, connect=5.0)
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; source-checker/1.0)"}
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
+_articles = LRUCache(max_items=16)  # claims in one text often lead to the same Wikipedia article
 
 PASSAGE_CHARS = 450
 
@@ -96,6 +98,9 @@ def _extract(html: str) -> Any:
 
 async def read_page(url: str) -> Optional[Page]:
     """The readable text of a page, or None if it can't be opened."""
+    saved = _articles.get(url)
+    if saved:
+        return saved
     try:
         response = await _download(url)
         found = await asyncio.to_thread(_extract, response.text) if response else None
@@ -108,7 +113,10 @@ async def read_page(url: str) -> Optional[Page]:
     title, published = (found.get("title") or site_of(address))[:200], found.get("date")
     if is_wikipedia(address):  # its date is when the article was started, years before most of the text
         text, title, published = _WIKI_REFERENCES.sub("", _WIKI_MARKS.sub("", text)), title.removesuffix(" - Wikipedia"), None
-    return Page(url=address, title=title, text=text, date=published, html=response.text)
+    page = Page(url=address, title=title, text=text, date=published, html=response.text)
+    if is_wikipedia(address):
+        _articles.set(url, page)
+    return page
 
 
 def cited_links(page: Page, terms: Set[str], limit: int) -> List[str]:
@@ -142,6 +150,12 @@ def _stem(word: str) -> str:
         return word
     word = word.removesuffix("s")
     return word if len(word) < 6 else word[: max(5, len(word) - 3)]
+
+
+def coverage(text: str, subject: str) -> float:
+    """How much of the key terms of `subject` a page has, from 0 to 1."""
+    terms = key_terms([subject])
+    return len(terms & _stems(text)) / len(terms) if terms else 0.0
 
 
 def is_about(text: str, subjects: Iterable[str]) -> bool:

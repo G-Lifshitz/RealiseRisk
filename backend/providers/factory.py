@@ -1,16 +1,15 @@
 """Decide which provider, model, key and address a request uses."""
 from __future__ import annotations
 
-import asyncio
 import ipaddress
 import os
 import re
-import socket
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlsplit
 
 from starlette.requests import Request
 
+from ..net import find_addresses, is_public
 from .anthropic import AnthropicClient
 from .base import ProviderError
 from .client import ProviderClient
@@ -164,18 +163,9 @@ async def _check_client_url(url: str, *, has_key: bool, local: bool) -> str:
         raise _bad_request("The base URL must start with https://, unless it is on this computer.")
     if not has_key:
         raise _bad_request("Add your own API key for this base URL. The server's key is not sent to other addresses.")
-    try:
-        found = await asyncio.get_running_loop().getaddrinfo(host, port or 443, type=socket.SOCK_STREAM)
-        addresses = [ipaddress.ip_address(entry[4][0]) for entry in found]
-    except (OSError, ValueError):
-        addresses = []
+    addresses = await find_addresses(host, port or 443)
     if not addresses:
         raise _bad_request("The base URL's address could not be found.")
-    if not all(_is_public(a) for a in addresses):
+    if not all(is_public(a) for a in addresses):
         raise _bad_request("The base URL points to a private network. Set it on the server with CUSTOM_BASE_URL.")
     return _with_version(url)
-
-
-def _is_public(address: Any) -> bool:
-    mapped = getattr(address, "ipv4_mapped", None)
-    return (mapped or address).is_global and not address.is_multicast

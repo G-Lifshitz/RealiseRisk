@@ -83,8 +83,8 @@ were tested"), not as an accusation.
 - recommended_verification_steps: 1 to 3 things a reader can do in minutes. Say what kind of source to open and what to look \
 for there, for example the named agency's own announcement or the original study's sample size. "Do more research" and \
 "consult an expert" are not useful.
-- search_queries: 1 or 2 short searches that would find sources about the claim, 3 to 7 English words each, most specific \
-first. Use the subject, names, places, numbers and dates that matter, in neutral words that would find sources on either side: \
+- search_queries: 2 short searches in English that would find sources about the claim. The first is specific, 3 to 7 words. \
+The second is broader, often just the name of the subject, because an encyclopedia article may answer it. Use the subject, names, places, numbers and dates that matter, in neutral words that would find sources on either side: \
 "garlic blood pressure trial", not "garlic miracle cure proof". [] for claims that no published source could settle. The \
 searches are sent to other services, so never include a private person's name, an address, a phone number or an account.
 

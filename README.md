@@ -23,7 +23,7 @@ The online demo shows prewritten sample results. Run RiskLens yourself to analyz
 
 ## Features
 
-- **Marks on the text:** wavy, double and single lines show how much harm each claim could do, and circled words push you to react.
+- **Marks on the text:** wavy, double and single lines show how much harm each claim could do. Circles mark wording that pushes you to react.
 - **Claim breakdown:** each claim gets a type, a potential harm level, risk signals and steps to verify it.
 - **Manipulation signals:** fear framing, urgency, missing sources and engagement bait.
 - **AI-writing check:** rule-based signals, such as leftover chatbot text and clusters of stock phrases, combined with the model's own assessment.

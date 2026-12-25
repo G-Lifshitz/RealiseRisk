@@ -85,17 +85,22 @@ const RiskLensSettings = (() => {
     return headersFor(provider, saved[provider]);
   }
 
+  /** Send a request to the backend. Throws an error with a readable message, and a code if the backend gave one. */
   async function call(path, options) {
     let res;
     try {
       res = await fetch(API + path, options);
-    } catch {
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
       throw new Error(location.protocol === 'file:'
         ? 'Open this page through http://localhost:5500 instead of as a file (see the README).'
         : 'Could not reach the RiskLens backend. Start it, then try again.');
     }
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error?.message || `The backend answered with an error (${res.status}).`);
+    if (!res.ok) {
+      const message = data.error?.details?.error || data.error?.message || `The backend answered with an error (${res.status}).`;
+      throw Object.assign(new Error(message), { code: data.error?.code });
+    }
     return data;
   }
 
@@ -112,5 +117,5 @@ const RiskLensSettings = (() => {
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, headers, providers, test };
+  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, headers, call, providers, test };
 })();

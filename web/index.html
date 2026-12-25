@@ -794,6 +794,28 @@ footer {
 .footer-note span, .footer-note a { color: var(--text2); }
 
 /* ── SMALL SCREENS ── */
+/* ── SETTINGS ── */
+.settings {
+  display: grid;
+  gap: 14px;
+  padding: 28px 48px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.settings > * { max-width: 520px; }
+.set-field { display: grid; gap: 6px; }
+.set-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--text2); }
+.set-field select, .set-field input { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 3px; color: var(--text); font-family: var(--mono); font-size: 12px; padding: 10px 12px; }
+.set-row { display: flex; gap: 8px; }
+.set-btn { background: none; border: 1px solid var(--border2); border-radius: 3px; color: var(--text2); cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; padding: 8px 12px; }
+.set-btn:hover { border-color: var(--accent); color: var(--accent); }
+.set-check { display: flex; align-items: center; gap: 8px; }
+.settings a { color: var(--accent); font-size: 12px; }
+.set-note, .set-status { color: var(--text2); font-size: 12px; line-height: 1.6; }
+.set-status.good { color: var(--green); }
+.set-status.bad { color: var(--red); }
+.settings [hidden], .settings[hidden] { display: none; }
+
 @media (max-width: 800px) {
   nav, footer { padding-left: 20px; padding-right: 20px; }
   footer { flex-wrap: wrap; gap: 8px; }
@@ -816,8 +838,12 @@ footer {
     <div class="nav-status">
       <div class="status-dot" id="statusDot"></div>
       <span id="statusLabel">BACKEND CONNECTED</span>
+      <button class="set-btn" id="settingsBtn" aria-expanded="false" aria-controls="settingsPanel">SETTINGS</button>
     </div>
   </nav>
+
+  <!-- SETTINGS -->
+  <section class="settings" id="settingsPanel" aria-label="AI settings" hidden></section>
 
   <!-- HERO -->
   <div class="hero">
@@ -985,10 +1011,10 @@ footer {
 
 </div>
 
+<script src="settings.js"></script>
+<script src="settings-panel.js"></script>
 <script>
-const API = 'http://127.0.0.1:8000';
-// Hosted copies (GitHub Pages) have no backend, so they only show the bundled samples.
-const HOSTED = !['', 'localhost', '127.0.0.1'].includes(location.hostname);
+const { API, HOSTED } = RiskLensSettings; // hosted copies have no backend, so they only show the bundled samples
 let activeTab = 'url';
 let imageFile = null;
 
@@ -999,6 +1025,16 @@ function selectTab(tab) {
   document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `pane-${tab}`));
 }
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => selectTab(btn.dataset.tab)));
+
+// ── Settings ──
+const settingsBtn = document.getElementById('settingsBtn');
+settingsBtn.addEventListener('click', () => {
+  const panel = document.getElementById('settingsPanel');
+  panel.hidden = !panel.hidden;
+  settingsBtn.setAttribute('aria-expanded', String(!panel.hidden));
+  if (panel.hidden) panel.replaceChildren(); // don't leave a key in the page
+  else renderSettingsPanel(panel);
+});
 
 // ── Samples ──
 async function loadSamples() {
@@ -1066,12 +1102,13 @@ async function runAnalysis() {
 
   try {
     let data;
+    const aiHeaders = await RiskLensSettings.headers();
     if (activeTab === 'url') {
       const url = document.getElementById('urlInput').value.trim();
       if (!url) { showError('Please enter a URL.'); return; }
       const res = await fetch(`${API}/analyze/url`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...aiHeaders },
         body: JSON.stringify({ url, metadata: { platform: 'web' } })
       });
       data = await res.json();
@@ -1080,7 +1117,7 @@ async function runAnalysis() {
       if (!text) { showError('Please enter some text.'); return; }
       const res = await fetch(`${API}/analyze/text`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...aiHeaders },
         body: JSON.stringify({ text, metadata: { platform: 'web' } })
       });
       data = await res.json();
@@ -1089,14 +1126,16 @@ async function runAnalysis() {
       const form = new FormData();
       form.append('file', imageFile, imageFile.name);
       form.append('metadata', JSON.stringify({ platform: 'web' }));
-      const res = await fetch(`${API}/analyze/image`, { method: 'POST', body: form });
+      const res = await fetch(`${API}/analyze/image`, { method: 'POST', headers: aiHeaders, body: form });
       data = await res.json();
     }
 
     if (data.error) { showError(data.error.message || JSON.stringify(data.error)); return; }
     renderResults(data);
   } catch (e) {
-    showError('Could not reach backend. Is uvicorn running on port 8000?');
+    showError(location.protocol === 'file:'
+      ? 'Open this page through http://localhost:5500 instead of as a file (see the README).'
+      : 'Could not reach backend. Is uvicorn running on port 8000?');
   } finally {
     btn.disabled = false;
   }

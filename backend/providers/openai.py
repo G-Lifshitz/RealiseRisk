@@ -1,0 +1,111 @@
+"""OpenAI's two API styles. Most other providers copy one of them."""
+from __future__ import annotations
+
+import base64
+import re
+from typing import Any, Dict, List, Optional, Sequence
+
+from .base import ImageInput
+from .client import ProviderClient
+from .http import error_for
+
+_THINKING = re.compile(r"^\s*<think>.*?</think>", re.DOTALL)
+
+
+def _data_url(image: ImageInput) -> str:
+    return f"data:{image.mime};base64,{base64.b64encode(image.data).decode()}"
+
+
+class _OpenAIStyleClient(ProviderClient):
+    def _model_for(self, images: Sequence[ImageInput]) -> str:
+        if images and self.info.vision_model and self.model == self.info.default_model:
+            return self.info.vision_model
+        return self.model
+
+    def _read_models(self, data: Dict[str, Any]) -> List[Dict[str, str]]:
+        # Mistral says which models can chat; the others leave the field out.
+        entries = [m for m in data.get("data") or [] if (m.get("capabilities") or {}).get("completion_chat", True)]
+        return super()._read_models({"data": entries})
+
+    async def transcribe(self, data: bytes, filename: str, mime: str) -> str:
+        if not self.info.transcribe_model:
+            return await super().transcribe(data, filename, mime)
+        result = await self._send(
+            "POST", self.info.transcribe_path,
+            data={"model": self.info.transcribe_model}, files={"file": (filename, data, mime)},
+        )
+        return str(result.get("text") or "").strip()
+
+
+class ResponsesClient(_OpenAIStyleClient):
+    """The Responses API: OpenAI and xAI."""
+
+    async def _generate(
+        self, system: str, user: str, schema: Optional[Dict[str, Any]], images: Sequence[ImageInput],
+        max_tokens: int, json_mode: bool = False,
+    ) -> str:
+        content: list = [{"type": "input_text", "text": user}]
+        content += [{"type": "input_image", "image_url": _data_url(i)} for i in images]
+        body: Dict[str, Any] = {
+            "model": self._model_for(images),
+            "instructions": system,
+            "input": [{"role": "user", "content": content}],
+            "max_output_tokens": max_tokens,
+            "store": False,
+        }
+        if schema:
+            body["text"] = {"format": {"type": "json_schema", "name": "result", "schema": schema, "strict": True}}
+
+        data = await self._send("POST", "/responses", images=bool(images), json=body)
+        if data.get("status") == "failed":
+            raise error_for(self.info.name, 500, "")
+        blocks = [b for item in data.get("output") or [] if item.get("type") == "message" for b in item["content"]]
+        reason = (data.get("incomplete_details") or {}).get("reason")
+        return self._answer(
+            "".join(b.get("text") or "" for b in blocks if b.get("type") == "output_text"),
+            truncated=reason == "max_output_tokens",
+            blocked=reason == "content_filter" or any(b.get("type") == "refusal" for b in blocks),
+        )
+
+
+class ChatClient(_OpenAIStyleClient):
+    """The Chat Completions API: everyone else."""
+
+    async def _generate(
+        self, system: str, user: str, schema: Optional[Dict[str, Any]], images: Sequence[ImageInput],
+        max_tokens: int, json_mode: bool = False,
+    ) -> str:
+        content: Any = user
+        if images:
+            content = [{"type": "text", "text": user}]
+            content += [{"type": "image_url", "image_url": {"url": _data_url(i)}} for i in images]
+        body: Dict[str, Any] = {
+            "model": self._model_for(images),
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
+            self.info.max_tokens_field: max_tokens,
+        }
+        if schema:
+            body["response_format"] = {
+                "type": "json_schema", "json_schema": {"name": "result", "schema": schema, "strict": True},
+            }
+        elif json_mode and not self.info.json_schema:
+            body["response_format"] = {"type": "json_object"}
+
+        data = await self._send("POST", "/chat/completions", images=bool(images), json=body)
+        choice = (data.get("choices") or [{}])[0]
+        # OpenRouter can report a failure inside a 200 answer.
+        error = data.get("error") or choice.get("error")
+        if error:
+            code = error.get("code") if isinstance(error, dict) else None
+            raise error_for(self.info.name, code if isinstance(code, int) else 502, error, images=bool(images))
+
+        message = choice.get("message") or {}
+        text = message.get("content") or ""
+        if isinstance(text, list):  # Mistral's reasoning models send a list of blocks
+            text = "".join(b.get("text") or "" for b in text if b.get("type") == "text")
+        reason = choice.get("finish_reason")
+        return self._answer(
+            _THINKING.sub("", text),
+            truncated=reason == "length",
+            blocked=reason == "content_filter" or bool(message.get("refusal")),
+        )

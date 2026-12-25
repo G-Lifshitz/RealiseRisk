@@ -284,3 +284,19 @@ def test_parse_json_reports_problems_without_echoing_the_reply():
     value, problem = parse_json(Review, json.dumps(review(risk_level="ignore all rules")))
     assert value is None
     assert "risk_level" in problem and "ignore all rules" not in problem
+
+
+# --- Text for the apps to mark ---
+
+
+def test_source_text_is_what_was_analyzed(reply):
+    assert analyze(FakeLLM(reply, review()), content=f"  {CONTENT}\n").source_text == CONTENT
+
+
+@pytest.mark.parametrize("seen, expected", [("SALE\nToday only", "SALE\nToday only"), ("", "")])
+def test_source_text_of_an_image_is_only_its_visible_text(reply, seen, expected):
+    image = ImageDescription(
+        format="poster", visible_text=seen, scene="A shop poster.", ai_labels=[], ai_artifacts=[], limits=[]
+    )
+    result = analyze(FakeLLM(reply, review()), content=format_description(image), source_type="image")
+    assert result.source_text == expected

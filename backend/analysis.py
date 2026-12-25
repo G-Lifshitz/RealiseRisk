@@ -16,7 +16,7 @@ from .prompts import ANALYSIS_SYSTEM, REVIEW_SYSTEM, Request, retry_message
 from .providers.base import LLMClient, ProviderError
 from .search import search_claims
 from .structured import parse_json
-from .vision import VISIBLE_TEXT_HEADING
+from .vision import NO_TEXT, VISIBLE_TEXT_HEADING
 
 # About 4,000 English words or 6,000 tokens, which covers most articles. The content is sent twice.
 MAX_CONTENT_CHARS = 24_000
@@ -34,13 +34,21 @@ def cut_at_sentence(text: str, limit: int) -> str:
     return text[: end if end > 0 else limit].rstrip()
 
 
+def visible_text(content: str, source_type: SourceType) -> str:
+    """What a reader sees: the content itself, or for images only the text read from the picture."""
+    if source_type != "image":
+        return content
+    text = content.partition(VISIBLE_TEXT_HEADING)[2].strip()
+    return "" if text == NO_TEXT else text
+
+
 def ground_claims(claims: List[Claim], content: str, source_type: SourceType) -> List[Claim]:
     """
     Replace each quote with the exact source text, and drop claims that are not in the source.
     Image claims are kept without a quote, because a picture can make a claim without words.
     """
     is_image = source_type == "image"
-    finder = QuoteFinder(content.partition(VISIBLE_TEXT_HEADING)[2] if is_image else content)
+    finder = QuoteFinder(visible_text(content, source_type))
     grounded = []
     for claim in claims:
         quote = finder.find(claim.quote) or finder.find(claim.claim_text)
@@ -160,6 +168,7 @@ async def analyze_with_llm(
     data = analysis.model_dump()
     data["transparency"].update(byline_present=byline_present, date_present=date_present)
     result = AnalyzeResponse.model_validate(data)
+    result.source_text = visible_text(content, source_type)
 
     limits = [note] if note else []
     if was_cut:

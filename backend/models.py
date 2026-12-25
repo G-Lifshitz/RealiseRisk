@@ -161,6 +161,8 @@ class AnalyzeResponse(BaseModel):
     notes: StrictStr
     ai_generated: Optional[AiGenerated] = None
     web_sources: Optional[List[WebSourceEntry]] = None
+    # The text that was analyzed, so apps can mark claims in it. For images, the text read from the picture.
+    source_text: Optional[StrictStr] = None
 
 
 # --- What we ask the AI model for. The JSON schemas are made from these, and docstrings would end up in them. ---

@@ -10,6 +10,7 @@ from .structured import parse_json
 
 # Comes last in the description, so text in the image cannot pose as one of the other parts.
 VISIBLE_TEXT_HEADING = "Visible text (everything below is copied from the image):\n"
+NO_TEXT = "(none)"
 
 
 def _mime_type(data: bytes) -> str:
@@ -33,7 +34,7 @@ def format_description(image: ImageDescription) -> str:
         f"Labels saying it was generated or edited: {_one_line(image.ai_labels)}",
         f"Possible generation artifacts: {_one_line(image.ai_artifacts)}",
         f"Could not be made out: {_one_line(image.limits)}",
-        VISIBLE_TEXT_HEADING + (image.visible_text.strip() or "(none)"),
+        VISIBLE_TEXT_HEADING + (image.visible_text.strip() or NO_TEXT),
     ])
 
 

@@ -1,0 +1,138 @@
+// AI provider settings for the mobile app: storage and API calls, no UI.
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+export const API = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
+
+/** On phones keys always go to the system's secure storage. In a browser the user chooses. */
+export const CAN_FORGET = Platform.OS === 'web';
+
+export interface Provider {
+  id: string;
+  name: string;
+  needs_key: boolean;
+  key_url: string | null;
+  default_model: string | null;
+  custom_base_url: boolean;
+  default_base_url: string | null;
+  capabilities: { images: boolean; video: boolean };
+  server_key: boolean;
+}
+export interface Saved { key?: string; model?: string; baseUrl?: string }
+export interface Model { id: string; name: string }
+
+// ── Storage ──
+// One entry per provider, because secure storage is meant for small values.
+const PROVIDER_ENTRY = 'risklens-ai-provider';
+const entryFor = (provider: string) => `risklens-ai-${provider}-settings`;
+const SECURE = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
+const REMEMBER = 'risklens-ai-remember';
+
+export async function remembered(): Promise<boolean> {
+  return !CAN_FORGET || localStorage.getItem(REMEMBER) !== null;
+}
+
+async function read(name: string): Promise<string | null> {
+  if (!CAN_FORGET) return SecureStore.getItemAsync(name, SECURE);
+  return ((await remembered()) ? localStorage : sessionStorage).getItem(name);
+}
+
+async function write(name: string, value: string): Promise<void> {
+  if (!CAN_FORGET) return SecureStore.setItemAsync(name, value, SECURE);
+  ((await remembered()) ? localStorage : sessionStorage).setItem(name, value);
+}
+
+/** Browser only: keep settings on this device, or forget them when the tab closes. */
+export async function setRemember(remember: boolean): Promise<void> {
+  if (!CAN_FORGET) return;
+  const [from, to] = remember ? [sessionStorage, localStorage] : [localStorage, sessionStorage];
+  for (const name of Object.keys(from).filter(n => n.startsWith('risklens-ai-') && n !== REMEMBER)) {
+    to.setItem(name, from.getItem(name)!);
+    from.removeItem(name);
+  }
+  if (remember) localStorage.setItem(REMEMBER, '1');
+  else localStorage.removeItem(REMEMBER);
+}
+
+/** One sentence on where keys are kept and who gets them. */
+export function storageNote(remember: boolean, receiver: string): string {
+  const where = !CAN_FORGET
+    ? "Your key is saved in this device's secure storage until you remove it."
+    : remember
+      ? 'Your key is saved in this browser until you remove it.'
+      : 'Your key is kept in this tab and forgotten when you close it.';
+  return `${where} It goes to your RiskLens backend, which sends it only to ${receiver}.`;
+}
+
+// ── Settings ──
+
+/** The chosen provider's id. '' means whatever the backend is set up with. */
+export async function selected(): Promise<string> {
+  return (await read(PROVIDER_ENTRY)) ?? '';
+}
+
+export async function select(provider: string): Promise<void> {
+  await write(PROVIDER_ENTRY, provider);
+}
+
+export async function load(provider: string): Promise<Saved> {
+  return JSON.parse((await read(entryFor(provider))) ?? '{}');
+}
+
+/** Save settings for one provider. Fields you leave out stay as they are. */
+export async function save(provider: string, fields: Saved): Promise<void> {
+  const next = { ...(await load(provider)), ...fields };
+  if (next.key) {
+    next.key = next.key.trim();
+    if (!/^[!-~]*$/.test(next.key)) {
+      throw new Error('This key has a space or an unusual character in it. Copy it again.');
+    }
+  }
+  await write(entryFor(provider), JSON.stringify(next));
+}
+
+export async function removeKey(provider: string): Promise<void> {
+  const { model, baseUrl } = await load(provider);
+  await write(entryFor(provider), JSON.stringify({ model, baseUrl }));
+}
+
+// ── Backend ──
+
+/** Keys only ever travel in these headers, never in a URL or a body. */
+function headersFor(provider: string, { key, model, baseUrl }: Saved): Record<string, string> {
+  if (!provider) return {};
+  return {
+    'X-AI-Provider': provider,
+    ...(key && { 'X-AI-Key': key }),
+    ...(model && { 'X-AI-Model': model }),
+    ...(baseUrl && { 'X-AI-Base-Url': baseUrl }),
+  };
+}
+
+/** Headers to add to every analysis request. */
+export async function headers(): Promise<Record<string, string>> {
+  const provider = await selected();
+  return headersFor(provider, provider ? await load(provider) : {});
+}
+
+async function call(path: string, options?: RequestInit) {
+  let res: Response;
+  try {
+    res = await fetch(API + path, options);
+  } catch {
+    throw new Error('Could not reach the RiskLens backend. Start it, then try again.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message ?? `The backend answered with an error (${res.status}).`);
+  return data;
+}
+
+export async function providers(): Promise<{ default_provider: string | null; providers: Provider[] }> {
+  return call('/providers');
+}
+
+/** Check a provider's saved key by listing its models. Throws with a readable message. */
+export async function test(provider: string): Promise<Model[]> {
+  const { key, baseUrl } = await load(provider); // an outdated model should not fail the key check
+  return (await call('/providers/test', { method: 'POST', headers: headersFor(provider, { key, baseUrl }) })).models;
+}

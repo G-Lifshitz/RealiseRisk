@@ -1028,7 +1028,7 @@ async function runAnalysis() {
       data = await res.json();
     }
 
-    if (data.error) { showError(JSON.stringify(data.error.message || data.error)); return; }
+    if (data.error) { showError(data.error.message || JSON.stringify(data.error)); return; }
     renderResults(data);
   } catch (e) {
     showError('Could not reach backend. Is uvicorn running on port 8000?');

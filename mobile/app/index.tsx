@@ -226,7 +226,7 @@ export default function RiskLensApp() {
         const r = await fetch(`${API}/analyze/image/bytes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base64: imageB64, filename: imageName, metadata: { platform: 'mobile' } }) });
         data = await r.json();
       }
-      if (data?.error) return showErr(typeof data.error === 'string' ? data.error : JSON.stringify(data.error));
+      if (data?.error) return showErr(typeof data.error === 'string' ? data.error : data.error.message ?? JSON.stringify(data.error));
       setResult(data); setScreen('results');
     } catch {
       showErr('Could not reach backend. Is the server running on port 8000?');

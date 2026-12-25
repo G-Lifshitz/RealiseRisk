@@ -1,6 +1,8 @@
 # backend/app.py
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import re
 from typing import Any, Dict, Optional
@@ -14,7 +16,7 @@ from .extract import fetch_and_extract
 import os
 
 from .llm import NotConfiguredError, OpenAICompatClient, analyze_with_llm, load_llm_config
-from .models import AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest
+from .models import AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest
 from .ratelimit import TokenBucketLimiter
 from .utils import client_ip, error_envelope, sha256_hex, stable_json_dumps
 from .video import download_and_transcribe, is_video_url, platform_from_url
@@ -129,8 +131,28 @@ async def analyze_image(
             content=error_envelope(code="bad_request", message="Invalid metadata JSON.", details={"exception": str(e)}),
         )
 
-    image_bytes = await file.read()
+    return await _analyze_image(await file.read(), file.filename, meta)
 
+
+@app.post("/analyze/image/bytes", response_model=AnalyzeResponse)
+async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) -> JSONResponse:
+    """Same as /analyze/image, for clients that send base64 JSON instead of a multipart form."""
+    rl = _rate_limit_or_429(request)
+    if rl:
+        return rl
+
+    try:
+        image_bytes = base64.b64decode(body.base64, validate=True)
+    except (binascii.Error, ValueError):
+        return JSONResponse(
+            status_code=400,
+            content=error_envelope(code="bad_request", message="Image is not valid base64."),
+        )
+    meta = body.metadata.model_dump() if body.metadata else {}
+    return await _analyze_image(image_bytes, body.filename, meta)
+
+
+async def _analyze_image(image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]) -> JSONResponse:
     llm_cfg = load_llm_config()
     description, vision_err = await describe_image(llm_cfg, image_bytes)
 
@@ -154,7 +176,7 @@ async def analyze_image(
         resp = await analyze_with_llm(
             llm=llm,
             content=description,
-            metadata={**meta, "source": "image", "filename": file.filename},
+            metadata={**meta, "source": "image", "filename": filename},
             byline_present=False,
             date_present=False,
             enable_selfcheck=True,

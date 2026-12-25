@@ -78,3 +78,27 @@ def test_missing_api_key_is_a_readable_error(client, monkeypatch, path, kwargs):
     r = client.post(path, **kwargs)
     assert r.status_code == 503
     assert r.json()["error"]["message"] == "OPENAI_API_KEY is not set."
+
+
+@pytest.mark.parametrize("encoding", ["multipart", "base64"])
+def test_image_endpoints_share_the_same_pipeline(client, llm_calls, monkeypatch, encoding):
+    seen = []
+
+    async def fake_describe(cfg, image_bytes):
+        seen.append(image_bytes)
+        return "A screenshot of a headline", None
+
+    monkeypatch.setattr(app_module, "describe_image", fake_describe)
+    if encoding == "multipart":
+        r = client.post("/analyze/image", files={"file": ("a.png", b"pixels")})
+    else:
+        payload = {"base64": "cGl4ZWxz", "filename": "a.png", "metadata": {"platform": "mobile"}}
+        r = client.post("/analyze/image/bytes", json=payload)
+    assert r.status_code == 200
+    assert seen == [b"pixels"]
+    assert llm_calls[0]["metadata"]["filename"] == "a.png"
+
+
+def test_invalid_base64_image_is_rejected(client):
+    r = client.post("/analyze/image/bytes", json={"base64": "not base64!"})
+    assert r.status_code == 400

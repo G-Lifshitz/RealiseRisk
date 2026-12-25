@@ -76,6 +76,14 @@ class AnalyzeUrlRequest(BaseModel):
     metadata: Optional[AnalyzeMetadata] = None
 
 
+class AnalyzeImageBytesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    base64: StrictStr = Field(..., min_length=1, max_length=28_000_000)  # about 20 MB decoded
+    filename: Optional[StrictStr] = Field(None, max_length=255)
+    metadata: Optional[AnalyzeMetadata] = None
+
+
 class OverallRisk(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

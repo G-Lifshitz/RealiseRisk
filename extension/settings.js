@@ -1,5 +1,5 @@
 // AI provider settings for the extension: storage and API calls, no UI.
-// Loaded by the popup and by the background worker. Content scripts never get it.
+// Loaded by the popup and by the background worker.
 const RiskLensSettings = (() => {
   const API = 'http://127.0.0.1:8000';
   const STORAGE_KEY = 'risklens-ai';

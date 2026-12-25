@@ -13,7 +13,7 @@ from .cache import LRUCache
 from .extract import fetch_and_extract
 import os
 
-from .llm import OpenAICompatClient, analyze_with_llm, load_llm_config
+from .llm import NotConfiguredError, OpenAICompatClient, analyze_with_llm, load_llm_config
 from .models import AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest
 from .ratelimit import TokenBucketLimiter
 from .utils import client_ip, error_envelope, sha256_hex, stable_json_dumps
@@ -36,6 +36,11 @@ app.add_middleware(
 cache = LRUCache(max_items=512)
 limiter = TokenBucketLimiter(rate_per_sec=0.5, burst=10.0, cost=1.0)
 _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
+
+
+@app.exception_handler(NotConfiguredError)
+async def not_configured(request: Request, exc: NotConfiguredError) -> JSONResponse:
+    return JSONResponse(status_code=503, content=error_envelope(code="not_configured", message=str(exc)))
 
 
 def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:
@@ -79,9 +84,10 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
     if cached is not None:
         return JSONResponse(content=cached)
 
+    llm_cfg = load_llm_config()
     _, heuristic_signals = run_heuristics(body.text)
     try:
-        llm = OpenAICompatClient(load_llm_config())
+        llm = OpenAICompatClient(llm_cfg)
         resp = await analyze_with_llm(
             llm=llm,
             content=body.text,

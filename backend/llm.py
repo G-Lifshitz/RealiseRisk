@@ -96,6 +96,10 @@ Candidate analysis:
 Validate and return JSON now."""
 
 
+class NotConfiguredError(RuntimeError):
+    """The server is missing a setting it needs to call the LLM."""
+
+
 @dataclass
 class LlmConfig:
     api_key: str
@@ -142,7 +146,7 @@ def load_llm_config() -> LlmConfig:
     # OPENAI_ANALYSIS_MODEL overrides OPENAI_MODEL for analysis calls — use gpt-4o for best accuracy
     model = (os.getenv("OPENAI_ANALYSIS_MODEL") or os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip()
     if not api_key:
-        raise RuntimeError("OPENAI_API_KEY is not set.")
+        raise NotConfiguredError("OPENAI_API_KEY is not set.")
     return LlmConfig(api_key=api_key, base_url=base_url, model=model)
 
 

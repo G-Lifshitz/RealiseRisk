@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+import base64
+from typing import Any, Dict, Optional, Sequence
+
+from .base import ImageInput, ProviderError
+from .client import ProviderClient
+
+# On these models a safety refusal can be answered by another Claude model instead (billed to the same key).
+_FALLBACK_MODELS = {
+    "claude-fable-5-2", "claude-fable-5-1", "claude-fable-5", "claude-mythos-5-2", "claude-mythos-5-1",
+    "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5",
+}
+
+
+class AnthropicClient(ProviderClient):
+    _models_path = "/models?limit=1000"
+
+    def _headers(self) -> Dict[str, str]:
+        return {**super()._headers(), "anthropic-version": "2026-10-21"}
+
+    async def _generate(
+        self, system: str, user: str, schema: Optional[Dict[str, Any]], images: Sequence[ImageInput],
+        max_tokens: int, json_mode: bool = False,
+    ) -> str:
+        content: list = [
+            {
+                "type": "image",
+                "source": {"type": "base64", "media_type": i.mime, "data": base64.b64encode(i.data).decode()},
+            }
+            for i in images
+        ]
+        content.append({"type": "text", "text": user})
+        # No temperature (rejected), and thinking stays at the model's own default.
+        body: Dict[str, Any] = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "system": system,
+            "messages": [{"role": "user", "content": content}],
+        }
+        if schema:
+            body["output_config"] = {"format": {"type": "json_schema", "schema": schema}}
+        headers = {}
+        if self.model in _FALLBACK_MODELS:
+            headers["anthropic-beta"] = "server-side-fallback-2026-07-01"
+            body["fallbacks"] = "default"
+
+        data = await self._send("POST", "/messages", headers=headers, images=bool(images), json=body)
+        stop = data.get("stop_reason")
+        if stop == "schema_enforcement_failed":
+            raise ProviderError("bad_request", f"{self.info.name} could not produce a valid answer. Try again.")
+        texts = [b.get("text") or "" for b in data.get("content") or [] if b.get("type") == "text"]
+        return self._answer(texts[-1] if texts else "", truncated=stop == "max_tokens", blocked=stop == "refusal")

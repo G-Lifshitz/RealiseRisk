@@ -253,4 +253,4 @@ button.mnote:hover{color:#fff}
 
 /* the extension popup has a fixed width and grows with its content, up to Chrome's limit of 600px */
 .popup body{width:380px;min-height:0}
-.popup .table{min-height:480px}
+.popup .table{min-height:480px;grid-template-rows:auto auto 1fr}

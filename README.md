@@ -4,25 +4,26 @@
 
 # RiskLens
 
-**Spot misinformation risk and AI-generated content in articles, images and videos.**
+**Marks the claims in articles, images and videos, and shows what other sources say about them.**
 
 [![CI](https://github.com/G-Lifshitz/RiskLens/actions/workflows/ci.yml/badge.svg)](https://github.com/G-Lifshitz/RiskLens/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e8a020)](LICENSE)
 
 [**Try the demo**](https://g-lifshitz.github.io/RiskLens/) · [Quick start](#quick-start) · [How it works](#how-it-works)
 
-<img src="docs/demo.webp" width="820" alt="RiskLens marking the claims in a miracle-cure post, then opening one to show how to check it">
+<img src="docs/demo.webp" width="820" alt="RiskLens marking three claims about the Great Wall of China, then opening one to show quotes from NASA, Snopes and Scientific American">
 
 </div>
 
-Give RiskLens a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Open a mark to see what makes the claim risky and tick off the steps to check it. It works as a Chrome extension, a web app and a mobile app, all using the same API.
+Give RiskLens a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Then it looks the claims up. Open a mark to read what other sources say, in their own words, with a link to each quote. It works as a Chrome extension, a web app and a mobile app, all using the same API.
 
-It reports **risk signals, not verdicts**. It won't tell you whether something is true.
+It reports **risk signals and sources, not verdicts**. You see who backs a claim and who disputes it, and you decide.
 
 The online demo shows prewritten sample results. Run RiskLens yourself to analyze your own content.
 
 ## Features
 
+- **Cross-checking:** opens pages from the web, Wikipedia, its cited sources and medical research, and shows quotes for and against each claim. Code confirms that every quote is really on its page.
 - **Marks on the text:** wavy, double and single lines show how much harm each claim could do. Circles mark wording that pushes you to react.
 - **Claim breakdown:** each claim gets a type, a potential harm level, risk signals and steps to verify it.
 - **Manipulation signals:** fear framing, urgency, missing sources and engagement bait.
@@ -30,9 +31,8 @@ The online demo shows prewritten sample results. Run RiskLens yourself to analyz
 - **Links, posts and videos:** extracts article text, reads tweets, and transcribes videos from YouTube, TikTok and other sites.
 - **Images:** describes screenshots, memes and photos, and looks for signs of AI generation.
 - **Your choice of AI:** OpenAI, Claude, Gemini, Grok, Mistral, Groq, DeepSeek, OpenRouter, or a model on your own computer with Ollama.
-- **Web lookup (optional):** searches Google for key claims through SerpAPI.
 
-<img src="docs/apps.png" width="820" alt="The Chrome extension with a medium-risk result, and the mobile app marking a text and showing its result">
+<img src="docs/apps.png" width="820" alt="The Chrome extension with three looked-up claims, and the mobile app showing them and the quotes that dispute one">
 
 ## How it works
 
@@ -51,11 +51,20 @@ flowchart LR
     V --> L
     I --> L
     L --> S[Second check]
-    G[Google results, optional] -.-> S
-    S --> R[Validated JSON result]
+    S --> R[Marked claims]
+    R -->|Up to 3 claims| F[Search and open pages]
+    F --> Q[LLM picks quotes]
+    Q --> C[Code verifies quotes and counts sources]
 ```
 
 The model's answer must match a strict [Pydantic schema](backend/models.py). The backend then looks up each quote in the source and drops claims that aren't there, and a second call reviews the rating. If there is no usable answer, the API returns an `unknown` risk level instead of guessing.
+
+Each claim is then compared with other sources:
+
+1. **Search.** Your AI provider's web search if it has one, plus Wikipedia. Health and science claims are also searched in Europe PMC, which includes PubMed. Without a web search, RiskLens follows the sources that Wikipedia cites.
+2. **Read.** Up to 12 pages are opened. The site a claim came from can't back itself up, and social media posts don't count.
+3. **Quote.** The model picks the passages that matter. A passage that isn't on the page is thrown away.
+4. **Count.** The model labels each quote as for, against or context. Code then counts the sites on each side, and that count is the finding. Solid evidence against a claim can raise the risk rating, and nothing can lower it.
 
 [How the instructions work](docs/prompts.md) covers the prompts, prompt injection defense and the evaluation set.
 
@@ -85,18 +94,20 @@ To set a key on the backend instead, so that the apps don't need one, copy `.env
 
 ## AI providers
 
-| Provider | Default model | Images | Videos |
-| --- | --- | --- | --- |
-| [OpenAI](https://platform.openai.com/api-keys) | `gpt-6.2-sol` | Yes | Yes |
-| [Claude](https://platform.claude.com/settings/keys) | `claude-opus-5-6` | Yes | No |
-| [Google Gemini](https://aistudio.google.com/apikey) | `gemini-helium` | Yes | Yes |
-| [OpenRouter](https://openrouter.ai/settings/keys) | `openai/gpt-6.2-sol` | Yes | Yes |
-| [Grok](https://console.x.ai/team/default/api-keys) | `grok-4.7` | Yes | Yes |
-| [Mistral](https://console.mistral.ai/home?profile_dialog=api-keys) | `mistral-large-latest` | Yes | Yes |
-| [Groq](https://console.groq.com/keys) | `openai/gpt-oss-120b` | Yes, with `qwen/qwen3.8-27b` | Yes |
-| [DeepSeek](https://platform.deepseek.com/api_keys) | `deepseek-flash` | Yes | No |
-| [Ollama](https://ollama.com) | `gemma4:31b` | Depends on the model | No |
-| Any OpenAI-compatible server | You choose | Depends on the model | No |
+| Provider | Default model | Images | Videos | Web search |
+| --- | --- | --- | --- | --- |
+| [OpenAI](https://platform.openai.com/api-keys) | `gpt-6.2-sol` | Yes | Yes | Yes |
+| [Claude](https://platform.claude.com/settings/keys) | `claude-opus-5-6` | Yes | No | Yes |
+| [Google Gemini](https://aistudio.google.com/apikey) | `gemini-helium` | Yes | Yes | No |
+| [OpenRouter](https://openrouter.ai/settings/keys) | `openai/gpt-6.2-sol` | Yes | Yes | Yes |
+| [Grok](https://console.x.ai/team/default/api-keys) | `grok-4.7` | Yes | Yes | Yes |
+| [Mistral](https://console.mistral.ai/home?profile_dialog=api-keys) | `mistral-large-latest` | Yes | Yes | No |
+| [Groq](https://console.groq.com/keys) | `openai/gpt-oss-120b` | Yes, with `qwen/qwen3.8-27b` | Yes | No |
+| [DeepSeek](https://platform.deepseek.com/api_keys) | `deepseek-flash` | Yes | No | No |
+| [Ollama](https://ollama.com) | `gemma4:31b` | Depends on the model | No | No |
+| Any OpenAI-compatible server | You choose | Depends on the model | No | No |
+
+Providers without a web search still look claims up in Wikipedia, its sources and medical research. Gemini has a search, but its terms don't let apps open the pages it finds. To search Google with any provider, set `SERPAPI_KEY` on the backend.
 
 **Test key** lists the models your key can use, and you can pick any of them. It costs nothing, so it can't tell whether your account has credit left.
 
@@ -112,6 +123,7 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 | `POST /analyze/url` | `{"url": "https://..."}` |
 | `POST /analyze/image` | Multipart form with a `file` field |
 | `POST /analyze/image/bytes` | `{"base64": "...", "filename": "photo.jpg"}` |
+| `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources |
 | `GET /providers` | None. Lists the AI providers |
 | `POST /providers/test` | None. Checks the key in the headers and lists its models |
 | `GET /healthz` | None |
@@ -138,8 +150,10 @@ curl -X POST http://localhost:8000/analyze/text \
 
 - The model can be wrong, and writing style alone can't prove that a text is AI-generated.
 - Only about the first 24,000 characters of a text are analyzed.
-- Content you analyze is sent to the AI provider you choose, and to SerpAPI if you turn on web lookup. Check the provider's terms on how it uses your data.
-- An analysis makes two or three calls to the provider, plus one for an image or a video. You pay the provider for them.
+- Looking claims up works best with a provider that has web search. Without one, recent news is often missing. Finding no source doesn't make a claim false.
+- Several sites can repeat the same mistake. Open the quotes before you rely on them.
+- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. The pages found see your IP address. You can turn look-ups off in Settings.
+- An analysis makes two or three calls to the provider, plus one for an image or a video. Each claim that is looked up adds one call, or two with web search, which providers may charge for separately.
 - Claude Opus 5.6 needs an account with 30-day data retention. With zero data retention, choose `claude-opus-5-5`.
 - Videos can have up to 25 MB of audio, or 14 MB with Gemini.
 - The backend is meant to run on your own computer. It has no login, so don't expose it to the internet as it is.

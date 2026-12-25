@@ -1,4 +1,5 @@
 // AI provider settings. All storage and network work is in settings.js.
+import { AUTO_CHECKS } from './checks.js';
 import { el, link } from './dom.js';
 
 export async function renderSettings(root, settings) {
@@ -27,10 +28,12 @@ export async function renderSettings(root, settings) {
   const baseUrl = el('input', { type: 'text', spellcheck: false });
   const model = el('select');
   const remember = el('input', { type: 'checkbox' });
+  const lookUp = el('input', { type: 'checkbox', checked: settings.lookUp.on });
   const test = el('button', { type: 'button', class: 'btn2', textContent: 'Test key' });
   const remove = link('Remove key');
   const status = el('p', { role: 'status' });
   const note = el('p', { class: 'quiet' });
+  const lookUpNote = el('p', { class: 'quiet' });
   const urlField = field('Base URL', baseUrl);
 
   let id; // the provider on screen
@@ -74,6 +77,11 @@ export async function renderSettings(root, settings) {
     fillModels([], saved.model);
     remember.checked = state.remember;
     note.textContent = settings.storageNote(state.remember, receiver(info));
+    lookUpNote.textContent = info.capabilities.web_search
+      ? `Up to ${AUTO_CHECKS} claims per text. Each one uses two more AI requests, and ${info.name} may charge for web searches. `
+        + 'Search words also go to Wikipedia and, for health and science, to Europe PMC.'
+      : `Up to ${AUTO_CHECKS} claims per text, one more AI request each. ${info.name} has no web search we can use, so only `
+        + 'Wikipedia, its sources and, for health and science, Europe PMC are searched.';
     say(info.capabilities.video ? '' : `${info.name} can't transcribe videos. Everything else works.`);
   }
 
@@ -102,6 +110,7 @@ export async function renderSettings(root, settings) {
     await settings.setRemember(remember.checked);
     note.textContent = settings.storageNote(remember.checked, receiver(byId[id]));
   });
+  lookUp.onchange = () => { settings.lookUp.on = lookUp.checked; };
   remove.onclick = change(async () => {
     await settings.removeKey(id);
     await showProvider(id);
@@ -129,7 +138,9 @@ export async function renderSettings(root, settings) {
     status,
     field('Model', model),
     el('label', { class: 'set-check' }, remember, 'Remember on this device'),
-    note)));
+    note,
+    el('label', { class: 'set-check' }, lookUp, 'Look up claims in other sources'),
+    lookUpNote)));
   const { provider: chosen } = await settings.load();
   await showProvider(byId[chosen] ? chosen : list.default_provider || list.providers[0].id);
 }

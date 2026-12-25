@@ -37,6 +37,13 @@ const RiskLensSettings = (() => {
 
   // ── Same in web/settings.js and extension/settings.js ──
 
+  // Not a secret, so it is always remembered.
+  const LOOK_UP_KEY = 'risklens-look-up';
+  const lookUp = {
+    get on() { return localStorage.getItem(LOOK_UP_KEY) !== 'off'; },
+    set on(value) { localStorage.setItem(LOOK_UP_KEY, value ? 'on' : 'off'); },
+  };
+
   const KEY_CHARS = /^[!-~]*$/;
   let providerList = null;
 
@@ -117,5 +124,5 @@ const RiskLensSettings = (() => {
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, headers, call, providers, test };
+  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, lookUp, headers, call, providers, test };
 })();

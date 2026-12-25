@@ -1,0 +1,60 @@
+# How the instructions work
+
+RiskLens sends the same instructions to every AI provider. They live in [`backend/prompts/`](../backend/prompts):
+
+| File | What it holds |
+| --- | --- |
+| `definitions.py` | The meaning of every allowed value, such as risk levels, claim types and source types |
+| `instructions.py` | The fixed instructions for the analysis, the review and the image description |
+| `request.py` | The message for one request: date, source type, length, and the content in marked blocks |
+
+`PROMPT_VERSION` in `__init__.py` changes whenever the wording does.
+
+## What happens to a piece of content
+
+| Step | Paid model calls |
+| --- | --- |
+| Describe the image (images only) | 1 |
+| Analyze the content | 1, or 2 if the first answer can't be used |
+| Check every quote against the source, in code | 0 |
+| Search the web for up to 3 claims, if SerpAPI is set up | 0, but it uses SerpAPI credits |
+| Review the analysis and return corrections | 1 |
+
+That is 2 calls for most content and 3 at most. Images need one more. Very short content that can't be rated takes 1, and blank content takes none.
+
+The fixed instructions are about 4,600 tokens for the analysis, 1,400 for the review and 500 for images, estimated at 4 characters per token. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it.
+
+## Decisions
+
+**Language.** Results are in English because the app is. Quotes stay in the original language so they can be highlighted.
+
+**Outside content is data.** Content, page titles, file names, search results and the first analysis go in the user message, inside blocks with a random ID that changes every time. A page can't close a block because it can't guess the ID. The instructions say never to follow text in a block, and to report attempts to steer the review. This lowers the risk of prompt injection but can't remove it.
+
+**Quotes.** Each claim has a `quote`. Code finds it in the source, ignoring case, spacing, accents and quote-mark style, and replaces it with the exact source text. Claims that can't be found are left out, and the result says so. If none can be found, the analysis is retried once. Image claims are kept with an empty quote when the text isn't in the picture, because a picture can make a claim without words.
+
+**Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
+
+**Search results are leads.** They can add or remove a risk signal, but the instructions forbid removing a claim because of them.
+
+**AI writing.** Style alone can reach `possibly_ai` at most. `likely_ai` needs direct evidence, such as leftover chatbot text or a watermark. No signal is based on formal language, missing contractions or a single phrase, because those are common in professional and second-language writing.
+
+**Recent events.** Models don't know what happened after their training. They get today's date and are told to say "cannot confirm" instead of "false".
+
+**Length.** The first 24,000 characters are analyzed, about 4,000 English words. Longer content is cut at the end of a sentence, and the result says so.
+
+## Test the instructions on your model
+
+[`backend/evals/`](../backend/evals) has 19 invented cases with expected ranges. A run makes about 38 paid calls.
+
+```bash
+python -m backend.evals.run --dry-run            # free: shows the cases
+python -m backend.evals.run --env-file .env      # asks before it starts
+```
+
+Models vary between runs, so compare several runs before you decide that a change helped.
+
+## Changing the instructions
+
+1. Edit the text and raise `PROMPT_VERSION`.
+2. If you add a value to `backend/models.py`, define it in `definitions.py`. A test fails until you do.
+3. Run `pytest`, then the evaluation before and after your change.

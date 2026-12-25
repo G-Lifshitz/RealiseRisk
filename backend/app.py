@@ -24,7 +24,7 @@ from .ai_detect import run_heuristics
 from .vision import describe_image
 
 
-app = FastAPI(title="MVP Risk Signals Backend", version="0.1.0")
+app = FastAPI(title="RiskLens API", version="0.1.0")
 
 # CORS: allow all for MVP (harden in production: restrict origins, methods, headers).
 app.add_middleware(

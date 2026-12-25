@@ -54,8 +54,6 @@ async def download_and_transcribe(
     """Download video audio with yt-dlp and transcribe with Whisper.
     Returns (transcript, error)."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        audio_path = os.path.join(tmpdir, "audio.%(ext)s")
-
         # Download best video format Whisper can accept (mp4/webm) — no ffmpeg needed
         video_path = os.path.join(tmpdir, "video.%(ext)s")
         try:

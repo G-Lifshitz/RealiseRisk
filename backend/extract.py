@@ -17,6 +17,8 @@ except Exception:
     _SSL_CTX = True  # httpx default
 from bs4 import BeautifulSoup
 
+from .utils import matching_domain
+
 
 @dataclass
 class ExtractResult:
@@ -65,7 +67,7 @@ def _detect_byline_and_date(html: str) -> Tuple[bool, bool]:
 
 
 def _is_twitter_url(url: str) -> bool:
-    return "twitter.com" in url.lower() or "x.com" in url.lower()
+    return matching_domain(url, ("twitter.com", "x.com")) is not None
 
 
 async def _extract_tweet(url: str, timeout_s: float = 10.0) -> ExtractResult:

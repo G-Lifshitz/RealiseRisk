@@ -11,6 +11,7 @@ from typing import Optional, Tuple
 import httpx
 
 from .llm import LlmConfig, _SSL_CTX
+from .utils import matching_domain
 
 
 def _yt_dlp_bin() -> str:
@@ -39,16 +40,12 @@ _VIDEO_DOMAINS = (
 
 
 def is_video_url(url: str) -> bool:
-    lower = url.lower()
-    return any(d in lower for d in _VIDEO_DOMAINS)
+    return matching_domain(url, _VIDEO_DOMAINS) is not None
 
 
 def platform_from_url(url: str) -> str:
-    lower = url.lower()
-    for domain in _VIDEO_DOMAINS:
-        if domain in lower:
-            return domain.split(".")[0]
-    return "video"
+    domain = matching_domain(url, _VIDEO_DOMAINS)
+    return domain.split(".")[0] if domain else "video"
 
 
 async def download_and_transcribe(

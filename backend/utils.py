@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Optional
+from urllib.parse import urlsplit
 
 from fastapi import Request
 
@@ -72,3 +73,13 @@ def truncate(text: str, max_chars: int) -> str:
     cutoff = max_chars - 80
     notice = f"\n\n[... content truncated at {max_chars} characters for processing ...]"
     return text[:cutoff] + notice
+
+
+def matching_domain(url: str, domains: Iterable[str]) -> Optional[str]:
+    """Return the entry of `domains` that the URL's host equals or is a subdomain of."""
+    url = url.strip()
+    try:
+        host = (urlsplit(url if "://" in url else f"//{url}").hostname or "").rstrip(".")
+    except ValueError:
+        return None
+    return next((d for d in domains if host == d or host.endswith(f".{d}")), None)

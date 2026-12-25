@@ -116,7 +116,7 @@ async function runAnalysis() {
     if (activeTab === "url") {
       const url = $("urlInput").value.trim();
       if (!url) return showError("Please enter a URL.");
-      const isVideo = /tiktok\.com|youtube\.com|youtu\.be|instagram\.com|twitter\.com|x\.com|fb\.watch|twitch\.tv|vimeo\.com/.test(url);
+      const isVideo = /^(https?:\/\/)?([\w-]+\.)*(tiktok\.com|youtube\.com|youtu\.be|instagram\.com|facebook\.com|fb\.watch|reddit\.com|twitch\.tv|vimeo\.com)([/?#:]|$)/i.test(url);
       showLoading(isVideo ? "Downloading & transcribing video\u2026" : null);
       const res = await chrome.runtime.sendMessage({
         type: "ANALYZE_URL",

@@ -30,6 +30,11 @@ def _normalize(text: str) -> Tuple[str, List[int]]:
     return "".join(chars), origin
 
 
+def normalize(text: str) -> str:
+    """The text without differences in case, accents, spacing and quote marks."""
+    return _normalize(text)[0].strip()
+
+
 class QuoteFinder:
     def __init__(self, source: str) -> None:
         self.source = source

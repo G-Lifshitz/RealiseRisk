@@ -15,8 +15,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-// ── Config ────────────────────────────────────────────────────────────────────
-const API = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
+import { SettingsPanel } from '@/components/settings-panel';
+import { API, headers as aiHeaders } from '@/lib/settings';
 
 // ── Tokens ────────────────────────────────────────────────────────────────────
 const C = {
@@ -39,7 +39,7 @@ const C = {
 
 const TABS = ['url', 'text', 'image'] as const;
 type Tab    = typeof TABS[number];
-type Screen = 'input' | 'loading' | 'results' | 'error';
+type Screen = 'input' | 'settings' | 'loading' | 'results' | 'error';
 
 interface AnalysisResult {
   summary?: string;
@@ -213,17 +213,18 @@ export default function RiskLensApp() {
     setScreen('loading');
     try {
       let data: any;
+      const headers = { 'Content-Type': 'application/json', ...(await aiHeaders()) };
       if (tab === 'url') {
         if (!urlVal.trim()) return showErr('Please enter a URL.');
-        const r = await fetch(`${API}/analyze/url`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: urlVal.trim(), metadata: { platform: 'mobile' } }) });
+        const r = await fetch(`${API}/analyze/url`, { method: 'POST', headers, body: JSON.stringify({ url: urlVal.trim(), metadata: { platform: 'mobile' } }) });
         data = await r.json();
       } else if (tab === 'text') {
         if (!textVal.trim()) return showErr('Please enter some text.');
-        const r = await fetch(`${API}/analyze/text`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: textVal.trim(), metadata: { platform: 'mobile' } }) });
+        const r = await fetch(`${API}/analyze/text`, { method: 'POST', headers, body: JSON.stringify({ text: textVal.trim(), metadata: { platform: 'mobile' } }) });
         data = await r.json();
       } else {
         if (!imageB64) return showErr('Please select an image.');
-        const r = await fetch(`${API}/analyze/image/bytes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ base64: imageB64, filename: imageName, metadata: { platform: 'mobile' } }) });
+        const r = await fetch(`${API}/analyze/image/bytes`, { method: 'POST', headers, body: JSON.stringify({ base64: imageB64, filename: imageName, metadata: { platform: 'mobile' } }) });
         data = await r.json();
       }
       if (data?.error) return showErr(typeof data.error === 'string' ? data.error : data.error.message ?? JSON.stringify(data.error));
@@ -254,6 +255,9 @@ export default function RiskLensApp() {
         <View style={s.onlineRow}>
           <StatusDot online={backendOk} />
           <Text style={s.onlineLabel}>{backendOk === null ? 'CHECKING' : backendOk ? 'ONLINE' : 'OFFLINE'}</Text>
+          <Pressable onPress={() => setScreen('settings')} style={s.settingsBtn} accessibilityRole="button">
+            <Text style={s.onlineLabel}>SETTINGS</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -327,6 +331,19 @@ export default function RiskLensApp() {
           </View>
         </Pressable>
       </View>
+    </SafeAreaView>
+  );
+
+  // ── SETTINGS ──────────────────────────────────────────────────────────────
+  if (screen === 'settings') return (
+    <SafeAreaView style={s.safe}>
+      <View style={s.header}>
+        <Pressable onPress={() => setScreen('input')} style={s.backBtn} accessibilityRole="button">
+          <Text style={s.backTxt}>← Back</Text>
+        </Pressable>
+        <Text style={s.onlineLabel}>AI SETTINGS</Text>
+      </View>
+      <SettingsPanel />
     </SafeAreaView>
   );
 
@@ -538,6 +555,8 @@ const s = StyleSheet.create({
   onlineRow:  { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot:  { width: 6, height: 6, borderRadius: 3 },
   onlineLabel:{ fontFamily: MONO, fontSize: 9, letterSpacing: 1.5, color: C.text2 },
+
+  settingsBtn:{ borderWidth: 1, borderColor: C.border2, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 6, marginLeft: 6 },
 
   statusTag:    { borderWidth: 1, borderRadius: 3, paddingHorizontal: 9, paddingVertical: 3 },
   statusTagTxt: { fontFamily: MONO, fontSize: 9, fontWeight: '500', letterSpacing: 2 },

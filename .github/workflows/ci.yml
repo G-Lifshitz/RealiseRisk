@@ -22,6 +22,16 @@ jobs:
       - run: ruff check backend scripts
       - run: pytest
 
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test "tests/ui/*.test.mjs"
+      - run: sh scripts/sync_ui.sh --check
+
   mobile:
     runs-on: ubuntu-latest
     defaults:

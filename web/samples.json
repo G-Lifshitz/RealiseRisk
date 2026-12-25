@@ -1,0 +1,285 @@
+[
+  {
+    "id": "health-hoax",
+    "label": "Miracle cure post",
+    "text": "BREAKING: Doctors confirm a \"miracle\" new supplement cures diabetes in 7 days.\nShare this immediately before it gets deleted. A whistleblower says Big Pharma is hiding the truth.\nThe government will announce it next week. Buy now at example dot com.",
+    "result": {
+      "summary": "A sales post claiming that an unnamed supplement cures diabetes in a week. It cites no study, doctor or institution, and pushes readers to share and buy quickly.",
+      "overall_risk": {
+        "level": "high",
+        "confidence": 0.94,
+        "rationale": [
+          "Claims a cure for diabetes in 7 days without naming a study or a doctor",
+          "Uses deletion threats and a hidden-truth story to discourage checking"
+        ]
+      },
+      "claims": [
+        {
+          "claim_id": "C1",
+          "claim_text": "Doctors confirm a \"miracle\" new supplement cures diabetes in 7 days.",
+          "claim_type": "medical_claim",
+          "topic": "public_health",
+          "specificity": "high",
+          "checkability": "high",
+          "time_sensitivity": "low",
+          "potential_harm": "high",
+          "risk_signals": [
+            "No doctor, study or institution is named",
+            "Promises a complete cure on a very short timeline"
+          ],
+          "missing_context": [
+            "Which type of diabetes, and how the cure was measured"
+          ],
+          "recommended_verification_steps": [
+            "Search PubMed for trials of the named product",
+            "Check the WHO and national health agency pages on diabetes treatment"
+          ]
+        },
+        {
+          "claim_id": "C2",
+          "claim_text": "The government will announce it next week.",
+          "claim_type": "prediction",
+          "topic": "public_health",
+          "specificity": "low",
+          "checkability": "medium",
+          "time_sensitivity": "high",
+          "potential_harm": "medium",
+          "risk_signals": [
+            "Does not say which government or agency"
+          ],
+          "missing_context": [
+            "The agency and date of the announcement"
+          ],
+          "recommended_verification_steps": [
+            "Look for a notice on the health ministry's official site"
+          ]
+        },
+        {
+          "claim_id": "C3",
+          "claim_text": "A whistleblower says Big Pharma is hiding the truth.",
+          "claim_type": "quote_claim",
+          "topic": "public_health",
+          "specificity": "low",
+          "checkability": "low",
+          "time_sensitivity": "low",
+          "potential_harm": "medium",
+          "risk_signals": [
+            "Anonymous source with no document or outlet"
+          ],
+          "missing_context": [
+            "Who the whistleblower is and where they spoke"
+          ],
+          "recommended_verification_steps": [
+            "Search for the allegation in established news outlets"
+          ]
+        }
+      ],
+      "manipulation_signals": {
+        "language_cues": [
+          "Alarm word: \"BREAKING\"",
+          "Hidden-truth framing: \"Big Pharma is hiding the truth\""
+        ],
+        "structure_cues": [
+          "Health claim leads straight into a sales pitch"
+        ],
+        "source_cues": [
+          "No author, date or named expert"
+        ],
+        "media_cues": [],
+        "engagement_cues": [
+          "Urgency to share: \"before it gets deleted\"",
+          "Direct sales push: \"Buy now\""
+        ]
+      },
+      "transparency": {
+        "byline_present": false,
+        "date_present": false,
+        "primary_sources_cited": "none",
+        "evidence_quality_notes": [
+          "Refers to \"doctors\" and \"a whistleblower\" without naming anyone"
+        ]
+      },
+      "uncertainty_and_limits": [
+        "The product is not named, so its ingredients could not be checked"
+      ],
+      "notes": "",
+      "ai_generated": {
+        "verdict": "unclear",
+        "confidence": 0.35,
+        "signals": [
+          "Too short to judge writing style reliably"
+        ]
+      },
+      "web_sources": null
+    }
+  },
+  {
+    "id": "ai-marketing",
+    "label": "AI-style marketing copy",
+    "text": "In today's fast-paced world, productivity is pivotal. Our new planner — built for modern teams — fits seamlessly into any workflow.\n\nIt is worth noting that teams using the planner finish projects 40% faster. Let us delve into why it is a game-changer — and why thousands have already made the switch.",
+    "result": {
+      "summary": "Marketing copy for a planning tool. The tone is harmless, but its one measurable claim has no source and the wording strongly resembles AI-generated text.",
+      "overall_risk": {
+        "level": "medium",
+        "confidence": 0.72,
+        "rationale": [
+          "The \"40% faster\" figure has no source or method",
+          "Popularity is implied without numbers that can be checked"
+        ]
+      },
+      "claims": [
+        {
+          "claim_id": "C1",
+          "claim_text": "Teams using the planner finish projects 40% faster.",
+          "claim_type": "numerical_claim",
+          "topic": "tech",
+          "specificity": "high",
+          "checkability": "medium",
+          "time_sensitivity": "low",
+          "potential_harm": "low",
+          "risk_signals": [
+            "No study, sample size or baseline is given"
+          ],
+          "missing_context": [
+            "What the 40% is compared with"
+          ],
+          "recommended_verification_steps": [
+            "Ask the vendor for the study behind the 40% figure"
+          ]
+        },
+        {
+          "claim_id": "C2",
+          "claim_text": "Thousands have already made the switch.",
+          "claim_type": "numerical_claim",
+          "topic": "tech",
+          "specificity": "low",
+          "checkability": "medium",
+          "time_sensitivity": "low",
+          "potential_harm": "low",
+          "risk_signals": [
+            "Vague count used as social proof"
+          ],
+          "missing_context": [
+            "Whether this means paying customers or sign-ups"
+          ],
+          "recommended_verification_steps": [
+            "Look for published customer numbers"
+          ]
+        }
+      ],
+      "manipulation_signals": {
+        "language_cues": [
+          "Superlative framing: \"game-changer\""
+        ],
+        "structure_cues": [],
+        "source_cues": [
+          "Written by the seller, with no outside source"
+        ],
+        "media_cues": [],
+        "engagement_cues": [
+          "Social proof: \"thousands have already made the switch\""
+        ]
+      },
+      "transparency": {
+        "byline_present": false,
+        "date_present": false,
+        "primary_sources_cited": "none",
+        "evidence_quality_notes": [
+          "The performance figure has no reference"
+        ]
+      },
+      "uncertainty_and_limits": [
+        "Writing style alone cannot prove that a text is AI-generated"
+      ],
+      "notes": "",
+      "ai_generated": {
+        "verdict": "likely_ai",
+        "confidence": 0.81,
+        "signals": [
+          "Very high em-dash density (3 em-dashes / 52 words) — strong LLM writing marker",
+          "AI-characteristic phrasing: 'delve', 'pivotal', 'seamlessly', \"in today's fast-paced\", 'it is worth noting that', 'game-changer'"
+        ]
+      },
+      "web_sources": null
+    }
+  },
+  {
+    "id": "local-news",
+    "label": "Sourced local news",
+    "text": "By Alex Rivera, 12 March 2026\n\nThe city council voted 7-2 on Tuesday to extend library opening hours, according to the published meeting minutes. The change adds six hours a week at each of the four branches and costs $180,000 a year, the council's budget report says.\n\nTwo members who voted against it said they'd prefer to spend the money on building repairs first.",
+    "result": {
+      "summary": "A short local news report about library hours. It has a byline and date, points to public records, and includes the opposing view.",
+      "overall_risk": {
+        "level": "low",
+        "confidence": 0.88,
+        "rationale": [
+          "Key figures are attributed to meeting minutes and a budget report",
+          "Balanced tone that includes the council members who disagreed"
+        ]
+      },
+      "claims": [
+        {
+          "claim_id": "C1",
+          "claim_text": "The city council voted 7-2 on Tuesday to extend library opening hours.",
+          "claim_type": "verifiable_fact",
+          "topic": "politics",
+          "specificity": "high",
+          "checkability": "high",
+          "time_sensitivity": "medium",
+          "potential_harm": "low",
+          "risk_signals": [],
+          "missing_context": [
+            "The name of the city"
+          ],
+          "recommended_verification_steps": [
+            "Read the council's published meeting minutes"
+          ]
+        },
+        {
+          "claim_id": "C2",
+          "claim_text": "The change costs $180,000 a year.",
+          "claim_type": "numerical_claim",
+          "topic": "finance",
+          "specificity": "high",
+          "checkability": "high",
+          "time_sensitivity": "low",
+          "potential_harm": "low",
+          "risk_signals": [],
+          "missing_context": [
+            "Whether the cost covers staffing only"
+          ],
+          "recommended_verification_steps": [
+            "Check the figure in the council's budget report"
+          ]
+        }
+      ],
+      "manipulation_signals": {
+        "language_cues": [],
+        "structure_cues": [],
+        "source_cues": [],
+        "media_cues": [],
+        "engagement_cues": []
+      },
+      "transparency": {
+        "byline_present": true,
+        "date_present": true,
+        "primary_sources_cited": "moderate",
+        "evidence_quality_notes": [
+          "Names its source documents but does not link to them"
+        ]
+      },
+      "uncertainty_and_limits": [
+        "The cited documents were not opened or checked"
+      ],
+      "notes": "",
+      "ai_generated": {
+        "verdict": "likely_human",
+        "confidence": 0.7,
+        "signals": [
+          "Uses a natural contraction and specific, attributed detail"
+        ]
+      },
+      "web_sources": null
+    }
+  }
+]

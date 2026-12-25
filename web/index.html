@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RiskLens — Content Intelligence</title>
+<title>RiskLens</title>
+<meta name="description" content="Check articles, text and images for misinformation risk and AI-generated content." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
 <style>
@@ -749,6 +750,31 @@ input::placeholder, textarea::placeholder {
 
 .reset-btn:hover { border-color: var(--text); color: var(--text); }
 
+/* ── SAMPLES ── */
+.samples { padding: 24px 32px 32px; }
+.sample-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.sample-btn {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.sample-btn:hover, .sample-btn:focus-visible { border-color: var(--accent); }
+
+.sample-note {
+  padding: 10px 32px;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+  font-size: 12px;
+}
+
 /* ── FOOTER ── */
 footer {
   border-top: 1px solid var(--border);
@@ -765,7 +791,7 @@ footer {
   color: var(--text3);
 }
 
-.footer-note span { color: var(--text2); }
+.footer-note span, .footer-note a { color: var(--text2); }
 </style>
 </head>
 <body>
@@ -843,6 +869,11 @@ footer {
         <span>ANALYZE CONTENT</span>
         <span>→</span>
       </button>
+
+      <div class="samples" id="samples" hidden>
+        <div class="input-label">OR TRY A SAMPLE</div>
+        <div class="sample-list" id="sampleList"></div>
+      </div>
     </div>
 
     <!-- OUTPUT -->
@@ -862,6 +893,7 @@ footer {
 
       <!-- Results -->
       <div class="results-state" id="resultsState">
+        <div class="sample-note" id="sampleNote" hidden>Sample result, written in advance to show the format. Not a live analysis.</div>
         <div class="results-top">
           <div class="risk-display">
             <div class="risk-word" id="riskWord">—</div>
@@ -938,26 +970,45 @@ footer {
 
   <footer>
     <div class="footer-note">RISKLENS DEMO — <span>NOT FOR PRODUCTION USE</span></div>
-    <div class="footer-note">BACKEND <span>localhost:8000</span></div>
+    <div class="footer-note" id="footerBackend">BACKEND <span>localhost:8000</span></div>
   </footer>
 
 </div>
 
 <script>
 const API = 'http://127.0.0.1:8000';
+// Hosted copies (GitHub Pages) have no backend, so they only show the bundled samples.
+const HOSTED = !['', 'localhost', '127.0.0.1'].includes(location.hostname);
 let activeTab = 'url';
 let imageFile = null;
 
 // ── Tab switching ──
-document.querySelectorAll('.tab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    activeTab = btn.dataset.tab;
-    document.getElementById(`pane-${activeTab}`).classList.add('active');
+function selectTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `pane-${tab}`));
+}
+document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => selectTab(btn.dataset.tab)));
+
+// ── Samples ──
+async function loadSamples() {
+  let samples;
+  try { samples = await (await fetch('samples.json')).json(); }
+  catch { return; } // opened as a local file: the rest of the page still works
+  samples.forEach(sample => {
+    const btn = document.createElement('button');
+    btn.className = 'sample-btn';
+    btn.textContent = sample.label;
+    btn.addEventListener('click', () => {
+      selectTab('text');
+      document.getElementById('textInput').value = sample.text;
+      renderResults(sample.result, true);
+      if (matchMedia('(max-width: 800px)').matches) document.getElementById('outputCol').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('sampleList').appendChild(btn);
   });
-});
+  document.getElementById('samples').hidden = false;
+}
 
 // ── Drop zone ──
 const dropZone = document.getElementById('dropZone');
@@ -995,6 +1046,10 @@ function setImage(f) {
 document.getElementById('analyzeBtn').addEventListener('click', runAnalysis);
 
 async function runAnalysis() {
+  if (HOSTED) {
+    showError('This online demo only shows the samples. To analyze your own content, run RiskLens on your computer.');
+    return;
+  }
   const btn = document.getElementById('analyzeBtn');
   btn.disabled = true;
   showState('loading');
@@ -1038,7 +1093,8 @@ async function runAnalysis() {
 }
 
 // ── Render ──
-function renderResults(d) {
+function renderResults(d, isSample = false) {
+  document.getElementById('sampleNote').hidden = !isSample;
   const level = d.overall_risk?.level || 'unknown';
   const conf = d.overall_risk?.confidence ?? 0;
 
@@ -1222,8 +1278,15 @@ async function checkBackend() {
   }
 }
 
-checkBackend();
-setInterval(checkBackend, 10000);
+if (HOSTED) {
+  document.getElementById('statusDot').style.background = 'var(--accent)';
+  document.getElementById('statusLabel').textContent = 'SAMPLES ONLY';
+  document.getElementById('footerBackend').innerHTML = '<a href="https://github.com/G-Lifshitz/RiskLens">SOURCE ON GITHUB</a>';
+} else {
+  checkBackend();
+  setInterval(checkBackend, 10000);
+}
+loadSamples();
 
 // Init
 showState('empty');

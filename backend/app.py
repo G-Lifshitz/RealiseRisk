@@ -4,45 +4,52 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import logging
+import os
 import re
+import traceback
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .ai_detect import run_heuristics
+from .analysis import analyze_with_llm
 from .cache import LRUCache
 from .extract import fetch_and_extract
-import os
-
-from .llm import NotConfiguredError, OpenAICompatClient, analyze_with_llm, load_llm_config
 from .models import AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest
+from .origins import OriginGuard, allowed_origins
+from .providers import HEADERS, ProviderError, client_from_request, describe_providers
+from .providers.client import ProviderClient
 from .ratelimit import TokenBucketLimiter
-from .utils import client_ip, error_envelope, sha256_hex, stable_json_dumps
-from .video import download_and_transcribe, is_video_url, platform_from_url
-from .ai_detect import run_heuristics
+from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stable_json_dumps
+from .video import download_and_transcribe, is_video_url, may_be_text_post, platform_from_url
 from .vision import describe_image
 
+log = logging.getLogger("risklens")
 
 app = FastAPI(title="RiskLens API", version="0.1.0")
 
-# CORS: allow all for MVP (harden in production: restrict origins, methods, headers).
+_ORIGINS = allowed_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origin_regex=_ORIGINS.pattern,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", *HEADERS],
 )
+app.add_middleware(OriginGuard, allowed=_ORIGINS)  # added last, so it runs first
 
 cache = LRUCache(max_items=512)
 limiter = TokenBucketLimiter(rate_per_sec=0.5, burst=10.0, cost=1.0)
+_SOCIAL_DOMAINS = ("twitter.com", "x.com", "instagram.com", "facebook.com", "reddit.com", "threads.net", "bsky.app")
 _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
 
 
-@app.exception_handler(NotConfiguredError)
-async def not_configured(request: Request, exc: NotConfiguredError) -> JSONResponse:
-    return JSONResponse(status_code=503, content=error_envelope(code="not_configured", message=str(exc)))
+@app.exception_handler(ProviderError)
+async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message))
 
 
 def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:
@@ -61,14 +68,49 @@ def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:
     )
 
 
-def _cache_key(mode: str, payload: Dict[str, Any]) -> str:
-    raw = (mode + ":" + stable_json_dumps(payload)).encode("utf-8")
-    return sha256_hex(raw)
+def _cache_key(mode: str, llm: ProviderClient, payload: Dict[str, Any]) -> str:
+    """Results differ per model, so each one gets its own entry. The API key is not part of it."""
+    source = {"provider": llm.provider, "model": llm.model, "base_url": llm.base_url}
+    return sha256_hex(f"{mode}:{stable_json_dumps([source, payload])}".encode("utf-8"))
+
+
+async def _analyze(key: str, **kwargs: Any) -> JSONResponse:
+    try:
+        resp = await analyze_with_llm(**kwargs)
+    except ProviderError:
+        raise
+    except Exception as e:
+        # The exception text could quote a request, so only its type and location are logged.
+        log.error("Analysis failed: %s\n%s", type(e).__name__, "".join(traceback.format_tb(e.__traceback__)))
+        return JSONResponse(
+            status_code=500, content=error_envelope(code="llm_error", message="The analysis failed. Try again.")
+        )
+    payload = resp.model_dump()
+    if resp.overall_risk.level != "unknown":  # a failed analysis should be possible to retry
+        cache.set(key, payload)
+    return JSONResponse(content=payload)
 
 
 @app.get("/healthz")
 async def healthz() -> Dict[str, Any]:
     return {"ok": True}
+
+
+@app.get("/providers")
+async def providers() -> Dict[str, Any]:
+    """AI providers to choose from, and whether this server already has a key for them."""
+    return describe_providers()
+
+
+@app.post("/providers/test")
+async def test_provider(request: Request) -> JSONResponse:
+    """Check the key in the X-AI-* headers by listing the models it can use. Does not spend any tokens."""
+    rl = _rate_limit_or_429(request)
+    if rl:
+        return rl
+    llm = await client_from_request(request, need_model=False)  # people pick the model from this list
+    models = await llm.list_models()
+    return JSONResponse(content={"provider": llm.provider, "default_model": llm.info.default_model, "models": models})
 
 
 @app.post("/analyze/text", response_model=AnalyzeResponse)
@@ -79,36 +121,25 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
 
     meta = body.metadata.model_dump() if body.metadata else {}
     byline_present = bool(re.search(r"\bby\s+[a-z][a-z .'\\-]{2,40}\b", body.text[:3000].lower()))
-    date_present = False 
 
-    key = _cache_key("text", {"text": body.text, "metadata": meta})
+    llm = await client_from_request(request)
+    key = _cache_key("text", llm, {"text": body.text, "metadata": meta})
     cached = cache.get(key)
     if cached is not None:
         return JSONResponse(content=cached)
 
-    llm_cfg = load_llm_config()
     _, heuristic_signals = run_heuristics(body.text)
-    try:
-        llm = OpenAICompatClient(llm_cfg)
-        resp = await analyze_with_llm(
-            llm=llm,
-            content=body.text,
-            metadata=meta,
-            byline_present=byline_present,
-            date_present=date_present,
-            enable_selfcheck=True,
-            serpapi_key=_SERPAPI_KEY,
-            heuristic_signals=heuristic_signals or None,
-        )
-    except Exception as e:
-        return JSONResponse(
-            status_code=500,
-            content=error_envelope(code="llm_error", message="LLM analysis failed.", details={"exception": str(e)}),
-        )
-
-    payload = resp.model_dump()
-    cache.set(key, payload)
-    return JSONResponse(content=payload)
+    return await _analyze(
+        key,
+        llm=llm,
+        content=body.text,
+        metadata=meta,
+        byline_present=byline_present,
+        date_present=False,
+        source_type="text",
+        serpapi_key=_SERPAPI_KEY,
+        heuristic_signals=heuristic_signals or None,
+    )
 
 
 @app.post("/analyze/image", response_model=AnalyzeResponse)
@@ -131,7 +162,8 @@ async def analyze_image(
             content=error_envelope(code="bad_request", message="Invalid metadata JSON.", details={"exception": str(e)}),
         )
 
-    return await _analyze_image(await file.read(), file.filename, meta)
+    llm = await client_from_request(request)
+    return await _analyze_image(llm, await file.read(), file.filename, meta)
 
 
 @app.post("/analyze/image/bytes", response_model=AnalyzeResponse)
@@ -149,48 +181,37 @@ async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) 
             content=error_envelope(code="bad_request", message="Image is not valid base64."),
         )
     meta = body.metadata.model_dump() if body.metadata else {}
-    return await _analyze_image(image_bytes, body.filename, meta)
+    llm = await client_from_request(request)
+    return await _analyze_image(llm, image_bytes, body.filename, meta)
 
 
-async def _analyze_image(image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]) -> JSONResponse:
-    llm_cfg = load_llm_config()
-    description, vision_err = await describe_image(llm_cfg, image_bytes)
-
-    if not description:
-        return JSONResponse(
-            status_code=422,
-            content=error_envelope(
-                code="vision_failed",
-                message="Could not analyze image content.",
-                details={"error": vision_err},
-            ),
-        )
-
-    key = _cache_key("image", {"description": description, "metadata": meta})
+async def _analyze_image(
+    llm: ProviderClient, image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]
+) -> JSONResponse:
+    key = _cache_key("image", llm, {"image": sha256_hex(image_bytes), "metadata": meta})
     cached = cache.get(key)
     if cached is not None:
         return JSONResponse(content=cached)
 
-    try:
-        llm = OpenAICompatClient(llm_cfg)
-        resp = await analyze_with_llm(
-            llm=llm,
-            content=description,
-            metadata={**meta, "source": "image", "filename": filename},
-            byline_present=False,
-            date_present=False,
-            enable_selfcheck=True,
-            serpapi_key=_SERPAPI_KEY,
-        )
-    except Exception as e:
+    description, vision_err = await describe_image(llm, image_bytes)
+    if not description:
         return JSONResponse(
-            status_code=500,
-            content=error_envelope(code="llm_error", message="LLM analysis failed.", details={"exception": str(e)}),
+            status_code=422,
+            content=error_envelope(
+                code="vision_failed", message="Could not analyze image content.", details={"error": vision_err}
+            ),
         )
 
-    payload = resp.model_dump()
-    cache.set(key, payload)
-    return JSONResponse(content=payload)
+    return await _analyze(
+        key,
+        llm=llm,
+        content=description,
+        metadata={**meta, "source": "image", "filename": filename},
+        byline_present=False,
+        date_present=False,
+        source_type="image",
+        serpapi_key=_SERPAPI_KEY,
+    )
 
 
 @app.post("/analyze/url", response_model=AnalyzeResponse)
@@ -202,40 +223,37 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
     meta = body.metadata.model_dump() if body.metadata else {}
     url = body.url.strip()
 
-    # Cache by URL only for MVP (note: URL content can change; consider ETag/time-based invalidation later).
-    key = _cache_key("url", {"url": url, "metadata": meta})
+    llm = await client_from_request(request)
+    # The page behind a URL can change, but results are only kept in memory.
+    key = _cache_key("url", llm, {"url": url, "metadata": meta})
     cached = cache.get(key)
     if cached is not None:
         return JSONResponse(content=cached)
 
-    llm_cfg = load_llm_config()
-
+    video_error: Optional[ProviderError] = None
     if is_video_url(url):
-        transcript, _ = await download_and_transcribe(url, llm_cfg)
-        if transcript:
-            platform = platform_from_url(url)
-            try:
-                llm = OpenAICompatClient(llm_cfg)
-                resp = await analyze_with_llm(
-                    llm=llm,
-                    content=transcript,
-                    metadata={**meta, "url": url, "source": "video_transcript", "platform": platform},
-                    byline_present=False,
-                    date_present=False,
-                    enable_selfcheck=True,
-                )
-            except Exception as e:
-                return JSONResponse(
-                    status_code=500,
-                    content=error_envelope(code="llm_error", message="LLM analysis failed.", details={"exception": str(e)}),
-                )
-            payload = resp.model_dump()
-            cache.set(key, payload)
-            return JSONResponse(content=payload)
-        # Video download failed — fall through to text extraction
+        try:
+            transcript = await download_and_transcribe(url, llm)
+        except ProviderError as e:
+            if e.code not in ("video_failed", "unsupported") or not may_be_text_post(url):
+                raise
+            video_error = e
+        else:
+            return await _analyze(
+                key,
+                llm=llm,
+                content=transcript,
+                metadata={**meta, "url": url, "source": "video_transcript", "platform": platform_from_url(url)},
+                byline_present=False,
+                date_present=False,
+                source_type="video_transcript",
+                serpapi_key=_SERPAPI_KEY,
+            )
 
     ex = await fetch_and_extract(url)
     if not ex.ok:
+        if video_error:
+            raise video_error
         return JSONResponse(
             status_code=422,
             content=error_envelope(
@@ -245,25 +263,19 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
             ),
         )
 
+    page_meta: Dict[str, Any] = {**meta, "url": url, "extraction": {"title": ex.title}}
+    if video_error:
+        page_meta["note"] = "Only the page text was read. Any video on the page was not transcribed."
     _, heuristic_signals = run_heuristics(ex.text)
-    try:
-        llm = OpenAICompatClient(llm_cfg)
-        resp = await analyze_with_llm(
-            llm=llm,
-            content=ex.text,
-            metadata={**meta, "url": url, "extraction": {"title": ex.title}},
-            byline_present=bool(ex.byline_present),
-            date_present=bool(ex.date_present),
-            enable_selfcheck=True,
-            serpapi_key=_SERPAPI_KEY,
-            heuristic_signals=heuristic_signals or None,
-        )
-    except Exception as e:
-        return JSONResponse(
-            status_code=500,
-            content=error_envelope(code="llm_error", message="LLM analysis failed.", details={"exception": str(e)}),
-        )
-
-    payload = resp.model_dump()
-    cache.set(key, payload)
-    return JSONResponse(content=payload)
+    is_post = matching_domain(url, _SOCIAL_DOMAINS) is not None
+    return await _analyze(
+        key,
+        llm=llm,
+        content=ex.text,
+        metadata=page_meta,
+        byline_present=bool(ex.byline_present),
+        date_present=bool(ex.date_present),
+        source_type="social_post" if is_post else "article",
+        serpapi_key=_SERPAPI_KEY,
+        heuristic_signals=heuristic_signals or None,
+    )

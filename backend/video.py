@@ -3,14 +3,13 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import shutil
 import sys
 import tempfile
-from typing import Optional, Tuple
 
-import httpx
-
-from .llm import LlmConfig, _SSL_CTX
+from .providers.base import ProviderError
+from .providers.client import ProviderClient
 from .utils import matching_domain
 
 
@@ -39,6 +38,16 @@ _VIDEO_DOMAINS = (
 )
 
 
+# These sites also have plain posts, so their page text is still worth analyzing without the video.
+_MIXED_DOMAINS = ("instagram.com", "facebook.com", "reddit.com")
+
+_MIME = {".m4a": "audio/m4a", ".webm": "audio/webm", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".mp4": "video/mp4"}
+
+
+def may_be_text_post(url: str) -> bool:
+    return matching_domain(url, _MIXED_DOMAINS) is not None
+
+
 def is_video_url(url: str) -> bool:
     return matching_domain(url, _VIDEO_DOMAINS) is not None
 
@@ -48,82 +57,60 @@ def platform_from_url(url: str) -> str:
     return domain.split(".")[0] if domain else "video"
 
 
-async def download_and_transcribe(
-    url: str, cfg: LlmConfig, timeout_s: float = 120.0
-) -> Tuple[str, Optional[str]]:
-    """Download video audio with yt-dlp and transcribe with Whisper.
-    Returns (transcript, error)."""
+async def download_and_transcribe(url: str, client: ProviderClient, timeout_s: float = 120.0) -> str:
+    """Download a video's sound with yt-dlp and return what is said in it. Raises ProviderError."""
+    info = client.info
+    if not info.transcribe_model:
+        return await client.transcribe(b"", "", "")  # raises the "can't transcribe" message without downloading
+    if not re.match(r"https?://", url, re.IGNORECASE):
+        raise _failed("Video links must start with http:// or https://.")
+
     with tempfile.TemporaryDirectory() as tmpdir:
-        # Download best video format Whisper can accept (mp4/webm) — no ffmpeg needed
-        video_path = os.path.join(tmpdir, "video.%(ext)s")
+        # A single audio or mp4 file, so ffmpeg is not needed.
         try:
             proc = await asyncio.create_subprocess_exec(
                 _yt_dlp_bin(),
+                "--ignore-config",
                 "--no-playlist",
-                "--max-filesize", "50M",
-                "-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-                "-o", video_path,
+                "--max-filesize", f"{info.transcribe_max_mb}M",
+                "-f", "bestaudio[ext=m4a]/bestaudio[ext=webm]/best[ext=mp4]/best",
+                "-o", os.path.join(tmpdir, "video.%(ext)s"),
+                "--",  # everything after this is a URL, even if it looks like an option
                 url,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.DEVNULL,
+                stderr=asyncio.subprocess.DEVNULL,
             )
-            try:
-                stdout, stderr = await asyncio.wait_for(
-                    proc.communicate(), timeout=timeout_s
-                )
-            except asyncio.TimeoutError:
-                proc.kill()
-                return "", "Video download timed out (>120s)."
-
-            if proc.returncode != 0:
-                err = stderr.decode(errors="replace")[-600:]
-                return "", f"Video download failed: {err}"
-
-        except FileNotFoundError as e:
-            return "", str(e)
-
-        # Find the downloaded file
-        dl_path = None
-        for fname in os.listdir(tmpdir):
-            if fname.startswith("video"):
-                dl_path = os.path.join(tmpdir, fname)
-                break
-
-        if not dl_path or not os.path.exists(dl_path):
-            return "", "Downloaded video file not found."
-
+        except FileNotFoundError:
+            raise _failed("Video support needs yt-dlp. Install it with: pip install yt-dlp") from None
         try:
-            with open(dl_path, "rb") as f:
-                video_bytes = f.read()
-        except Exception as e:
-            return "", f"Failed to read video: {e}"
+            await asyncio.wait_for(proc.wait(), timeout=timeout_s)
+        except asyncio.TimeoutError:
+            proc.kill()
+            await proc.wait()
+            raise _failed("Downloading the video took too long.") from None
 
-        if not video_bytes:
-            return "", "Downloaded video file is empty."
-
-        ext = os.path.splitext(dl_path)[1] or ".mp4"
-        return await _whisper_transcribe(video_bytes, cfg, ext=ext)
-
-
-async def _whisper_transcribe(
-    video_bytes: bytes, cfg: LlmConfig, ext: str = ".mp4"
-) -> Tuple[str, Optional[str]]:
-    """Transcribe video/audio bytes via Whisper API."""
-    api_url = cfg.base_url.rstrip("/") + "/v1/audio/transcriptions"
-    headers = {"Authorization": f"Bearer {cfg.api_key}"}
-    mime = "video/mp4" if ext in (".mp4", ".m4a", ".m4v") else "video/webm"
-    filename = f"video{ext}"
-
-    try:
-        async with httpx.AsyncClient(timeout=120.0, verify=_SSL_CTX) as client:
-            resp = await client.post(
-                api_url,
-                headers=headers,
-                files={"file": (filename, video_bytes, mime)},
-                data={"model": "whisper-1", "response_format": "text"},
+        files = [f for f in os.listdir(tmpdir) if not f.endswith(".part")]
+        if proc.returncode != 0 or not files:
+            raise _failed(
+                "The video could not be downloaded. It may be private, blocked, or have a sound track over "
+                f"{info.transcribe_max_mb} MB."
             )
-            if resp.status_code >= 400:
-                return "", f"Whisper API error {resp.status_code}: {resp.text[:400]}"
-            return resp.text.strip(), None
-    except Exception as e:
-        return "", f"Whisper API exception: {e}"
+        ext = os.path.splitext(files[0])[1].lower()
+        with open(os.path.join(tmpdir, files[0]), "rb") as f:
+            data = f.read()
+
+    if not data or len(data) > info.transcribe_max_mb * 1024 * 1024:
+        raise _failed(f"The video is empty or larger than {info.transcribe_max_mb} MB.")
+    try:
+        transcript = await client.transcribe(data, f"video{ext}", _MIME.get(ext, "video/mp4"))
+    except ProviderError as e:
+        if e.code not in ("model_not_found", "bad_request"):
+            raise
+        raise ProviderError("unsupported", f"{info.name} could not transcribe this video.", 422) from None
+    if not transcript.strip():
+        raise _failed("No speech was found in this video.")
+    return transcript
+
+
+def _failed(message: str) -> ProviderError:
+    return ProviderError("video_failed", message, 422)

@@ -1,71 +1,54 @@
-# backend/vision.py
+"""Turns an image into a text description that the analysis can work with. One model call."""
 from __future__ import annotations
 
-import base64
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
-import httpx
+from .models import ImageDescription
+from .prompts import VISION_SYSTEM, VISION_USER
+from .providers.base import ImageInput, LLMClient
+from .structured import parse_json
 
-from .llm import LlmConfig, _SSL_CTX
-
-_VISION_PROMPT = """Analyze this image for misinformation and AI-generation risk. Provide two sections:
-
-1. CONTENT: Describe all visible text, headlines, captions, statistics, claims, dates, names, and the apparent format (screenshot, meme, news article, social post, photo, etc.).
-
-2. AI GENERATION ASSESSMENT: Look for these artifacts and report what you observe (even if inconclusive):
-- Hands/fingers: wrong count, fused, deformed
-- Eyes: asymmetric, glassy, iris artifacts
-- Teeth/hair: unnatural texture, melting, merging strands
-- Background: blurry, incoherent, repeating patterns, floating objects
-- Lighting/shadows: inconsistent direction or missing
-- Skin: over-smooth, plastic-looking, texture artifacts
-- Text in image: garbled, misspelled, nonsensical letters
-- Ears/jewelry: asymmetric, morphed
-- Watermarks: Midjourney, DALL-E, Stable Diffusion, Firefly, etc.
-- Overall feel: hyperrealistic yet uncanny, compositionally impossible
-
-State your confidence that the image is AI-generated: high / medium / low / unlikely, and list the specific artifacts that led to that assessment. If no artifacts are found, say so explicitly."""
+# Comes last in the description, so text in the image cannot pose as one of the other parts.
+VISIBLE_TEXT_HEADING = "Visible text (everything below is copied from the image):\n"
 
 
-async def describe_image(cfg: LlmConfig, image_bytes: bytes) -> Tuple[str, Optional[str]]:
-    """Use vision model to describe image content. Returns (description, error)."""
-    # Detect mime type from magic bytes
-    mime = "image/jpeg"
-    if image_bytes[:8] == b"\x89PNG\r\n\x1a\n":
-        mime = "image/png"
-    elif image_bytes[:6] in (b"GIF87a", b"GIF89a"):
-        mime = "image/gif"
-    elif image_bytes[:4] == b"RIFF" and image_bytes[8:12] == b"WEBP":
-        mime = "image/webp"
+def _mime_type(data: bytes) -> str:
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
 
-    b64 = base64.b64encode(image_bytes).decode()
-    url = cfg.base_url.rstrip("/") + "/v1/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {cfg.api_key}",
-        "Content-Type": "application/json",
-    }
-    vision_model = cfg.model
-    payload = {
-        "model": vision_model,
-        "max_tokens": 1024,
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": _VISION_PROMPT},
-                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
-                ],
-            }
-        ],
-    }
 
-    try:
-        async with httpx.AsyncClient(timeout=30.0, verify=_SSL_CTX) as client:
-            resp = await client.post(url, headers=headers, json=payload)
-            if resp.status_code >= 400:
-                return "", f"Vision API error {resp.status_code}: {resp.text[:400]}"
-            data = resp.json()
-            description = data["choices"][0]["message"]["content"]
-            return description.strip(), None
-    except Exception as e:
-        return "", f"Vision API exception: {e}"
+def _one_line(items: List[str]) -> str:
+    return " ".join("; ".join(items).split()) or "none seen"
+
+
+def format_description(image: ImageDescription) -> str:
+    return "\n".join([
+        f"Kind of image: {_one_line([image.format])}",
+        f"What it shows: {_one_line([image.scene])}",
+        f"Labels saying it was generated or edited: {_one_line(image.ai_labels)}",
+        f"Possible generation artifacts: {_one_line(image.ai_artifacts)}",
+        f"Could not be made out: {_one_line(image.limits)}",
+        VISIBLE_TEXT_HEADING + (image.visible_text.strip() or "(none)"),
+    ])
+
+
+async def describe_image(llm: LLMClient, image_bytes: bytes) -> Tuple[str, Optional[str]]:
+    """Returns (description, error). Raises ProviderError when the AI provider fails."""
+    reply = await llm.complete(
+        system=VISION_SYSTEM,
+        user=VISION_USER,
+        schema=ImageDescription.model_json_schema(),
+        images=[ImageInput(data=image_bytes, mime=_mime_type(image_bytes))],
+    )
+    image, _ = parse_json(ImageDescription, reply)
+    if image is None:
+        # A plain-text description is still useful, and asking again would cost another call.
+        return (reply.strip(), None) if reply.strip() else ("", "The AI model returned no description.")
+    if not (image.scene.strip() or image.visible_text.strip()):
+        return "", "The AI model could not make out anything in this image."
+    return format_description(image), None

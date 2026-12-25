@@ -3,7 +3,7 @@ from .instructions import ANALYSIS_SYSTEM, EXAMPLE_NAMES, REVIEW_SYSTEM, VISION_
 from .request import Request, retry_message
 
 # Raise this whenever the wording changes, so results and eval runs can be compared.
-PROMPT_VERSION = "2.0"
+PROMPT_VERSION = "2.1"
 
 __all__ = [
     "ANALYSIS_SYSTEM",

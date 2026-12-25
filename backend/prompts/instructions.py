@@ -86,7 +86,9 @@ for there, for example the named agency's own announcement or the original study
 
 # Manipulation signals
 
-Report techniques that push harder than the evidence allows. Each entry names the technique and quotes a few words. Ordinary \
+Report techniques that push harder than the evidence allows. Write each entry as a name of 2 to 5 words, a colon, and the exact \
+words from the content in double quotes, for example: Urgency to share: "...". The app marks those words in the text. If no \
+single passage shows the technique, describe it without quotation marks. Ordinary \
 headlines, strong opinions, enthusiasm and emotional subjects are not manipulation. Empty lists are normal.
 - language_cues: fear, outrage, absolute certainty, us-against-them wording, insinuation.
 - structure_cues: a headline the body does not support, one-sided selection, a true fact used to carry a false one, a health \

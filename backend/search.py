@@ -1,11 +1,11 @@
-"""Finds pages that may say something about a claim. Every function returns [] when its service has a problem."""
+"""Finds pages that may say something about a claim."""
 from __future__ import annotations
 
 import asyncio
 import re
 from dataclasses import dataclass
 from html import unescape
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Awaitable, Dict, Iterable, List, Optional, Sequence
 from urllib.parse import quote
 
 import httpx
@@ -21,6 +21,8 @@ _WIKIPEDIA = "https://en.wikipedia.org/w/api.php"
 _EUROPE_PMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 _SERPAPI = "https://serpapi.com/search.json"
 _RESEARCH_TOPICS = ("public_health", "science", "climate")
+
+RETRY_DELAY_S = 1.5
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 
@@ -46,13 +48,22 @@ async def _get(url: str, params: Dict[str, Any]) -> Dict[str, Any]:
         return response.json()
 
 
+# Each search raises SearchFailed when its service has a problem, so that readers can be told.
+class SearchFailed(Exception):
+    pass
+
+
 async def search_wikipedia(query: str) -> List[Hit]:
     params = {"action": "query", "list": "search", "srsearch": query, "srlimit": 3, "srprop": "", "format": "json"}
-    try:
-        titles = [r["title"] for r in (await _get(_WIKIPEDIA, params))["query"]["search"]]
-    except (httpx.HTTPError, ValueError, KeyError):
-        return []
-    return [Hit(f"https://en.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}") for title in titles]
+    for is_last in (False, True):
+        try:
+            titles = [r["title"] for r in (await _get(_WIKIPEDIA, params))["query"]["search"]]
+            return [Hit(f"https://en.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}") for title in titles]
+        except (httpx.HTTPError, ValueError, KeyError):  # when busy, it answers 200 without "query"
+            if is_last:
+                raise SearchFailed from None
+            await asyncio.sleep(RETRY_DELAY_S)
+    return []
 
 
 async def search_research(query: str) -> List[Hit]:
@@ -63,7 +74,7 @@ async def search_research(query: str) -> List[Hit]:
     try:
         results = (await _get(_EUROPE_PMC, params))["resultList"]["result"]
     except (httpx.HTTPError, ValueError, KeyError):
-        return []
+        raise SearchFailed from None
     hits = []
     for r in results:
         abstract = _plain(r.get("abstractText") or "")
@@ -84,51 +95,50 @@ async def search_google(query: str, api_key: str) -> List[Hit]:
     try:
         results = (await _get(_SERPAPI, params)).get("organic_results") or []
     except (httpx.HTTPError, ValueError):
-        return []
+        raise SearchFailed from None
     return [Hit(r["link"]) for r in results if r.get("link")]
 
 
-async def _search_with_provider(llm: LLMClient, claim: ClaimToCheck, queries: Sequence[str]) -> Optional[List[Hit]]:
-    """Pages from the AI provider's own web search, or None when it doesn't work with this model or account."""
+async def _search_with_provider(llm: LLMClient, claim: ClaimToCheck, queries: Sequence[str]) -> List[Hit]:
     try:
         urls = await llm.search_web(system=SEARCH_SYSTEM, user=search_message(claim.claim_text, queries))
     except ProviderError:
-        return None
+        raise SearchFailed from None
     return [Hit(url) for url in urls]
 
 
 async def find_pages(llm: LLMClient, claim: ClaimToCheck, serpapi_key: Optional[str] = None) -> Found:
     queries = [q.strip()[:200] for q in claim.search_queries if q.strip()][:MAX_QUERIES] or [claim.claim_text[:200]]
-    searched: List[str] = []
-    limits: List[str] = []
-
-    async def none() -> List[Hit]:
-        return []
-
-    has_own_search = llm.can_search
-    is_research = claim.topic in _RESEARCH_TOPICS or claim.claim_type == "medical_claim"
-    own, google, wikipedia, research = await asyncio.gather(
-        _search_with_provider(llm, claim, queries) if has_own_search else none(),
-        _all(search_google(q, serpapi_key) for q in queries) if serpapi_key else none(),
-        _all(search_wikipedia(q) for q in queries),
-        _all(search_research(q) for q in queries) if is_research else none(),
-    )
-    if own is None:
-        limits.append(f"Web search through {llm.name} didn't work with this model or account.")
-    elif has_own_search:
-        searched.append(f"The web, through {llm.name}")
+    searches: Dict[str, Awaitable[List[Hit]]] = {}
+    if llm.can_search:
+        searches[f"The web, through {llm.name}"] = _search_with_provider(llm, claim, queries)
     if serpapi_key:
-        searched.append("Google")
-    searched.append("Wikipedia")
-    if is_research:
-        searched.append("Medical research (Europe PMC)")
-    wider_web = bool(serpapi_key) or (has_own_search and own is not None)
-    hits = _take_turns(own or [], google, wikipedia, research)
-    return Found(hits=hits, searched=searched, limits=limits, wider_web=wider_web)
+        searches["Google"] = _all(search_google(q, serpapi_key) for q in queries)
+    wider = list(searches)
+    searches["Wikipedia"] = _all(search_wikipedia(q) for q in queries)
+    if claim.topic in _RESEARCH_TOPICS or claim.claim_type == "medical_claim":
+        searches["Medical research (Europe PMC)"] = _all(search_research(q) for q in queries)
+
+    results = dict(zip(searches, await asyncio.gather(*searches.values(), return_exceptions=True)))
+    for error in results.values():
+        if isinstance(error, BaseException) and not isinstance(error, SearchFailed):
+            raise error
+    worked = {place: hits for place, hits in results.items() if isinstance(hits, list)}
+    return Found(
+        hits=_take_turns(*worked.values()),
+        searched=list(worked),
+        limits=[f"This search failed: {place}." for place in searches if place not in worked],
+        wider_web=any(place in worked for place in wider),
+    )
 
 
-async def _all(searches: Any) -> List[Hit]:
-    return _take_turns(*await asyncio.gather(*searches))
+async def _all(searches: Iterable[Awaitable[List[Hit]]]) -> List[Hit]:
+    """Run one service's searches. It counts as failed only when all of them do."""
+    results = await asyncio.gather(*searches, return_exceptions=True)
+    worked = [r for r in results if isinstance(r, list)]
+    if not worked:
+        raise results[0]
+    return _take_turns(*worked)
 
 
 def _take_turns(*lists: List[Hit]) -> List[Hit]:

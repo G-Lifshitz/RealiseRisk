@@ -11,7 +11,7 @@ from backend import app as app_module
 from backend import crosscheck, pages, search
 from backend.crosscheck import cross_check, kind_of, minimum_risk, pick_hits, verify, weigh
 from backend.models import ClaimToCheck, Evidence, SourceReading
-from backend.pages import Page, cited_links, excerpt, key_terms, read_page, site_of
+from backend.pages import Page, cited_links, excerpt, is_about, key_terms, read_page, site_of
 from backend.providers import ProviderError
 from backend.search import Hit
 
@@ -77,6 +77,7 @@ def web(monkeypatch):
     monkeypatch.setattr(pages, "transport", httpx.MockTransport(handle))
     monkeypatch.setattr(search, "transport", httpx.MockTransport(handle))
     monkeypatch.setattr(pages, "is_public_host", is_public)
+    monkeypatch.setattr(search, "RETRY_DELAY_S", 0)
     sites["https://en.wikipedia.org/w/api.php"] = {"query": {"search": []}}
     sites["https://www.ebi.ac.uk/europepmc/webservices/rest/search"] = {"resultList": {"result": []}}
     return type("Web", (), {"sites": sites, "opened": opened})
@@ -126,7 +127,14 @@ def test_no_pages_means_no_model_call_and_no_verdict(web):
 def test_a_failed_provider_search_falls_back_to_open_sources(web):
     result = check(FakeLLM(found=ProviderError("bad_request", "No web search.", 400)))
     assert result.searched == ["Wikipedia", "Medical research (Europe PMC)"]
-    assert "Web search through Fake AI didn't work" in result.limits[0]
+    assert result.limits[0] == "This search failed: The web, through Fake AI."
+
+
+def test_a_busy_wikipedia_is_asked_again_and_then_reported(web):
+    web.sites["https://en.wikipedia.org/w/api.php"] = {"error": {"code": "cirrussearch-too-busy-error"}}
+    result = check(FakeLLM())
+    assert "This search failed: Wikipedia." in result.limits and "Wikipedia" not in result.searched
+    assert sum("en.wikipedia.org" in url for url in web.opened) == 2
 
 
 def test_without_web_search_the_sources_cited_on_wikipedia_are_opened(web):
@@ -282,7 +290,21 @@ def test_excerpt_keeps_the_relevant_paragraphs_in_order():
     terms = key_terms([CLAIM.claim_text])
     text = "\n".join([FILLER, *["Tickets cost ten euros and are sold at the gate."] * 40, MOON])
     assert excerpt(text, terms, 300) == f"{FILLER}\n[...]\n{MOON}"
-    assert excerpt("Tickets cost ten euros and are sold at the gate.\n" * 9, terms, 300) == ""
+
+
+def test_excerpt_finds_the_sentence_inside_a_long_paragraph():
+    paragraph = " ".join([FILLER] * 30 + [MOON] + [FILLER] * 30)
+    found = excerpt(paragraph, key_terms([CLAIM.claim_text]), 900)
+    assert MOON in found and len(found) < 950
+    assert all(piece.strip() in paragraph for piece in found.split("[...]"))
+
+
+def test_a_page_counts_when_it_fits_the_claim_or_one_of_the_searches():
+    claim = "Doctors confirm a miracle new supplement cures diabetes in 7 days."
+    page = "There isn't a cure yet for diabetes, but losing weight and being active can help."
+    assert is_about(page, [claim, "supplement cures diabetes"])
+    assert not is_about(page, [claim])
+    assert not is_about("Tickets cost ten euros.", [claim, "supplement cures diabetes"])
 
 
 def test_cited_links_skip_archived_copies():

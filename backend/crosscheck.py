@@ -15,7 +15,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from .grounding import QuoteFinder, normalize
 from .models import CheckResponse, ClaimToCheck, Evidence, Finding, SourceKind, SourceReading
-from .pages import Page, cited_links, excerpt, is_wikipedia, key_terms, read_page, site_of
+from .pages import Page, cited_links, excerpt, is_about, is_wikipedia, key_terms, read_page, site_of
 from .prompts import READING_SYSTEM, reading_message, retry_message
 from .providers.base import LLMClient, ProviderError
 from .search import Hit, find_pages
@@ -163,7 +163,8 @@ async def cross_check(
     found = await find_pages(llm, claim, serpapi_key)
     hits = pick_hits(found.hits, source_url)
     opened = await asyncio.gather(*(_open(hit) for hit in hits))
-    terms = key_terms([claim.claim_text, *claim.search_queries])
+    subjects = [claim.claim_text, *claim.search_queries]
+    terms = key_terms(subjects)
     limits = found.limits
     if not found.wider_web:
         # Wikipedia names its sources, which leads to the agencies, papers and news reports it rests on.
@@ -174,7 +175,7 @@ async def cross_check(
             found.searched.append("Sources cited on Wikipedia")
             opened += await asyncio.gather(*(_open(hit) for hit in cited))
         limits.append("The wider web was not searched, so news and official pages may be missing.")
-    about = [page for page in opened if page and excerpt(page.text, terms, MAX_EXCERPT_CHARS)]
+    about = [page for page in opened if page and is_about(page.text, subjects)]
     # A redirect can lead to the site the claim came from, or to a page we already have.
     pages = {f"S{i}": page for i, page in enumerate(_distinct(about, source_url)[:MAX_SOURCES], start=1)}
     closed = sum(page is None for page in opened)

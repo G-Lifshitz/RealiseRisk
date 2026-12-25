@@ -18,8 +18,8 @@
   --border:   #222;
   --border2:  #2e2e2e;
   --text:     #f0ece4;
-  --text2:    #7a7570;
-  --text3:    #3a3835;
+  --text2:    #9a948d;
+  --text3:    #75706a;
   --accent:   #e8a020;
   --red:      #d64040;
   --green:    #3aaf6e;
@@ -792,6 +792,16 @@ footer {
 }
 
 .footer-note span, .footer-note a { color: var(--text2); }
+
+/* ── SMALL SCREENS ── */
+@media (max-width: 800px) {
+  nav, footer { padding-left: 20px; padding-right: 20px; }
+  footer { flex-wrap: wrap; gap: 8px; }
+  .hero { padding: 40px 20px 32px; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .input-col { border-right: none; border-bottom: 1px solid var(--border); }
+  .output-col { scroll-margin-top: 71px; } /* clear the sticky nav */
+}
 </style>
 </head>
 <body>

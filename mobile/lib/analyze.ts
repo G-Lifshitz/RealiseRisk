@@ -9,11 +9,13 @@ export interface Claim {
   claim_id: string;
   claim_text: string;
   claim_type: string;
+  topic: string;
   potential_harm: string;
   quote?: string;
   risk_signals: string[];
   missing_context: string[];
   recommended_verification_steps: string[];
+  search_queries?: string[];
 }
 export interface Result {
   summary: string;
@@ -21,6 +23,30 @@ export interface Result {
   overall_risk: { level: string; confidence: number; rationale: string[] };
   claims: Claim[];
 }
+
+/** A quote from another page, checked by the backend. */
+export interface Evidence {
+  url: string;
+  title: string;
+  site: string;
+  kind: string;
+  date: string | null;
+  quote: string;
+  stance: 'supports' | 'contradicts' | 'context';
+  note: string;
+}
+/** What other sources say about one claim. */
+export interface Findings {
+  finding: string;
+  summary: string;
+  evidence: Evidence[];
+  pages_read: number;
+  searched: string[];
+  limits: string[];
+  checked_on: string;
+  minimum_risk: string | null;
+}
+export type LookUp = { state: 'busy' } | { state: 'failed'; message: string } | { state: 'done'; result: Findings };
 
 /** A passage to mark. Made by buildDoc in lib/ui/marks.js. */
 export interface Mark extends Claim {
@@ -41,16 +67,34 @@ export interface Doc {
   claims: Mark[];
 }
 
-export const SAMPLES = samples as unknown as { label: string; about: string; text: string; result: Result }[];
+export interface Sample {
+  label: string;
+  about: string;
+  text: string;
+  result: Result;
+  checks: Record<string, Findings>; // by claim_id
+}
+export const SAMPLES = samples as unknown as Sample[];
 
 const same = (text: string) => text.replace(/\s+/g, ' ').trim();
 export const findSample = (text: string) => SAMPLES.find(sample => same(sample.text) === same(text));
 
 export async function analyze(kind: Kind, value: string | Picture, signal: AbortSignal): Promise<Result> {
   const metadata = { platform: 'mobile' };
-  const [path, body] = typeof value === 'string'
+  const [path, body]: [string, object] = typeof value === 'string'
     ? [`/analyze/${kind}`, { [kind]: value, metadata }]
     : ['/analyze/image/bytes', { base64: value.base64, filename: value.name, metadata }];
+  return post(path, body, signal);
+}
+
+/** Compare one claim with other sources. `sourceUrl` is where the claim was found, which can't back itself up. */
+export async function checkClaim(claim: Claim, sourceUrl: string | undefined, signal: AbortSignal): Promise<Findings> {
+  const { claim_id, claim_text, claim_type, topic, potential_harm, search_queries = [] } = claim;
+  const sent = { claim_id, claim_text, claim_type, topic, potential_harm, search_queries };
+  return post('/check', { claim: sent, source_url: sourceUrl }, signal);
+}
+
+async function post(path: string, body: object, signal: AbortSignal) {
   return call(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await headers()) },

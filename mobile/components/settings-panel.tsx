@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import * as settings from '@/lib/settings';
+import { lookUpNote } from '@/lib/ui/checks';
 
 import { Link } from './link';
 import { COLORS, FONTS, PAD, type } from './theme';
@@ -17,6 +18,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const [model, setModel] = useState('');
   const [models, setModels] = useState<settings.Model[]>([]);
   const [remember, setRemember] = useState(false);
+  const [looksUp, setLooksUp] = useState(true);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ text: string; color?: string }>({ text: 'Loading…' });
 
@@ -45,6 +47,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     run(async () => {
       const [{ providers, default_provider }, chosen] = await Promise.all([settings.providers(), settings.selected()]);
       setList(providers);
+      setLooksUp(await settings.looksUp());
       const find = (id: string | null) => providers.find(p => p.id === id);
       await show(find(chosen) ?? find(default_provider) ?? providers[0]);
     });
@@ -151,16 +154,28 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       </View>
 
       {settings.CAN_FORGET && (
-        <Pressable style={s.row} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => run(async () => {
+        <Check text="Remember on this device" on={remember} onPress={() => run(async () => {
           await settings.setRemember(!remember);
           setRemember(!remember);
-        })}>
-          <View style={s.box}>{remember && <View style={s.boxOn} />}</View>
-          <Text style={type.body}>Remember on this device</Text>
-        </Pressable>
+        })} />
       )}
       <Text style={type.soft}>{settings.storageNote(remember, info.custom_base_url ? 'the base URL above' : info.name)}</Text>
+
+      <Check text="Look up claims in other sources" on={looksUp} onPress={() => run(async () => {
+        await settings.setLooksUp(!looksUp);
+        setLooksUp(!looksUp);
+      })} />
+      <Text style={type.soft}>{lookUpNote(info)}</Text>
     </View>
+  );
+}
+
+function Check({ text, on, onPress }: { text: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable style={s.row} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={onPress}>
+      <View style={s.box}>{on && <View style={s.boxOn} />}</View>
+      <Text style={type.body}>{text}</Text>
+    </Pressable>
   );
 }
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Mark, Result } from '@/lib/analyze';
+import type { LookUp, Mark, Result } from '@/lib/analyze';
+import { checksSummary, checkStatus, ratingAfter } from '@/lib/ui/checks';
 import { confidence, headline, levelLabel, typeLabel } from '@/lib/ui/marks';
 import { rng, rule, strokesFor, wave } from '@/lib/ui/pen';
 
@@ -14,42 +15,51 @@ interface Props {
   result: Result | null; // null until the marks are done
   isSample: boolean;
   claims: Mark[];
+  lookUps: Record<string, LookUp>;
   openKey: string | null;
   isChecked: (claim: Mark) => boolean;
   onToggle: (key: string) => void;
 }
 
-export function Verdict({ status, result, isSample, claims, openKey, isChecked, onToggle }: Props) {
+export function Verdict({ status, result, isSample, claims, lookUps, openKey, isChecked, onToggle }: Props) {
+  const checks = Object.values(lookUps);
+  const risk = result && ratingAfter(result.overall_risk, checks) as Result['overall_risk'];
+  const summary = checksSummary(checks);
   return (
     <View style={s.verdict}>
       {!result && <Text style={s.status} accessibilityLiveRegion="polite">{status}</Text>}
       <Grow open={result !== null}>
-        {result && (
+        {result && risk && (
           <View style={s.rating}>
-            <Headline risk={result.overall_risk} />
-            <Text style={type.soft}>{confidence(result.overall_risk)}</Text>
+            <Headline key={risk.level} risk={risk} />
+            <Text style={type.soft}>{confidence(risk)}</Text>
             <Text style={[type.body, s.summary]}>{result.summary}</Text>
           </View>
         )}
       </Grow>
       <View style={s.tally}>
-        {claims.map(claim => (
-          <Pressable
-            key={claim.key} style={s.item} hitSlop={6} onPress={() => onToggle(claim.key)}
-            accessibilityRole="button" accessibilityState={{ expanded: openKey === claim.key }}
-            accessibilityLabel={`${levelLabel(claim.type)} harm, ${typeLabel(claim)}`}
-          >
-            <View style={s.key}>
-              <Drawn width={34} height={10}>
-                <Strokes paths={strokesFor(claim.type, 34, 8, rng(claim.number + 2)) as string[]} width={34} height={10} color={colorOf(claim.type)} />
-              </Drawn>
-            </View>
-            <Text style={type.body}>
-              {levelLabel(claim.type)}{isChecked(claim) && <Text style={type.soft}>, checked by you</Text>}
-            </Text>
-          </Pressable>
-        ))}
+        {claims.map(claim => {
+          const found = checkStatus(lookUps[claim.key]);
+          return (
+            <Pressable
+              key={claim.key} style={s.item} hitSlop={6} onPress={() => onToggle(claim.key)}
+              accessibilityRole="button" accessibilityState={{ expanded: openKey === claim.key }}
+              accessibilityLabel={[`${levelLabel(claim.type)} harm`, typeLabel(claim), found?.text].filter(Boolean).join(', ')}
+            >
+              <View style={s.key}>
+                <Drawn width={34} height={10}>
+                  <Strokes paths={strokesFor(claim.type, 34, 8, rng(claim.number + 2)) as string[]} width={34} height={10} color={colorOf(claim.type)} />
+                </Drawn>
+              </View>
+              <Text style={type.body}>
+                {levelLabel(claim.type)}{isChecked(claim) && <Text style={type.soft}>, checked by you</Text>}
+                {found && <Text style={{ color: found.tone === 'soft' ? COLORS.soft : colorOf(found.tone) }}>{'  '}{found.text}</Text>}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
+      {!!summary && <Text style={[type.soft, s.note]} accessibilityLiveRegion="polite">{summary}</Text>}
       <Grow open={result !== null && isSample}>
         <Text style={[type.soft, s.note]}>This is a sample result, written in advance.</Text>
       </Grow>

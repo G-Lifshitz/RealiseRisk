@@ -14,17 +14,19 @@ import { MarkedText, Phase } from '@/components/marked-text';
 import { SettingsPanel } from '@/components/settings-panel';
 import { COLORS, FONTS, PAD, type, useTextSize } from '@/components/theme';
 import { Verdict } from '@/components/verdict';
-import { analyze, Doc, findSample, Kind, Mark, Picture, SAMPLES } from '@/lib/analyze';
-import { ApiError } from '@/lib/settings';
+import { analyze, checkClaim, Doc, findSample, Kind, LookUp, Mark, Picture, Sample, SAMPLES } from '@/lib/analyze';
+import { ApiError, looksUp } from '@/lib/settings';
+import { worthChecking } from '@/lib/ui/checks';
 import { buildDoc, missingFrom } from '@/lib/ui/marks';
 
 const GO: Record<Kind, string> = { text: 'Check this text', url: 'Check this link', image: 'Check this image' };
 const FIRST: Record<Kind, string> = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
 const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
+const AT_ONCE = 2; // look-ups running at the same time
 const EMPTY = { result: null, marks: [], loose: [], claims: [] };
 
 /** A check that is running or done. `doc.result` is null while waiting. */
-interface Check { doc: Doc; phase: Phase; isSample: boolean }
+interface Check { doc: Doc; phase: Phase; sample?: Sample; sourceUrl?: string }
 
 export default function Screen() {
   const insets = useSafeAreaInsets();
@@ -41,6 +43,7 @@ export default function Screen() {
   const [found, setFound] = useState<Mark[]>([]); // claims listed so far
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [ticked, setTicked] = useState(new Set<string>());
+  const [lookUps, setLookUps] = useState<Record<string, LookUp>>({}); // by the claim's key
   const request = useRef<AbortController | null>(null);
   const scroll = useRef<ScrollView>(null);
   const scrolled = useRef(0);
@@ -125,11 +128,12 @@ export default function Screen() {
     setSettingsOpen(false);
     setTicked(new Set());
     setFound([]);
+    setLookUps({});
     toTop();
     let result = sample?.result;
     if (!result) {
       setStatus(FIRST[kind]);
-      setCheck({ doc: { ...EMPTY, text: source } as unknown as Doc, phase: 'waiting', isSample: false });
+      setCheck({ doc: { ...EMPTY, text: source } as unknown as Doc, phase: 'waiting' });
       const running = new AbortController();
       request.current = running;
       try {
@@ -148,12 +152,41 @@ export default function Screen() {
     }
     setStatus('Marking');
     const doc = buildDoc(source || (result.source_text ?? ''), result) as unknown as Doc;
-    setCheck({ doc, phase: 'marking', isSample: Boolean(sample) });
+    setCheck({ doc, phase: 'marking', sample, sourceUrl: kind === 'url' ? (value as string) : undefined });
   }
 
   function finish() {
     setCheck(now => now && { ...now, phase: 'done' });
     setFound(check?.doc.claims ?? []);
+    if (check) lookUpClaims(check);
+  }
+
+  /** Look up the claims that matter most, a few at a time. Samples have theirs written in advance. */
+  async function lookUpClaims({ doc, sample, sourceUrl }: Check) {
+    const running = new AbortController();
+    request.current = running;
+    const waiting: Mark[] = sample ? doc.claims.filter(claim => sample.checks[claim.claim_id])
+      : (await looksUp()) ? worthChecking(doc.claims) as Mark[] : [];
+    if (running.signal.aborted) return;
+    setLookUps(Object.fromEntries(waiting.map(claim => [claim.key, { state: 'busy' }])));
+    const next = async () => {
+      for (let claim = waiting.shift(); claim; claim = waiting.shift()) await lookUpClaim(claim, running, sample, sourceUrl);
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, next));
+  }
+
+  async function lookUpClaim(claim: Mark, running: AbortController, sample?: Sample, sourceUrl?: string) {
+    const show = (lookUp: LookUp) => {
+      if (!running.signal.aborted) setLookUps(old => ({ ...old, [claim.key]: lookUp }));
+    };
+    show({ state: 'busy' });
+    try {
+      const saved = sample?.checks[claim.claim_id];
+      if (saved) await new Promise(done => setTimeout(done, 1100 + 250 * claim.number));
+      show({ state: 'done', result: saved ?? await checkClaim(claim, sourceUrl, running.signal) });
+    } catch (e) {
+      show({ state: 'failed', message: e instanceof Error ? e.message : 'Something went wrong.' });
+    }
   }
 
   /** Scroll as far as needed to show an opened passage and what lies under it. */
@@ -193,7 +226,7 @@ export default function Screen() {
         {check ? (
           <Verdict
             status={found.length ? `Marking. ${found.length} ${found.length === 1 ? 'claim' : 'claims'} so far` : status}
-            result={isDone ? doc!.result : null} isSample={check.isSample} claims={found}
+            result={isDone ? doc!.result : null} isSample={Boolean(check.sample)} claims={found} lookUps={lookUps}
             openKey={openKey} isChecked={isChecked} onToggle={toggle}
           />
         ) : <Kinds kind={kind} onChange={changeKind} />}
@@ -211,7 +244,8 @@ export default function Screen() {
             <>
               <Grow open={missing.length > 0}><Missing items={missing} /></Grow>
               <MarkedText
-                doc={doc} phase={check.phase} openKey={openKey} ticked={ticked}
+                doc={doc} phase={check.phase} openKey={openKey} ticked={ticked} lookUps={lookUps}
+                onLookUp={claim => request.current && lookUpClaim(claim, request.current, check.sample, check.sourceUrl)}
                 onToggle={toggle} onTick={tick} onOpened={showPassage}
                 onMark={claim => setFound(old => [...old, claim])} onMarked={finish}
               />

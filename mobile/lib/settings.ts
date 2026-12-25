@@ -15,7 +15,7 @@ export interface Provider {
   default_model: string | null;
   custom_base_url: boolean;
   default_base_url: string | null;
-  capabilities: { images: boolean; video: boolean };
+  capabilities: { images: boolean; video: boolean; web_search: boolean };
   server_key: boolean;
 }
 export interface Saved { key?: string; model?: string; baseUrl?: string }
@@ -94,6 +94,18 @@ export async function save(provider: string, fields: Saved): Promise<void> {
 export async function removeKey(provider: string): Promise<void> {
   const { model, baseUrl } = await load(provider);
   await write(entryFor(provider), JSON.stringify({ model, baseUrl }));
+}
+
+// Whether claims are looked up without being asked. Not a secret, so a browser always remembers it.
+const LOOK_UP_ENTRY = 'risklens-look-up';
+
+export async function looksUp(): Promise<boolean> {
+  return (CAN_FORGET ? localStorage.getItem(LOOK_UP_ENTRY) : await SecureStore.getItemAsync(LOOK_UP_ENTRY)) !== 'off';
+}
+
+export async function setLooksUp(on: boolean): Promise<void> {
+  if (CAN_FORGET) localStorage.setItem(LOOK_UP_ENTRY, on ? 'on' : 'off');
+  else await SecureStore.setItemAsync(LOOK_UP_ENTRY, on ? 'on' : 'off');
 }
 
 // ── Backend ──

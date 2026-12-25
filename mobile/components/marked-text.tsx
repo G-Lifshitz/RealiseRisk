@@ -5,7 +5,7 @@ import Animated, {
   cancelAnimation, Easing, SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming,
 } from 'react-native-reanimated';
 
-import type { Doc, Mark } from '@/lib/analyze';
+import type { Doc, LookUp, Mark } from '@/lib/analyze';
 import { hash, rng, strokesFor } from '@/lib/ui/pen';
 
 import { Details } from './claim-details';
@@ -26,6 +26,8 @@ interface TextProps {
   phase: Phase;
   openKey: string | null;
   ticked: Set<string>;
+  lookUps: Record<string, LookUp>;
+  onLookUp: (claim: Mark) => void;
   onToggle: (key: string | null) => void;
   onTick: (id: string) => void;
   onMark: (mark: Mark) => void;
@@ -134,7 +136,10 @@ export function MarkedText(props: TextProps) {
   }, []);
   const partFor = (mark: Mark) => (
     <Grow key={mark.key} open={openKey === mark.key} style={s.part}>
-      <Details mark={mark} doc={doc} ticked={props.ticked} onTick={props.onTick} onClose={() => onToggle(null)} />
+      <Details
+        mark={mark} lookUp={props.lookUps[mark.key]} onLookUp={props.onLookUp}
+        ticked={props.ticked} onTick={props.onTick} onClose={() => onToggle(null)}
+      />
     </Grow>
   );
 

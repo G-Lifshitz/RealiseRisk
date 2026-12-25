@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { Doc, Mark } from '@/lib/analyze';
-import { checkLine, searchFor, typeLabel } from '@/lib/ui/marks';
+import type { LookUp, Mark } from '@/lib/analyze';
+import { checkLine, typeLabel } from '@/lib/ui/marks';
 
 import { Link } from './link';
+import { Sources } from './sources';
 import { Drawn, Strokes } from './strokes';
 import { COLORS, colorOf, PAD, type } from './theme';
 
@@ -15,14 +16,15 @@ const NOTE = {
 
 interface Props {
   mark: Mark;
-  doc: Doc;
+  lookUp?: LookUp;
+  onLookUp: (claim: Mark) => void;
   ticked: Set<string>;
   onTick: (id: string) => void;
   onClose: () => void;
 }
 
 /** What lies between the two pieces of paper when a passage is opened. */
-export function Details({ mark, doc, ticked, onTick, onClose }: Props) {
+export function Details({ mark, lookUp, onLookUp, ticked, onTick, onClose }: Props) {
   if (mark.kind !== 'claim') {
     return (
       <View style={[s.part, s.header]}>
@@ -42,11 +44,11 @@ export function Details({ mark, doc, ticked, onTick, onClose }: Props) {
         <Link text="Close" onPress={onClose} />
       </View>
       {mark.claim_text !== mark.quote && <Text style={type.body}>{mark.claim_text}</Text>}
+      <Sources claim={mark} lookUp={lookUp} onLookUp={onLookUp} />
       {signals.length
         ? <List title="Why it is marked" items={signals} />
         : <List title="No risk signals" items={['Nothing about this claim stands out.']} />}
       <List title="What is missing" items={mark.missing_context} />
-      <List title="What a search found" items={searchFor(doc, mark)} />
       <View style={s.section}>
         {steps.length > 0 && <Text style={type.bold}>How to check it</Text>}
         {steps.map((step, i) => {

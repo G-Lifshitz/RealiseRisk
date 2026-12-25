@@ -16,6 +16,7 @@
       "claims": [
         {
           "claim_id": "C1",
+          "quote": "Doctors confirm a \"miracle\" new supplement cures diabetes in 7 days.",
           "claim_text": "Doctors confirm a \"miracle\" new supplement cures diabetes in 7 days.",
           "claim_type": "medical_claim",
           "topic": "public_health",
@@ -37,6 +38,7 @@
         },
         {
           "claim_id": "C2",
+          "quote": "The government will announce it next week.",
           "claim_text": "The government will announce it next week.",
           "claim_type": "prediction",
           "topic": "public_health",
@@ -56,6 +58,7 @@
         },
         {
           "claim_id": "C3",
+          "quote": "A whistleblower says Big Pharma is hiding the truth.",
           "claim_text": "A whistleblower says Big Pharma is hiding the truth.",
           "claim_type": "quote_claim",
           "topic": "public_health",
@@ -118,7 +121,7 @@
     "label": "AI-style marketing copy",
     "text": "In today's fast-paced world, productivity is pivotal. Our new planner — built for modern teams — fits seamlessly into any workflow.\n\nIt is worth noting that teams using the planner finish projects 40% faster. Let us delve into why it is a game-changer — and why thousands have already made the switch.",
     "result": {
-      "summary": "Marketing copy for a planning tool. The tone is harmless, but its one measurable claim has no source and the wording strongly resembles AI-generated text.",
+      "summary": "Marketing copy for a planning tool. The tone is harmless, but its one measurable claim has no source and much of the wording is generic.",
       "overall_risk": {
         "level": "medium",
         "confidence": 0.72,
@@ -130,6 +133,7 @@
       "claims": [
         {
           "claim_id": "C1",
+          "quote": "teams using the planner finish projects 40% faster",
           "claim_text": "Teams using the planner finish projects 40% faster.",
           "claim_type": "numerical_claim",
           "topic": "tech",
@@ -149,6 +153,7 @@
         },
         {
           "claim_id": "C2",
+          "quote": "thousands have already made the switch",
           "claim_text": "Thousands have already made the switch.",
           "claim_type": "numerical_claim",
           "topic": "tech",
@@ -193,11 +198,11 @@
       ],
       "notes": "",
       "ai_generated": {
-        "verdict": "likely_ai",
-        "confidence": 0.81,
+        "verdict": "possibly_ai",
+        "confidence": 0.55,
         "signals": [
-          "Very high em-dash density (3 em-dashes / 52 words) — strong LLM writing marker",
-          "AI-characteristic phrasing: 'delve', 'pivotal', 'seamlessly', \"in today's fast-paced\", 'it is worth noting that', 'game-changer'"
+          "Cluster of stock phrases often seen in AI text (weak evidence): \"in today's fast-paced\", 'pivotal', 'seamlessly', 'it is worth noting that', 'delve', 'game-changer'",
+          "Frequent em dashes as well: 3 in 52 words (weak evidence)"
         ]
       },
       "web_sources": null
@@ -220,6 +225,7 @@
       "claims": [
         {
           "claim_id": "C1",
+          "quote": "The city council voted 7-2 on Tuesday to extend library opening hours",
           "claim_text": "The city council voted 7-2 on Tuesday to extend library opening hours.",
           "claim_type": "verifiable_fact",
           "topic": "politics",
@@ -237,6 +243,7 @@
         },
         {
           "claim_id": "C2",
+          "quote": "costs $180,000 a year",
           "claim_text": "The change costs $180,000 a year.",
           "claim_type": "numerical_claim",
           "topic": "finance",
@@ -273,10 +280,10 @@
       ],
       "notes": "",
       "ai_generated": {
-        "verdict": "likely_human",
-        "confidence": 0.7,
+        "verdict": "unclear",
+        "confidence": 0.4,
         "signals": [
-          "Uses a natural contraction and specific, attributed detail"
+          "Formal news style looks much the same whether a person or an AI wrote it"
         ]
       },
       "web_sources": null

@@ -44,6 +44,8 @@ TimeSensitivity = Literal["low", "medium", "high"]
 PotentialHarm = Literal["low", "medium", "high"]
 PrimarySourcesCited = Literal["none", "weak", "moderate", "strong", "unknown"]
 AiGeneratedVerdict = Literal["likely_ai", "possibly_ai", "unclear", "likely_human"]
+SourceType = Literal["text", "article", "social_post", "image", "video_transcript"]
+CorrectionAction = Literal["remove", "change"]
 
 
 class AiGenerated(BaseModel):
@@ -101,6 +103,8 @@ class Claim(BaseModel):
     @classmethod
     def coerce_claim_id(cls, v: object) -> str:
         return str(v)
+    # The exact words in the source, so apps can highlight them. Empty when there is nothing to highlight.
+    quote: StrictStr = ""
     claim_text: StrictStr
     claim_type: ClaimType
     topic: Topic
@@ -123,13 +127,18 @@ class ManipulationSignals(BaseModel):
     engagement_cues: List[StrictStr]
 
 
-class Transparency(BaseModel):
+# The part of the transparency section that the AI model judges.
+class SourceEvidence(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    byline_present: StrictBool
-    date_present: StrictBool
     primary_sources_cited: PrimarySourcesCited
     evidence_quality_notes: List[StrictStr]
+
+
+class Transparency(SourceEvidence):
+    # Detected by our own code, never by the model.
+    byline_present: StrictBool
+    date_present: StrictBool
 
 
 class WebSourceEntry(BaseModel):
@@ -152,3 +161,55 @@ class AnalyzeResponse(BaseModel):
     notes: StrictStr
     ai_generated: Optional[AiGenerated] = None
     web_sources: Optional[List[WebSourceEntry]] = None
+
+
+# --- What we ask the AI model for. The JSON schemas are made from these, and docstrings would end up in them. ---
+
+
+# AnalyzeResponse without the fields the server sets.
+# Models write keys in this order, so the evidence comes before the rating that rests on it.
+class ModelAnalysis(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claims: List[Claim]
+    manipulation_signals: ManipulationSignals
+    transparency: SourceEvidence
+    ai_generated: AiGenerated
+    uncertainty_and_limits: List[StrictStr]
+    overall_risk: OverallRisk
+    summary: StrictStr
+    notes: StrictStr
+
+
+class ClaimCorrection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_id: StrictStr
+    action: CorrectionAction
+    reason: StrictStr
+    claim_text: StrictStr  # new wording, or "" to keep the current one
+    remove_items: List[StrictStr]
+    add_risk_signals: List[StrictStr]
+
+
+# Corrections from the second model call. analysis.py applies them.
+class Review(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    corrections: List[ClaimCorrection]
+    risk_level: RiskLevel
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    rationale: List[StrictStr]
+    summary: StrictStr  # new summary, or "" to keep the current one
+
+
+# What the vision call reports. vision.py turns it into text for the analysis.
+class ImageDescription(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    format: StrictStr
+    visible_text: StrictStr
+    scene: StrictStr
+    ai_labels: List[StrictStr]
+    ai_artifacts: List[StrictStr]
+    limits: List[StrictStr]

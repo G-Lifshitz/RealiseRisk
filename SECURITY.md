@@ -1,0 +1,37 @@
+# Security
+
+## Report a problem
+
+Please open an issue that says you found a security problem, but leave out the details, and ask for a private way to share them. Never include a real API key.
+
+If you posted a key by accident, delete it at the provider first. Removing it from a page or a commit is not enough.
+
+## How API keys are handled
+
+- **In the apps:** each provider's key is stored separately and can be removed in Settings.
+  - Web app: in the browser tab, or in `localStorage` if you choose "Remember on this device". Other pages served from the same address and port could read it.
+  - Chrome extension: in extension storage that websites and content scripts can't read. You can choose to have it forgotten when Chrome closes. Chrome does not encrypt this storage.
+  - Mobile app: in the iOS Keychain or Android's encrypted storage.
+- **On the way:** apps send the key to the backend in the `X-AI-Key` header, never in a URL or a request body. This is plain HTTP, meant for a backend on the same computer. Put HTTPS in front of it for anything else.
+- **In the backend:** a key is used for that one request. It is not stored, logged or cached. Error messages are written by RiskLens, because providers sometimes repeat part of a key in theirs.
+- **Hosted demo:** it has no backend and does not accept keys.
+
+## Who can use the backend
+
+The backend has no login. By default it refuses requests from any website other than `localhost`, `127.0.0.1` and Chrome extensions, so a site you visit can't spend your credit. It checks this itself instead of relying on CORS, which does not stop form uploads. Use `ALLOWED_ORIGINS` to change the list, for example to allow only your own extension's ID.
+
+Programs that aren't browsers don't send an origin and are let through. Anyone who can reach the port can use keys set on the server, so don't expose it to the internet as it is.
+
+## Custom base URLs
+
+A base URL makes the backend call an address that someone else chose, so there are limits:
+
+- The server's own keys are never sent to a base URL from an app.
+- An address on the public internet needs `https` and the user's own key.
+- `localhost` addresses work only when the request comes from the same computer.
+- Other private network addresses are refused. The server's owner can set one with `OLLAMA_BASE_URL` or `CUSTOM_BASE_URL`.
+- Redirects are not followed, so a key can't be passed on to another host.
+
+## Checks
+
+Every push and pull request is scanned for secrets with [gitleaks](https://github.com/gitleaks/gitleaks), including the full history.

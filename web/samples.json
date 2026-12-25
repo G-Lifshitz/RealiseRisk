@@ -2,6 +2,7 @@
   {
     "id": "health-hoax",
     "label": "Miracle cure post",
+    "about": "A forwarded sales post",
     "text": "BREAKING: Doctors confirm a \"miracle\" new supplement cures diabetes in 7 days.\nShare this immediately before it gets deleted. A whistleblower says Big Pharma is hiding the truth.\nThe government will announce it next week. Buy now at example dot com.",
     "result": {
       "summary": "A sales post claiming that an unnamed supplement cures diabetes in a week. It cites no study, doctor or institution, and pushes readers to share and buy quickly.",
@@ -118,7 +119,8 @@
   },
   {
     "id": "ai-marketing",
-    "label": "AI-style marketing copy",
+    "label": "Planner advert",
+    "about": "Marketing copy for an app",
     "text": "In today's fast-paced world, productivity is pivotal. Our new planner — built for modern teams — fits seamlessly into any workflow.\n\nIt is worth noting that teams using the planner finish projects 40% faster. Let us delve into why it is a game-changer — and why thousands have already made the switch.",
     "result": {
       "summary": "Marketing copy for a planning tool. The tone is harmless, but its one measurable claim has no source and much of the wording is generic.",
@@ -210,7 +212,8 @@
   },
   {
     "id": "local-news",
-    "label": "Sourced local news",
+    "label": "Library hours report",
+    "about": "Sourced local news",
     "text": "By Alex Rivera, 12 March 2026\n\nThe city council voted 7-2 on Tuesday to extend library opening hours, according to the published meeting minutes. The change adds six hours a week at each of the four branches and costs $180,000 a year, the council's budget report says.\n\nTwo members who voted against it said they'd prefer to spend the money on building repairs first.",
     "result": {
       "summary": "A short local news report about library hours. It has a byline and date, points to public records, and includes the opposing view.",

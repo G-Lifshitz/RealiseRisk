@@ -1,0 +1,300 @@
+"""Adapters: what is sent to each provider, how answers are read, and how failures are reported."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import logging
+import traceback
+
+import httpx
+import pytest
+
+from backend.models import ModelAnalysis
+from backend.providers import http as provider_http
+from backend.providers.base import ImageInput, ProviderError
+from backend.providers.factory import _CLIENTS
+from backend.providers.registry import PROVIDERS
+from backend.providers.schema import portable_schema
+
+KEY = "fake-user-key"
+SCHEMA = {
+    "type": "object",
+    "properties": {"score": {"type": "number", "minimum": 0, "maximum": 1}, "tag": {"$ref": "#/$defs/Tag"}},
+    "required": ["score"],
+    "$defs": {"Tag": {"enum": ["a", "b"], "type": "string"}},
+}
+PORTABLE = {
+    "type": "object",
+    "properties": {
+        "score": {"type": "number", "description": "minimum: 0; maximum: 1"},
+        "tag": {"type": "string", "enum": ["a", "b"]},
+    },
+    "required": ["score", "tag"],
+    "additionalProperties": False,
+}
+IMAGE = ImageInput(data=b"pixels", mime="image/png")
+PIXELS = base64.b64encode(b"pixels").decode()
+
+ANSWERS = {
+    "anthropic": {"stop_reason": "end_turn", "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": "{}"}]},
+    "gemini": {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "hm", "thought": True}, {"text": "{}"}]}}]},
+    "responses": {
+        "status": "completed",
+        "output": [{"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": "{}"}]}],
+    },
+    "chat": {"choices": [{"finish_reason": "stop", "message": {"content": "{}"}}]},
+}
+
+
+def make(provider_id: str, model: str = ""):
+    info = PROVIDERS[provider_id]
+    base_url = info.base_url or "https://llm.example/v1"
+    return _CLIENTS[info.api](info, model=model or info.default_model or "m", key=KEY, base_url=base_url)
+
+
+def ask(client, **kwargs) -> str:
+    return asyncio.run(client.complete(system="Be exact.", user="Hello", **kwargs))
+
+
+def failure(client, **kwargs) -> ProviderError:
+    with pytest.raises(ProviderError) as e:
+        ask(client, **kwargs)
+    return e.value
+
+
+@pytest.mark.parametrize("provider_id", PROVIDERS)
+def test_every_provider_sends_the_key_in_a_header_and_reads_the_answer(provider, provider_id):
+    client = make(provider_id)
+    provider.reply(ANSWERS[client.info.api])
+    assert ask(client, schema=SCHEMA, images=[IMAGE]) == "{}"
+    sent = provider.requests[0]
+    assert sent.url.host == httpx.URL(client.base_url).host
+    assert KEY in " ".join(sent.headers.values())
+    assert KEY not in str(sent.url) and KEY.encode() not in sent.content
+    assert PIXELS.encode() in sent.content
+    assert b"temperature" not in sent.content
+
+
+def test_anthropic_request(provider):
+    provider.reply(ANSWERS["anthropic"])
+    ask(make("anthropic"), schema=SCHEMA, images=[IMAGE], max_tokens=100)
+    sent, body = provider.requests[0], provider.body()
+    assert str(sent.url) == "https://api.anthropic.com/v1/messages"
+    assert sent.headers["authorization"] == f"Bearer {KEY}"
+    assert sent.headers["anthropic-version"] == "2026-10-21"
+    assert body["system"] == "Be exact."
+    assert body["max_tokens"] > 100  # room for thinking
+    assert body["output_config"] == {"format": {"type": "json_schema", "schema": PORTABLE}}
+    image, text = body["messages"][0]["content"]
+    assert image["source"] == {"type": "base64", "media_type": "image/png", "data": PIXELS}
+    assert text == {"type": "text", "text": "Hello"}
+    assert body["fallbacks"] == "default" and "server-side-fallback" in sent.headers["anthropic-beta"]
+
+
+def test_anthropic_fallback_is_left_out_for_models_without_it(provider):
+    provider.reply(ANSWERS["anthropic"])
+    ask(make("anthropic", "claude-haiku-5-5"))
+    assert "fallbacks" not in provider.body() and "anthropic-beta" not in provider.requests[0].headers
+
+
+def test_gemini_request(provider):
+    provider.reply(ANSWERS["gemini"])
+    ask(make("gemini"), schema=SCHEMA, images=[IMAGE])
+    sent, body = provider.requests[0], provider.body()
+    assert sent.url.path == "/v1beta/models/gemini-helium:generateContent"
+    assert sent.headers["x-goog-api-key"] == KEY
+    assert body["systemInstruction"] == {"parts": [{"text": "Be exact."}]}
+    assert body["contents"][0]["parts"] == [
+        {"inlineData": {"mimeType": "image/png", "data": PIXELS}}, {"text": "Hello"},
+    ]
+    assert body["generationConfig"]["responseFormat"] == {"text": {"mimeType": "APPLICATION_JSON", "schema": PORTABLE}}
+
+
+def test_openai_request(provider):
+    provider.reply(ANSWERS["responses"])
+    ask(make("openai"), schema=SCHEMA, images=[IMAGE])
+    body = provider.body()
+    assert str(provider.requests[0].url) == "https://api.openai.com/v1/responses"
+    assert body["instructions"] == "Be exact." and body["store"] is False
+    assert body["text"]["format"] == {"type": "json_schema", "name": "result", "schema": PORTABLE, "strict": True}
+    assert body["input"][0]["content"][1] == {"type": "input_image", "image_url": f"data:image/png;base64,{PIXELS}"}
+
+
+def test_chat_request(provider):
+    provider.reply(ANSWERS["chat"])
+    ask(make("mistral"), schema=SCHEMA)
+    body = provider.body()
+    assert body["messages"] == [{"role": "system", "content": "Be exact."}, {"role": "user", "content": "Hello"}]
+    assert body["response_format"]["json_schema"]["schema"] == PORTABLE
+    assert "max_tokens" in body
+
+
+def test_groq_uses_its_vision_model_only_for_images(provider):
+    for _ in range(3):
+        provider.reply(ANSWERS["chat"])
+    ask(make("groq"))
+    ask(make("groq"), images=[IMAGE])
+    ask(make("groq", "my-model"), images=[IMAGE])
+    assert [provider.body(i)["model"] for i in range(3)] == ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "my-model"]
+
+
+def test_deepseek_gets_the_schema_in_the_prompt(provider):
+    provider.reply(ANSWERS["chat"])
+    ask(make("deepseek"), schema=SCHEMA)
+    body = provider.body()
+    assert body["response_format"] == {"type": "json_object"}
+    assert '"score"' in body["messages"][0]["content"]
+
+
+def test_schema_falls_back_to_the_prompt_when_the_model_rejects_it(provider):
+    provider.reply({"error": {"message": "response_format is not supported"}}, status=400)
+    provider.reply({"choices": [{"message": {"content": '```json\n{"score": 1}\n```'}}]})
+    assert ask(make("custom"), schema=SCHEMA) == '{"score": 1}'
+    assert "response_format" not in provider.body(1)
+    assert "JSON schema" in provider.body(1)["messages"][0]["content"]
+
+
+def test_analysis_schema_can_be_converted():
+    schema = portable_schema(ModelAnalysis.model_json_schema())
+    assert schema and "$ref" not in str(schema) and "'minimum'" not in str(schema)
+
+
+def test_schema_conversion_keeps_nullable_and_refuses_what_it_cannot_express():
+    nullable = {"type": "object", "properties": {"a": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": None}}}
+    assert portable_schema(nullable)["properties"]["a"] == {"anyOf": [{"type": "string"}, {"type": "null"}]}
+    assert portable_schema(nullable)["required"] == ["a"]
+    node = {"type": "object", "properties": {"child": {"$ref": "#/$defs/Node"}}}
+    assert portable_schema({**node, "$defs": {"Node": node}}) is None
+    assert portable_schema({"type": "object", "additionalProperties": {"type": "string"}}) is None
+
+
+@pytest.mark.parametrize(
+    "provider_id, answer, code",
+    [
+        ("anthropic", {"stop_reason": "refusal", "content": []}, "refused"),
+        ("anthropic", {"stop_reason": "max_tokens", "content": [{"type": "text", "text": "{"}]}, "truncated"),
+        ("anthropic", {"stop_reason": "end_turn", "content": []}, "empty"),
+        ("gemini", {"promptFeedback": {"blockReason": "SAFETY"}}, "refused"),
+        ("gemini", {"candidates": [{"finishReason": "MAX_TOKENS", "content": {}}]}, "truncated"),
+        ("gemini", {"candidates": []}, "empty"),
+        ("openai", {"output": [{"type": "message", "content": [{"type": "refusal", "refusal": "no"}]}]}, "refused"),
+        ("openai", {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}}, "truncated"),
+        ("openai", {"status": "completed", "output": []}, "empty"),
+        ("mistral", {"choices": [{"finish_reason": "content_filter", "message": {}}]}, "refused"),
+        ("mistral", {"choices": [{"finish_reason": "length", "message": {"content": "{"}}]}, "truncated"),
+        ("deepseek", {"choices": [{"finish_reason": "stop", "message": {"content": " "}}]}, "empty"),
+        ("openrouter", {"error": {"code": 402, "message": "no credits"}}, "no_credit"),
+    ],
+)
+def test_unusable_answers_are_clear_errors(provider, provider_id, answer, code):
+    provider.reply(answer)
+    assert failure(make(provider_id)).code == code
+
+
+def test_anthropic_schema_failure_is_retried_without_it(provider):
+    provider.reply({"stop_reason": "schema_enforcement_failed", "content": [{"type": "text", "text": "bad"}]})
+    provider.reply(ANSWERS["anthropic"])
+    assert ask(make("anthropic"), schema=SCHEMA) == "{}"
+    assert "output_config" not in provider.body(1)
+
+
+@pytest.mark.parametrize(
+    "status, error, code, http_status",
+    [
+        (401, {"message": f"Incorrect API key provided: {KEY}"}, "invalid_key", 401),
+        (400, {"status": "INVALID_ARGUMENT", "details": [{"reason": "API_KEY_INVALID"}]}, "invalid_key", 401),
+        (403, {"message": "no access"}, "invalid_key", 401),
+        (402, {"message": "pay"}, "no_credit", 402),
+        (429, {"code": "insufficient_quota"}, "no_credit", 402),
+        (400, {"message": "Your credit balance is too low"}, "no_credit", 402),
+        (404, {"message": "not here"}, "model_not_found", 404),
+        (413, {"message": "big"}, "unsupported", 413),
+        (504, {"message": "slow"}, "timeout", 504),
+        (500, {"message": "oops"}, "provider_unavailable", 502),
+        (529, {"type": "overloaded_error"}, "provider_unavailable", 502),
+        (429, {"message": "slow down"}, "rate_limited", 429),
+        (302, {}, "provider_unavailable", 502),
+    ],
+)
+def test_error_codes_are_stable_and_never_quote_the_provider(provider, caplog, status, error, code, http_status):
+    caplog.set_level(logging.DEBUG)
+    for _ in range(2):
+        provider.reply({"error": {**error, "echo": KEY}}, status=status)
+    client = make("openai")
+    e = failure(client)
+    assert (e.code, e.status) == (code, http_status)
+    shown = "".join(traceback.format_exception(e)) + repr(e.__context__) + repr(client) + caplog.text
+    assert KEY not in shown and "echo" not in shown
+
+
+def test_image_rejection_points_to_the_model(provider):
+    provider.reply({"error": {"message": "no images"}}, status=400)
+    e = failure(make("custom"), images=[IMAGE])
+    assert e.code == "unsupported" and "accepts images" in e.message
+
+
+def test_busy_provider_is_retried_once(provider):
+    provider.reply({}, status=529, headers={"Retry-After": "0"})
+    provider.reply(ANSWERS["anthropic"])
+    assert ask(make("anthropic")) == "{}"
+
+
+@pytest.mark.parametrize(
+    "status, headers, body",
+    [
+        (429, {"Retry-After": "300"}, {}),
+        (429, {}, {"error": {"code": "insufficient_quota"}}),
+        (500, {"x-should-retry": "false"}, {}),
+        (401, {}, {}),
+    ],
+)
+def test_pointless_retries_are_skipped(provider, status, headers, body):
+    provider.reply(body, status=status, headers=headers)
+    e = failure(make("openai"))
+    assert len(provider.requests) == 1
+    if "Retry-After" in headers:
+        assert "300 seconds" in e.message
+
+
+@pytest.mark.parametrize(
+    "error, code", [(httpx.ReadTimeout, "timeout"), (httpx.ConnectError, "provider_unavailable")]
+)
+def test_network_problems(monkeypatch, error, code):
+    def fail(request):
+        raise error(f"about {KEY}")
+
+    monkeypatch.setattr(provider_http, "transport", httpx.MockTransport(fail))
+    e = failure(make("openai"))
+    assert e.code == code and e.__context__ is None
+
+
+def test_model_lists(provider):
+    provider.reply({"data": [{"id": "gpt-b"}, {"id": "gpt-a"}, {"id": "whisper-1"}, {"id": "text-embedding-3"}]})
+    assert [m["id"] for m in asyncio.run(make("openai").list_models())] == ["gpt-a", "gpt-b"]
+
+    provider.reply({"data": [{"id": "claude-x", "display_name": "Claude X"}]})
+    assert asyncio.run(make("anthropic").list_models()) == [{"id": "claude-x", "name": "Claude X"}]
+
+    chat = {"name": "models/gemini-x", "displayName": "Gemini X", "supportedGenerationMethods": ["generateContent"]}
+    provider.reply({"models": [chat, {"name": "models/aqa", "supportedGenerationMethods": ["generateAnswer"]}]})
+    assert asyncio.run(make("gemini").list_models()) == [{"id": "gemini-x", "name": "Gemini X"}]
+
+    provider.reply({"data": [{"id": "a", "capabilities": {"completion_chat": True}},
+                             {"id": "b", "capabilities": {"completion_chat": False}}]})
+    assert [m["id"] for m in asyncio.run(make("mistral").list_models())] == ["a"]
+
+
+def test_openrouter_key_is_checked_because_its_model_list_is_public(provider):
+    provider.reply({"error": {"message": "bad key"}}, status=401)
+    with pytest.raises(ProviderError) as e:
+        asyncio.run(make("openrouter").list_models())
+    assert e.value.code == "invalid_key"
+    assert provider.requests[0].url.path == "/api/v1/key"
+
+
+@pytest.mark.parametrize("provider_id", [p.id for p in PROVIDERS.values() if p.transcribe_model])
+def test_transcription(provider, provider_id):
+    client = make(provider_id)
+    reply = {"candidates": [{"content": {"parts": [{"text": "Hi"}]}}]} if provider_id == "gemini" else {"text": " Hi "}
+    provider.reply(reply)
+    assert asyncio.run(client.transcribe(b"sound", "video.m4a", "audio/m4a")) == "Hi"

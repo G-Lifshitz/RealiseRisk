@@ -160,7 +160,7 @@
             "note": "About other products that were sold the same way."
           }
         ],
-        "pages_read": 4,
+        "pages_read": 5,
         "searched": [
           "The web",
           "Wikipedia",
@@ -212,7 +212,8 @@
             "Read what astronauts and space agencies say about it."
           ],
           "search_queries": [
-            "Great Wall of China visible from Moon"
+            "Great Wall of China visible from Moon",
+            "Great Wall of China"
           ]
         },
         {
@@ -235,7 +236,8 @@
             "Look for the survey behind the number."
           ],
           "search_queries": [
-            "Great Wall of China total length survey"
+            "Great Wall of China total length survey",
+            "Great Wall of China"
           ]
         },
         {
@@ -258,7 +260,8 @@
             "Look for archaeological findings, not only travel sites."
           ],
           "search_queries": [
-            "Great Wall of China workers buried bones"
+            "Great Wall of China workers buried bones",
+            "Great Wall of China"
           ]
         }
       ],
@@ -340,7 +343,7 @@
             "note": "Shows how small it would look."
           }
         ],
-        "pages_read": 6,
+        "pages_read": 8,
         "searched": [
           "Wikipedia",
           "Medical research (Europe PMC)",
@@ -355,7 +358,7 @@
       "C2": {
         "claim_id": "C2",
         "finding": "backed",
-        "summary": "",
+        "summary": "A Chinese survey reported in 2012 measured 21,196 km, and Wikipedia uses the same number. It counts all the walls built over the centuries.",
         "evidence": [
           {
             "url": "https://www.cbc.ca/news/world/great-wall-of-china-even-longer-than-previously-thought-1.1263111",
@@ -374,37 +377,56 @@
             "kind": "official",
             "date": null,
             "quote": "The Great Wall was continuously built from the 3rd century BC to the 17th century AD on the northern border of the country as the great military defence project of successive Chinese Empires, with a total length of more than 20,000 kilometers.",
+            "stance": "context",
+            "note": "UNESCO gives a rounded number, which doesn't settle the last thousand."
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+            "title": "Great Wall of China",
+            "site": "wikipedia.org",
+            "kind": "reference",
+            "date": null,
+            "quote": "an arc that roughly delineates the edge of the Mongolian steppe, spanning 21,196.18 km (13,170.70 mi) in total",
             "stance": "supports",
-            "note": "UNESCO gives a rounded total that fits the claim."
+            "note": "Gives the number from the same Chinese survey."
           }
         ],
-        "pages_read": 6,
+        "pages_read": 7,
         "searched": [
           "Wikipedia",
           "Sources cited on Wikipedia"
         ],
         "limits": [
           "The wider web was not searched, so news and official pages may be missing.",
-          "The total includes trenches and ruins, not one unbroken wall",
-          "Some quotes were left out because they are not on the page they were said to come from."
+          "The total includes trenches and ruins, not one unbroken wall"
         ],
         "checked_on": "2026-12-25",
         "minimum_risk": null
       },
       "C3": {
         "claim_id": "C3",
-        "finding": "nothing_found",
-        "summary": "No page we could open says anything about this claim. That does not make it true or false.",
-        "evidence": [],
-        "pages_read": 3,
+        "finding": "disputed",
+        "summary": "Wikipedia calls this an urban legend and says no human remains were ever built into the wall.",
+        "evidence": [
+          {
+            "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+            "title": "Great Wall of China",
+            "site": "wikipedia.org",
+            "kind": "reference",
+            "date": null,
+            "quote": "no human bones or body parts were ever incorporated into the mortar or any part of the wall, contrary to urban legend",
+            "stance": "contradicts",
+            "note": "Calls the story an urban legend."
+          }
+        ],
+        "pages_read": 4,
         "searched": [
           "Wikipedia",
           "Sources cited on Wikipedia"
         ],
         "limits": [
           "The wider web was not searched, so news and official pages may be missing.",
-          "Only one source addresses the burials",
-          "Some quotes were left out because they are not on the page they were said to come from."
+          "Only one source addresses the burials"
         ],
         "checked_on": "2026-12-25",
         "minimum_risk": null
@@ -447,7 +469,8 @@
             "Ask the vendor for the study behind the 40% figure"
           ],
           "search_queries": [
-            "planner app teams finish projects 40% faster"
+            "planner app teams finish projects 40% faster",
+            "project management software productivity"
           ]
         },
         {
@@ -512,9 +535,10 @@
         "finding": "nothing_found",
         "summary": "No page we could open says anything about this claim. That does not make it true or false.",
         "evidence": [],
-        "pages_read": 0,
+        "pages_read": 4,
         "searched": [
-          "Wikipedia"
+          "Wikipedia",
+          "Sources cited on Wikipedia"
         ],
         "limits": [
           "The wider web was not searched, so news and official pages may be missing."
@@ -558,7 +582,8 @@
             "Read the council's published meeting minutes"
           ],
           "search_queries": [
-            "city council vote library opening hours extended 7-2"
+            "city council vote library opening hours extended 7-2",
+            "library opening hours"
           ]
         },
         {
@@ -579,7 +604,8 @@
             "Check the figure in the council's budget report"
           ],
           "search_queries": [
-            "library opening hours extension cost $180,000 a year"
+            "library opening hours extension cost $180,000 a year",
+            "library opening hours"
           ]
         }
       ],
@@ -616,23 +642,7 @@
         "finding": "nothing_found",
         "summary": "No page we could open says anything about this claim. That does not make it true or false.",
         "evidence": [],
-        "pages_read": 2,
-        "searched": [
-          "Wikipedia",
-          "Sources cited on Wikipedia"
-        ],
-        "limits": [
-          "The wider web was not searched, so news and official pages may be missing."
-        ],
-        "checked_on": "2026-12-25",
-        "minimum_risk": null
-      },
-      "C2": {
-        "claim_id": "C2",
-        "finding": "nothing_found",
-        "summary": "No page we could open says anything about this claim. That does not make it true or false.",
-        "evidence": [],
-        "pages_read": 3,
+        "pages_read": 5,
         "searched": [
           "Wikipedia",
           "Sources cited on Wikipedia"

@@ -32,6 +32,16 @@ A base URL makes the backend call an address that someone else chose, so there a
 - Other private network addresses are refused. The server's owner can set one with `OLLAMA_BASE_URL` or `CUSTOM_BASE_URL`.
 - Redirects are not followed, so a key can't be passed on to another host.
 
+## Opening web pages
+
+To look claims up, the backend opens pages that a search found, so there are limits:
+
+- Every address is checked first, and again after each redirect. Private and local network addresses are refused.
+- No keys or cookies are sent. Only HTML up to 3 MB is read, with a time limit, and no scripts run.
+- Text from a page goes to the AI model as marked data that it is told never to obey. It reaches the apps as plain text, never as HTML.
+
+The address is looked up once for the check and once for the connection, so a hostile DNS server could still give two different answers.
+
 ## Checks
 
 Every push and pull request is scanned for secrets with [gitleaks](https://github.com/gitleaks/gitleaks), including the full history.

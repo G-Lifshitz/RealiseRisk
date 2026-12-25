@@ -105,3 +105,10 @@ export function quoteLink({ url, quote }) {
   const text = words.length > 10 ? `${encode(words.slice(0, 5))},${encode(words.slice(-5))}` : encode(words);
   return `${url}${url.includes('#') ? '' : '#'}:~:text=${text}`;
 }
+
+/** What looking claims up costs and who gets to see the search words. */
+export const lookUpNote = ({ name, capabilities }) => (capabilities.web_search
+  ? `Up to ${AUTO_CHECKS} claims per text. Each one uses two more AI requests, and ${name} may charge for web searches. `
+    + 'Search words also go to Wikipedia and, for health and science, to Europe PMC.'
+  : `Up to ${AUTO_CHECKS} claims per text, one more AI request each. ${name} has no web search we can use, so only `
+    + 'Wikipedia, its sources and, for health and science, Europe PMC are searched.');

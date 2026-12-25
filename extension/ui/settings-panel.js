@@ -1,5 +1,5 @@
 // AI provider settings. All storage and network work is in settings.js.
-import { AUTO_CHECKS } from './checks.js';
+import { lookUpNote } from './checks.js';
 import { el, link } from './dom.js';
 
 export async function renderSettings(root, settings) {
@@ -33,7 +33,7 @@ export async function renderSettings(root, settings) {
   const remove = link('Remove key');
   const status = el('p', { role: 'status' });
   const note = el('p', { class: 'quiet' });
-  const lookUpNote = el('p', { class: 'quiet' });
+  const lookUpText = el('p', { class: 'quiet' });
   const urlField = field('Base URL', baseUrl);
 
   let id; // the provider on screen
@@ -77,11 +77,7 @@ export async function renderSettings(root, settings) {
     fillModels([], saved.model);
     remember.checked = state.remember;
     note.textContent = settings.storageNote(state.remember, receiver(info));
-    lookUpNote.textContent = info.capabilities.web_search
-      ? `Up to ${AUTO_CHECKS} claims per text. Each one uses two more AI requests, and ${info.name} may charge for web searches. `
-        + 'Search words also go to Wikipedia and, for health and science, to Europe PMC.'
-      : `Up to ${AUTO_CHECKS} claims per text, one more AI request each. ${info.name} has no web search we can use, so only `
-        + 'Wikipedia, its sources and, for health and science, Europe PMC are searched.';
+    lookUpText.textContent = lookUpNote(info);
     say(info.capabilities.video ? '' : `${info.name} can't transcribe videos. Everything else works.`);
   }
 
@@ -140,7 +136,7 @@ export async function renderSettings(root, settings) {
     el('label', { class: 'set-check' }, remember, 'Remember on this device'),
     note,
     el('label', { class: 'set-check' }, lookUp, 'Look up claims in other sources'),
-    lookUpNote)));
+    lookUpText)));
   const { provider: chosen } = await settings.load();
   await showProvider(byId[chosen] ? chosen : list.default_provider || list.providers[0].id);
 }

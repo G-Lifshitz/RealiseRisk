@@ -1,5 +1,6 @@
 // The marked-up text: breaks it into real lines, so the paper can part between them, and draws the marks.
 import { clamp, el, link, pen, prefersStill } from './dom.js';
+import { breakLines } from './lines.js';
 import { checkLine, searchFor, typeLabel } from './marks.js';
 import { hash, rng, smooth, strokesFor } from './pen.js';
 
@@ -17,7 +18,7 @@ export class Page {
     box.dir = this.rtl ? 'rtl' : 'ltr';
     this.width = box.clientWidth;
     this.lead = parseFloat(getComputedStyle(box).lineHeight);
-    this.lines = this.#breakLines().map(range => this.#buildLine(range));
+    this.lines = breakLines(doc.text, box, this.lead).map(range => this.#buildLine(range));
     this.#drawMarks();
     this.#findWords();
     doc.marks.forEach(mark => this.#addPart(mark));
@@ -28,48 +29,6 @@ export class Page {
   }
 
   // ── Layout ──
-
-  /** Let the browser wrap the text, then read back where each line starts and ends. */
-  #breakLines() {
-    const { text } = this.doc;
-    const probe = el('div');
-    probe.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere';
-    this.box.append(probe);
-    const pieces = [];
-    let last = 0;
-    for (const match of text.matchAll(/[^\s-]*-+(?=\S)|\S+?(?=[\s-]|$)|\S/g)) {
-      const span = el('span', { textContent: match[0] });
-      probe.append(text.slice(last, match.index), span);
-      last = match.index + match[0].length;
-      pieces.push({ start: match.index, end: last, span });
-    }
-    const top = probe.getBoundingClientRect().top;
-    const rowOf = rect => Math.round((rect.top - top) / this.lead);
-    const lines = [];
-    const add = (row, start, end) => {
-      while (lines.length < row) lines.push(null); // blank lines
-      if (lines.length === row) lines.push({ start, end });
-      else lines[row].end = end;
-    };
-    for (const { start, end, span } of pieces) {
-      if (span.getClientRects().length === 1) {
-        add(rowOf(span.getBoundingClientRect()), start, end);
-        continue;
-      }
-      // A long address, or a language without spaces: find the line of each character.
-      const range = document.createRange();
-      let at = start;
-      for (const char of span.textContent) {
-        const offset = at - start;
-        range.setStart(span.firstChild, offset);
-        range.setEnd(span.firstChild, offset + char.length);
-        add(rowOf(range.getBoundingClientRect()), at, at + char.length);
-        at += char.length;
-      }
-    }
-    probe.remove();
-    return lines;
-  }
 
   #words(start, end) {
     const parts = this.doc.text.slice(start, end).split(/(\s+)/);

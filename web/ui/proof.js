@@ -477,6 +477,11 @@ export function mountProof(root, { analyze, settings, samples = [], shortcuts = 
   $.url.addEventListener('keydown', e => {
     if (e.key === 'Enter') check();
   });
+  $.picImage.addEventListener('error', () => {
+    if (!picture) return;
+    setPicture(null);
+    warn("This image can't be opened. Try another file.");
+  });
   $.file.addEventListener('change', () => takeFile($.file.files[0]));
   for (const name of ['dragover', 'dragleave', 'drop']) {
     $.drop.addEventListener(name, e => {

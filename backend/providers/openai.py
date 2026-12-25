@@ -68,8 +68,43 @@ class ResponsesClient(_OpenAIStyleClient):
         )
 
 
+    async def _search(self, system: str, user: str, max_tokens: int) -> List[Any]:
+        body: Dict[str, Any] = {
+            "model": self.model,
+            "instructions": system,
+            "input": user,
+            "max_output_tokens": max_tokens,
+            "store": False,
+            "tools": [{"type": "web_search"}],
+        }
+        if self.info.id == "openai":
+            body.update(tool_choice="required", max_tool_calls=4, include=["web_search_call.action.sources"])
+        data = await self._send("POST", "/responses", json=body)
+        output = data.get("output") or []
+        cited = [
+            note.get("url")
+            for item in output if item.get("type") == "message"
+            for block in item.get("content") or []
+            for note in block.get("annotations") or [] if note.get("type") == "url_citation"
+        ]
+        read = [s.get("url") for item in output for s in (item.get("action") or {}).get("sources") or []]
+        return cited + read + list(data.get("citations") or [])  # xAI adds `citations`
+
+
 class ChatClient(_OpenAIStyleClient):
     """The Chat Completions API: everyone else."""
+
+    async def _search(self, system: str, user: str, max_tokens: int) -> List[Any]:
+        """OpenRouter adds search results to any model. Other services with this API have no common way to search."""
+        body = {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "max_tokens": max_tokens,
+            "plugins": [{"id": "web", "engine": "exa", "max_results": 6}],
+        }
+        data = await self._send("POST", "/chat/completions", json=body)
+        message = ((data.get("choices") or [{}])[0]).get("message") or {}
+        return [(note.get("url_citation") or {}).get("url") for note in message.get("annotations") or []]
 
     async def _generate(
         self, system: str, user: str, schema: Optional[Dict[str, Any]], images: Sequence[ImageInput],

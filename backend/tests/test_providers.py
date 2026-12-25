@@ -298,3 +298,50 @@ def test_transcription(provider, provider_id):
     reply = {"candidates": [{"content": {"parts": [{"text": "Hi"}]}}]} if provider_id == "gemini" else {"text": " Hi "}
     provider.reply(reply)
     assert asyncio.run(client.transcribe(b"sound", "video.m4a", "audio/m4a")) == "Hi"
+
+
+# --- Web search ---
+
+SEARCHES = {
+    "openai": {
+        "output": [
+            {"type": "web_search_call", "action": {"type": "search", "sources": [{"type": "url", "url": "https://b.example/"}]}},
+            {"type": "message", "content": [{"type": "output_text", "text": "https://invented.example/", "annotations": [
+                {"type": "url_citation", "url": "https://a.example/"}, {"type": "url_citation", "url": "https://b.example/"},
+            ]}]},
+        ],
+    },
+    "xai": {"output": [{"type": "message", "content": []}], "citations": ["https://a.example/", "https://b.example/"]},
+    "anthropic": {
+        "stop_reason": "end_turn",
+        "content": [
+            {"type": "text", "text": "I will search."},
+            {"type": "web_search_tool_result", "content": {"type": "web_search_tool_result_error", "error_code": "x"}},
+            {"type": "web_search_tool_result", "content": [
+                {"type": "web_search_result", "url": "https://a.example/", "title": "A"},
+                {"type": "web_search_result", "url": "https://b.example/", "title": "B"},
+            ]},
+        ],
+    },
+    "openrouter": {
+        "choices": [{"message": {"content": "https://invented.example/", "annotations": [
+            {"type": "url_citation", "url_citation": {"url": "https://a.example/"}},
+            {"type": "url_citation", "url_citation": {"url": "https://b.example/"}},
+        ]}}],
+    },
+}
+
+
+def test_web_search_is_tested_for_every_provider_that_has_it():
+    assert set(SEARCHES) == {i for i, info in PROVIDERS.items() if info.web_search}
+
+
+@pytest.mark.parametrize("provider_id", SEARCHES)
+def test_web_search_returns_only_addresses_the_search_found(provider, provider_id):
+    provider.reply(SEARCHES[provider_id])
+    client = make(provider_id)
+    urls = asyncio.run(client.search_web(system="Find pages.", user="Claim: x"))
+    assert urls == ["https://a.example/", "https://b.example/"]
+    sent = provider.body()
+    assert "web" in str(sent.get("tools") or sent.get("plugins"))
+    assert ("include" in sent) == (provider_id == "openai")

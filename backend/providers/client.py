@@ -25,6 +25,8 @@ class ProviderClient:
     def __init__(self, info: ProviderInfo, *, model: str, key: Optional[str], base_url: str) -> None:
         self.info = info
         self.provider = info.id
+        self.name = info.name
+        self.can_search = info.web_search
         self.model = model
         self.base_url = base_url
         self._key = key
@@ -69,6 +71,17 @@ class ProviderClient:
                 "provider_unavailable", f"{self.info.name} has no model list at this address. Check the base URL."
             ) from None
         return sorted((m for m in models if not _NOT_CHAT.search(m["id"])), key=lambda m: m["name"].lower())
+
+    async def search_web(self, *, system: str, user: str) -> List[str]:
+        """
+        Addresses of pages the model found, without repeats. Its written answer is ignored: the addresses come
+        from the search results, so the model can't make them up.
+        """
+        found = await self._search(system, user, 2000 + THINKING_TOKENS)
+        return [url for url in dict.fromkeys(found) if isinstance(url, str) and url.startswith(("https://", "http://"))]
+
+    async def _search(self, system: str, user: str, max_tokens: int) -> List[Any]:
+        raise NotImplementedError
 
     async def transcribe(self, data: bytes, filename: str, mime: str) -> str:
         """Turn speech in an audio or video file into text."""

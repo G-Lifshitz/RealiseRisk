@@ -24,6 +24,7 @@ class ProviderInfo:
     transcribe_model: Optional[str] = None
     transcribe_path: str = "/audio/transcriptions"
     transcribe_max_mb: int = 25
+    web_search: bool = False  # the provider can search the web and says which pages it found
     key_check_path: Optional[str] = None  # for providers whose model list is public
 
     @property
@@ -40,7 +41,7 @@ class ProviderInfo:
             "default_model": self.default_model or None,
             "custom_base_url": self.client_base_url,
             "default_base_url": self.base_url if self.client_base_url else None,
-            "capabilities": {"images": self.images, "video": self.transcribe_model is not None},
+            "capabilities": {"images": self.images, "video": self.transcribe_model is not None, "web_search": self.web_search},
             "server_key": server_key,
         }
 
@@ -57,6 +58,7 @@ _ALL = [
         key_url="https://platform.openai.com/api-keys",
         env_base_url=True,
         transcribe_model="gpt-transcribe",
+        web_search=True,
     ),
     ProviderInfo(
         id="anthropic",
@@ -65,6 +67,7 @@ _ALL = [
         base_url="https://api.anthropic.com/v1",
         default_model="claude-opus-5-6",
         key_url="https://platform.claude.com/settings/keys",
+        web_search=True,
     ),
     ProviderInfo(
         id="gemini",
@@ -74,6 +77,7 @@ _ALL = [
         default_model="gemini-helium",
         key_url="https://aistudio.google.com/apikey",
         transcribe_model="gemini-helium",
+        # No web_search: Google's terms don't allow opening the pages it finds automatically.
         transcribe_max_mb=14,  # requests stop at 20 MB, and base64 adds a third
     ),
     ProviderInfo(
@@ -84,6 +88,7 @@ _ALL = [
         default_model="openai/gpt-6.2-sol",
         key_url="https://openrouter.ai/settings/keys",
         transcribe_model="openai/gpt-transcribe",
+        web_search=True,
         key_check_path="/key",
     ),
     ProviderInfo(
@@ -95,6 +100,7 @@ _ALL = [
         key_url="https://console.x.ai/team/default/api-keys",
         transcribe_model="grok-voice-transcribe-2.0",
         transcribe_path="/stt",
+        web_search=True,
     ),
     ProviderInfo(
         id="mistral",

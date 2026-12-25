@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import base64
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from .base import ImageInput, ProviderError
 from .client import ProviderClient
@@ -51,3 +51,17 @@ class AnthropicClient(ProviderClient):
             raise ProviderError("bad_request", f"{self.info.name} could not produce a valid answer. Try again.")
         texts = [b.get("text") or "" for b in data.get("content") or [] if b.get("type") == "text"]
         return self._answer(texts[-1] if texts else "", truncated=stop == "max_tokens", blocked=stop == "refusal")
+
+    async def _search(self, system: str, user: str, max_tokens: int) -> List[Any]:
+        body = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "system": system,
+            "messages": [{"role": "user", "content": user}],
+            # The basic version: it works with every model and doesn't need code execution.
+            "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}],
+        }
+        data = await self._send("POST", "/messages", json=body)
+        results = [b.get("content") for b in data.get("content") or [] if b.get("type") == "web_search_tool_result"]
+        # A search that failed has an error object here instead of a list.
+        return [r.get("url") for found in results if isinstance(found, list) for r in found]

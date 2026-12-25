@@ -1,746 +1,322 @@
+// The one screen of the app: input, reading, marking and results.
 import * as ImagePicker from 'expo-image-picker';
-import React, { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  Easing,
-  Image,
-  LayoutChangeEvent,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+  BackHandler, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Facts, Missing } from '@/components/facts';
+import { Grow } from '@/components/grow';
+import { Kinds } from '@/components/kinds';
+import { Link } from '@/components/link';
+import { MarkedText, Phase } from '@/components/marked-text';
 import { SettingsPanel } from '@/components/settings-panel';
-import { API, headers as aiHeaders } from '@/lib/settings';
+import { COLORS, FONTS, PAD, type, useTextSize } from '@/components/theme';
+import { Verdict } from '@/components/verdict';
+import { analyze, Doc, findSample, Kind, Mark, Picture, SAMPLES } from '@/lib/analyze';
+import { ApiError } from '@/lib/settings';
+import { buildDoc, missingFrom } from '@/lib/ui/marks';
 
-// ── Tokens ────────────────────────────────────────────────────────────────────
-const C = {
-  bg:      '#080808',
-  bg2:     '#101010',
-  bg3:     '#161616',
-  bg4:     '#1e1e1e',
-  border:  '#1e1e1e',
-  border2: '#2a2a2a',
-  text:    '#f2ede5',
-  text2:   '#7a7570',
-  text3:   '#3d3a37',
-  accent:  '#e8a020',
-  accentDim: 'rgba(232,160,32,0.12)',
-  red:     '#d64040',
-  redDim:  'rgba(214,64,64,0.12)',
-  green:   '#3aaf6e',
-  greenDim:'rgba(58,175,110,0.12)',
-};
+const GO: Record<Kind, string> = { text: 'Check this text', url: 'Check this link', image: 'Check this image' };
+const FIRST: Record<Kind, string> = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
+const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
+const EMPTY = { result: null, marks: [], loose: [], claims: [] };
 
-const TABS = ['url', 'text', 'image'] as const;
-type Tab    = typeof TABS[number];
-type Screen = 'input' | 'settings' | 'loading' | 'results' | 'error';
+/** A check that is running or done. `doc.result` is null while waiting. */
+interface Check { doc: Doc; phase: Phase; isSample: boolean }
 
-interface AnalysisResult {
-  summary?: string;
-  overall_risk?: { level: string; confidence: number; rationale?: string[] };
-  ai_generated?: { verdict: string; confidence: number; signals?: string[] };
-  claims?: Array<{
-    claim_text: string; potential_harm: string;
-    claim_type?: string; topic?: string;
-    risk_signals?: string[]; recommended_verification_steps?: string[];
-  }>;
-  manipulation_signals?: {
-    language_cues?: string[]; structure_cues?: string[];
-    source_cues?: string[];   engagement_cues?: string[];
-  };
-  transparency?: {
-    byline_present: boolean; date_present: boolean;
-    primary_sources_cited: string; evidence_quality_notes?: string[];
-  };
-  web_sources?: Array<{ claim: string; snippets: string[] }>;
-  uncertainty_and_limits?: string[];
-}
+export default function Screen() {
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const textSize = useTextSize();
+  const [kind, setKind] = useState<Kind>('text');
+  const [text, setText] = useState('');
+  const [url, setUrl] = useState('');
+  const [picture, setPicture] = useState<Picture | null>(null);
+  const [warning, setWarning] = useState<{ text: string; settings?: boolean } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [check, setCheck] = useState<Check | null>(null);
+  const [status, setStatus] = useState('');
+  const [found, setFound] = useState<Mark[]>([]); // claims listed so far
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [ticked, setTicked] = useState(new Set<string>());
+  const request = useRef<AbortController | null>(null);
+  const scroll = useRef<ScrollView>(null);
+  const scrolled = useRef(0);
 
-// ── Animated spinner ──────────────────────────────────────────────────────────
-function Spinner() {
-  const rot = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.loop(
-      Animated.timing(rot, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: true })
-    ).start();
-  }, [rot]);
-  const rotate = rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  return (
-    <View style={s.spinnerWrap}>
-      <Animated.View style={[s.spinnerOuter, { transform: [{ rotate }] }]} />
-      <View style={s.spinnerInner} />
-      <View style={s.spinnerDot} />
-    </View>
-  );
-}
+  const toTop = () => scroll.current?.scrollTo({ y: 0 });
 
-// ── Pulsing status dot ────────────────────────────────────────────────────────
-function StatusDot({ online }: { online: boolean | null }) {
-  const op = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    Animated.loop(Animated.sequence([
-      Animated.timing(op, { toValue: 0.25, duration: 1200, useNativeDriver: true }),
-      Animated.timing(op, { toValue: 1,    duration: 1200, useNativeDriver: true }),
-    ])).start();
-  }, [op]);
-  const color = online === null ? C.text3 : online ? C.green : C.red;
-  return <Animated.View style={[s.statusDot, { backgroundColor: color, opacity: op }]} />;
-}
-
-// ── Sliding tab bar ───────────────────────────────────────────────────────────
-function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
-  const slideX  = useRef(new Animated.Value(0)).current;
-  const widths  = useRef<number[]>([0, 0, 0]).current;
-  const offsets = useRef<number[]>([0, 0, 0]).current;
-
-  function onLayout(i: number, e: LayoutChangeEvent) {
-    widths[i]  = e.nativeEvent.layout.width;
-    offsets[i] = e.nativeEvent.layout.x;
-  }
-
-  useEffect(() => {
-    const idx = TABS.indexOf(active);
-    Animated.spring(slideX, {
-      toValue: offsets[idx] ?? 0,
-      useNativeDriver: true,
-      tension: 280, friction: 28,
-    }).start();
-  }, [active]);
-
-  return (
-    <View style={s.tabBar}>
-      <Animated.View style={[
-        s.tabSlider,
-        { width: widths[TABS.indexOf(active)] || '33%', transform: [{ translateX: slideX }] }
-      ]} />
-      {TABS.map((t, i) => (
-        <Pressable
-          key={t}
-          style={s.tabBtn}
-          onLayout={e => onLayout(i, e)}
-          onPress={() => onChange(t)}
-        >
-          <Text style={[s.tabLabel, active === t && s.tabLabelActive]}>
-            {t.toUpperCase()}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
-// ── Collapsible section ───────────────────────────────────────────────────────
-function Section({ title, accent, children }: { title: string; accent?: string; children: React.ReactNode }) {
-  const [open, setOpen] = useState(true);
-  const rot = useRef(new Animated.Value(1)).current;
-
-  function toggle() {
-    Animated.timing(rot, { toValue: open ? 0 : 1, duration: 180, useNativeDriver: true }).start();
-    setOpen(o => !o);
-  }
-
-  const chevronRotate = rot.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
-
-  return (
-    <View style={s.section}>
-      <Pressable onPress={toggle} style={s.sectionHead}>
-        {accent && <View style={[s.sectionAccentBar, { backgroundColor: accent }]} />}
-        <Text style={s.sectionTitle}>{title}</Text>
-        <Animated.Text style={[s.chevron, { transform: [{ rotate: chevronRotate }] }]}>⌃</Animated.Text>
-      </Pressable>
-      {open && <View style={s.sectionBody}>{children}</View>}
-    </View>
-  );
-}
-
-// ── Bullet row ────────────────────────────────────────────────────────────────
-function Bullet({ text, arrow }: { text: string; arrow?: boolean }) {
-  return (
-    <View style={s.bulletRow}>
-      <Text style={[s.bulletMark, arrow && { color: C.accent }]}>{arrow ? '→' : '·'}</Text>
-      <Text style={s.bulletText}>{text}</Text>
-    </View>
-  );
-}
-
-// ── Pill badge ────────────────────────────────────────────────────────────────
-function Badge({ label, color, dim }: { label: string; color: string; dim: string }) {
-  return (
-    <View style={[s.badge, { borderColor: color, backgroundColor: dim }]}>
-      <Text style={[s.badgeText, { color }]}>{label}</Text>
-    </View>
-  );
-}
-
-// ── Main ──────────────────────────────────────────────────────────────────────
-export default function RiskLensApp() {
-  const [screen,      setScreen]      = useState<Screen>('input');
-  const [tab,         setTab]         = useState<Tab>('url');
-  const [urlVal,      setUrlVal]      = useState('');
-  const [textVal,     setTextVal]     = useState('');
-  const [imageUri,    setImageUri]    = useState<string | null>(null);
-  const [imageB64,    setImageB64]    = useState<string | null>(null);
-  const [imageName,   setImageName]   = useState('image.jpg');
-  const [result,      setResult]      = useState<AnalysisResult | null>(null);
-  const [errorMsg,    setErrorMsg]    = useState('');
-  const [backendOk,   setBackendOk]   = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const ping = async () => {
-      try { setBackendOk((await fetch(`${API}/healthz`)).ok); }
-      catch { setBackendOk(false); }
-    };
-    ping();
-    const id = setInterval(ping, 12_000);
-    return () => clearInterval(id);
+  /** Return to the input with everything still filled in. Also stops a running check. */
+  const back = useCallback(() => {
+    request.current?.abort();
+    request.current = null;
+    setCheck(null);
+    setOpenKey(null);
+    toTop();
   }, []);
 
+  function toggleSettings(open: boolean) {
+    setSettingsOpen(open);
+    setWarning(null);
+    if (open) toTop();
+  }
+
+  useEffect(() => {
+    const goBack = () => {
+      if (settingsOpen) setSettingsOpen(false);
+      else if (openKey) setOpenKey(null);
+      else if (check) back();
+      else return false;
+      return true;
+    };
+    const listener = BackHandler.addEventListener('hardwareBackPress', goBack);
+    return () => listener.remove();
+  }, [back, check, openKey, settingsOpen]);
+
+  // Say what is going on, and be honest when it takes long.
+  const isWaiting = check?.phase === 'waiting';
+  useEffect(() => {
+    if (!isWaiting) return;
+    const timers = [
+      setTimeout(() => setStatus('Checking the claims. This can take a minute'), 12_000),
+      setTimeout(() => setStatus('Still working. Some models take a few minutes'), 45_000),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [isWaiting]);
+
+  function changeKind(next: Kind) {
+    setKind(next);
+    setWarning(null);
+  }
+
   async function pickImage() {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.85 });
-    if (!r.canceled && r.assets[0]) {
-      const a = r.assets[0];
-      setImageUri(a.uri); setImageB64(a.base64 ?? null); setImageName(a.fileName ?? 'image.jpg');
-    }
+    setWarning(null);
+    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], base64: true, quality: 0.85 });
+    const image = picked.assets?.[0];
+    if (!image) return;
+    if (image.base64) setPicture({ uri: image.uri, base64: image.base64, name: image.fileName ?? 'image.jpg' });
+    else setWarning({ text: "This image can't be opened. Try another one." });
   }
 
-  async function analyze() {
-    setScreen('loading');
-    try {
-      let data: any;
-      const headers = { 'Content-Type': 'application/json', ...(await aiHeaders()) };
-      if (tab === 'url') {
-        if (!urlVal.trim()) return showErr('Please enter a URL.');
-        const r = await fetch(`${API}/analyze/url`, { method: 'POST', headers, body: JSON.stringify({ url: urlVal.trim(), metadata: { platform: 'mobile' } }) });
-        data = await r.json();
-      } else if (tab === 'text') {
-        if (!textVal.trim()) return showErr('Please enter some text.');
-        const r = await fetch(`${API}/analyze/text`, { method: 'POST', headers, body: JSON.stringify({ text: textVal.trim(), metadata: { platform: 'mobile' } }) });
-        data = await r.json();
-      } else {
-        if (!imageB64) return showErr('Please select an image.');
-        const r = await fetch(`${API}/analyze/image/bytes`, { method: 'POST', headers, body: JSON.stringify({ base64: imageB64, filename: imageName, metadata: { platform: 'mobile' } }) });
-        data = await r.json();
+  /** What to check, or null after telling the reader what is wrong with it. */
+  function readInput(): string | Picture | null {
+    if (kind === 'text') {
+      if (!text.trim()) setWarning({ text: 'Paste some text first.' });
+      return text.trim() || null;
+    }
+    if (kind === 'url') {
+      const full = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+      if (/^https?:\/\/[^\s/]+\.[^\s]+$/i.test(full)) return full;
+      setWarning({ text: 'Enter a full link, such as https://example.com/article' });
+      return null;
+    }
+    if (!picture) setWarning({ text: 'Choose an image first.' });
+    return picture;
+  }
+
+  async function start() {
+    if (check) return back();
+    const value = readInput();
+    if (!value) return;
+    const source = kind === 'text' ? (value as string) : '';
+    const sample = kind === 'text' ? findSample(source) : undefined;
+    setWarning(null);
+    setSettingsOpen(false);
+    setTicked(new Set());
+    setFound([]);
+    toTop();
+    let result = sample?.result;
+    if (!result) {
+      setStatus(FIRST[kind]);
+      setCheck({ doc: { ...EMPTY, text: source } as unknown as Doc, phase: 'waiting', isSample: false });
+      const running = new AbortController();
+      request.current = running;
+      try {
+        result = await analyze(kind, value, running.signal);
+      } catch (e) {
+        if (running.signal.aborted) return;
+        back();
+        const code = e instanceof ApiError ? e.code : undefined;
+        setWarning({
+          text: e instanceof Error ? e.message : 'The check failed. Try again.',
+          settings: code !== undefined && NEEDS_SETTINGS.includes(code),
+        });
+        return;
       }
-      if (data?.error) return showErr(typeof data.error === 'string' ? data.error : data.error.message ?? JSON.stringify(data.error));
-      setResult(data); setScreen('results');
-    } catch {
-      showErr('Could not reach backend. Is the server running on port 8000?');
+      if (running.signal.aborted) return;
     }
+    setStatus('Marking');
+    const doc = buildDoc(source || (result.source_text ?? ''), result) as unknown as Doc;
+    setCheck({ doc, phase: 'marking', isSample: Boolean(sample) });
   }
 
-  function showErr(msg: string) { setErrorMsg(msg); setScreen('error'); }
+  function finish() {
+    setCheck(now => now && { ...now, phase: 'done' });
+    setFound(check?.doc.claims ?? []);
+  }
 
-  const level = result?.overall_risk?.level ?? 'unknown';
-  const conf  = result?.overall_risk?.confidence ?? 0;
-  const riskColor: Record<string, string> = { high: C.red, medium: C.accent, low: C.green, unknown: C.text2 };
-  const riskDim:   Record<string, string> = { high: C.redDim, medium: C.accentDim, low: C.greenDim, unknown: 'transparent' };
+  /** Scroll as far as needed to show an opened passage and what lies under it. */
+  const showPassage = useCallback((passage: View) => passage.measureInWindow((_, y) => {
+    const top = insets.top + 60;
+    if (y < top || y > windowHeight * 0.45) scroll.current?.scrollTo({ y: scrolled.current + y - top });
+  }), [insets.top, windowHeight]);
 
-  // ── INPUT ─────────────────────────────────────────────────────────────────
-  if (screen === 'input') return (
-    <SafeAreaView style={s.safe}>
-      {/* Header */}
-      <View style={s.header}>
-        <View style={s.logoRow}>
-          <View style={s.logoRing}>
-            <View style={s.logoPip} />
-          </View>
-          <Text style={s.logoWord}>RISK<Text style={{ color: C.accent }}>LENS</Text></Text>
-        </View>
-        <View style={s.onlineRow}>
-          <StatusDot online={backendOk} />
-          <Text style={s.onlineLabel}>{backendOk === null ? 'CHECKING' : backendOk ? 'ONLINE' : 'OFFLINE'}</Text>
-          <Pressable onPress={() => setScreen('settings')} style={s.settingsBtn} accessibilityRole="button">
-            <Text style={s.onlineLabel}>SETTINGS</Text>
-          </Pressable>
-        </View>
-      </View>
+  const toggle = useCallback((key: string | null) => setOpenKey(open => (open === key ? null : key)), []);
+  const tick = (id: string) => setTicked(old => {
+    const next = new Set(old);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  const isChecked = ({ key, recommended_verification_steps: steps }: Mark) =>
+    steps.length > 0 && steps.every((_, i) => ticked.has(`${key}-${i}`));
 
-      {/* Hero */}
-      <View style={s.hero}>
-        <Text style={s.heroKicker}>CONTENT INTELLIGENCE</Text>
-        <Text style={s.heroTitle}>Detect risk.{'\n'}<Text style={{ color: C.accent }}>Before it spreads.</Text></Text>
-      </View>
-
-      {/* Tabs */}
-      <TabBar active={tab} onChange={setTab} />
-
-      {/* Input */}
-      <ScrollView style={s.inputScroll} keyboardShouldPersistTaps="handled" contentContainerStyle={s.inputScrollContent}>
-        {tab === 'url' && (
-          <View style={s.inputBlock}>
-            <Text style={s.fieldLabel}>URL</Text>
-            <TextInput
-              style={s.field}
-              value={urlVal} onChangeText={setUrlVal}
-              placeholder="https://example.com/article…"
-              placeholderTextColor={C.text3}
-              autoCapitalize="none" autoCorrect={false}
-              keyboardType="url" returnKeyType="done"
-            />
-            <Text style={s.fieldHint}>Paste any article, social post, or web page.</Text>
-          </View>
-        )}
-        {tab === 'text' && (
-          <View style={s.inputBlock}>
-            <Text style={s.fieldLabel}>TEXT</Text>
-            <TextInput
-              style={[s.field, s.fieldMulti]}
-              value={textVal} onChangeText={setTextVal}
-              placeholder="Paste the content you want to analyze…"
-              placeholderTextColor={C.text3}
-              multiline textAlignVertical="top"
-            />
-          </View>
-        )}
-        {tab === 'image' && (
-          <View style={s.inputBlock}>
-            <Text style={s.fieldLabel}>IMAGE</Text>
-            {imageUri ? (
-              <View style={s.imgWrap}>
-                <Image source={{ uri: imageUri }} style={s.imgPreview} resizeMode="cover" />
-                <Pressable style={s.imgClear} onPress={() => { setImageUri(null); setImageB64(null); }}>
-                  <Text style={s.imgClearText}>✕</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable style={s.dropZone} onPress={pickImage}>
-                <Text style={s.dropGlyph}>⊞</Text>
-                <Text style={s.dropTitle}>Tap to select image</Text>
-                <Text style={s.dropSub}>from your photo library</Text>
-              </Pressable>
-            )}
-          </View>
-        )}
-      </ScrollView>
-
-      {/* Analyze */}
-      <View style={s.analyzeWrap}>
-        <Pressable
-          style={({ pressed }) => [s.analyzeBtn, pressed && { opacity: 0.88 }]}
-          onPress={analyze}
-        >
-          <Text style={s.analyzeTxt}>ANALYZE</Text>
-          <View style={s.analyzeArrowBubble}>
-            <Text style={s.analyzeArrow}>→</Text>
-          </View>
-        </Pressable>
-      </View>
-    </SafeAreaView>
-  );
-
-  // ── SETTINGS ──────────────────────────────────────────────────────────────
-  if (screen === 'settings') return (
-    <SafeAreaView style={s.safe}>
-      <View style={s.header}>
-        <Pressable onPress={() => setScreen('input')} style={s.backBtn} accessibilityRole="button">
-          <Text style={s.backTxt}>← Back</Text>
-        </Pressable>
-        <Text style={s.onlineLabel}>AI SETTINGS</Text>
-      </View>
-      <SettingsPanel />
-    </SafeAreaView>
-  );
-
-  // ── LOADING ───────────────────────────────────────────────────────────────
-  if (screen === 'loading') return (
-    <SafeAreaView style={s.safe}>
-      <View style={s.header}>
-        <View style={s.logoRow}>
-          <View style={s.logoRing}><View style={s.logoPip} /></View>
-          <Text style={s.logoWord}>RISK<Text style={{ color: C.accent }}>LENS</Text></Text>
-        </View>
-        <View style={[s.statusTag, { borderColor: C.accent }]}>
-          <Text style={[s.statusTagTxt, { color: C.accent }]}>SCANNING</Text>
-        </View>
-      </View>
-      <View style={s.center}>
-        <Spinner />
-        <Text style={s.loadTitle}>Analyzing content</Text>
-        <Text style={s.loadSub}>This may take a moment…</Text>
-      </View>
-    </SafeAreaView>
-  );
-
-  // ── ERROR ─────────────────────────────────────────────────────────────────
-  if (screen === 'error') return (
-    <SafeAreaView style={s.safe}>
-      <View style={s.header}>
-        <View style={s.logoRow}>
-          <View style={s.logoRing}><View style={s.logoPip} /></View>
-          <Text style={s.logoWord}>RISK<Text style={{ color: C.accent }}>LENS</Text></Text>
-        </View>
-        <View style={[s.statusTag, { borderColor: C.red }]}>
-          <Text style={[s.statusTagTxt, { color: C.red }]}>ERROR</Text>
-        </View>
-      </View>
-      <View style={s.center}>
-        <View style={s.errCircle}>
-          <Text style={s.errGlyph}>!</Text>
-        </View>
-        <Text style={s.errMsg}>{errorMsg}</Text>
-        <Pressable style={s.ghostBtn} onPress={() => setScreen('input')}>
-          <Text style={s.ghostBtnTxt}>TRY AGAIN</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
-  );
-
-  // ── RESULTS ───────────────────────────────────────────────────────────────
-  const aiData   = result?.ai_generated;
-  const aiColor: Record<string, string> = { likely_ai: C.red, possibly_ai: C.accent, unclear: C.text2, likely_human: C.green };
-  const aiDim:   Record<string, string> = { likely_ai: C.redDim, possibly_ai: C.accentDim, unclear: 'transparent', likely_human: C.greenDim };
-  const aiLabel: Record<string, string> = { likely_ai: 'AI-GENERATED', possibly_ai: 'POSSIBLY AI', unclear: 'UNCLEAR', likely_human: 'HUMAN-WRITTEN' };
-  const manip    = result?.manipulation_signals ?? {};
-  const signals  = [...(manip.language_cues??[]), ...(manip.structure_cues??[]), ...(manip.source_cues??[]), ...(manip.engagement_cues??[])];
-  const trans    = result?.transparency;
-  const webs     = result?.web_sources ?? [];
-  const rc       = riskColor[level] ?? C.text2;
-  const rd       = riskDim[level]   ?? 'transparent';
+  const doc = check?.doc;
+  const isDone = check?.phase === 'done';
+  const missing: string[] = isDone ? missingFrom(doc!, kind) as string[] : [];
 
   return (
-    <SafeAreaView style={s.safe}>
-      {/* Results header */}
-      <View style={[s.resHeader, { backgroundColor: rd }]}>
-        <Pressable onPress={() => setScreen('input')} style={s.backBtn}>
-          <Text style={s.backTxt}>← Back</Text>
-        </Pressable>
-        <View style={s.riskDisplay}>
-          <Text style={[s.riskWord, { color: rc }]}>{level.toUpperCase()}</Text>
-          <Text style={s.riskSub}>RISK LEVEL</Text>
-        </View>
-        <View style={s.confCol}>
-          <Text style={[s.confNum, { color: rc }]}>{Math.round(conf * 100)}%</Text>
-          <Text style={s.confSub}>CONF.</Text>
+    <KeyboardAvoidingView style={[s.table, { paddingTop: insets.top }]} behavior="padding">
+      <View style={s.header}>
+        <Text style={s.brand}>RiskLens</Text>
+        <View style={s.tools}>
+          {isDone && <Link text="New check" onPress={back} />}
+          <Link text="Settings" expanded={settingsOpen} onPress={() => toggleSettings(!settingsOpen)} />
         </View>
       </View>
 
-      {/* Confidence bar */}
-      <View style={s.confBar}>
-        <View style={[s.confFill, { width: `${Math.round(conf * 100)}%` as any, backgroundColor: rc }]} />
-      </View>
+      <ScrollView
+        ref={scroll} style={s.fill} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets={false} scrollEventThrottle={32}
+        onScroll={e => { scrolled.current = e.nativeEvent.contentOffset.y; }}
+      >
+        {check ? (
+          <Verdict
+            status={found.length ? `Marking. ${found.length} ${found.length === 1 ? 'claim' : 'claims'} so far` : status}
+            result={isDone ? doc!.result : null} isSample={check.isSample} claims={found}
+            openKey={openKey} isChecked={isChecked} onToggle={toggle}
+          />
+        ) : <Kinds kind={kind} onChange={changeKind} />}
 
-      <ScrollView style={s.resScroll} contentContainerStyle={{ paddingBottom: 48 }}>
+        <Grow open={settingsOpen}><SettingsPanel onClose={() => toggleSettings(false)} /></Grow>
 
-        {/* AI chip + summary */}
-        <View style={s.summaryBlock}>
-          {aiData && aiData.verdict !== 'unclear' && (
-            <Badge
-              label={aiLabel[aiData.verdict] ?? aiData.verdict.toUpperCase()}
-              color={aiColor[aiData.verdict] ?? C.text2}
-              dim={aiDim[aiData.verdict] ?? 'transparent'}
-            />
+        <View style={[s.strip, !check && s.input]}>
+          {check && kind !== 'text' && (
+            <View style={s.source}>
+              {kind === 'image' && picture && <Image source={{ uri: picture.uri }} style={s.thumb} resizeMode="contain" />}
+              <Text style={[type.soft, s.fill]}>{kind === 'url' ? url.trim() : 'Text found in this image'}</Text>
+            </View>
           )}
-          {!!result?.summary && <Text style={s.summaryTxt}>{result.summary}</Text>}
+          {check && doc ? (
+            <>
+              <Grow open={missing.length > 0}><Missing items={missing} /></Grow>
+              <MarkedText
+                doc={doc} phase={check.phase} openKey={openKey} ticked={ticked}
+                onToggle={toggle} onTick={tick} onOpened={showPassage}
+                onMark={claim => setFound(old => [...old, claim])} onMarked={finish}
+              />
+              {isDone && <Facts doc={doc} />}
+              {isDone && <View style={s.end}><Link text="Check something else" onPress={back} /></View>}
+            </>
+          ) : (
+            <>
+              {kind === 'text' && (
+                <TextInput
+                  style={[s.text, textSize, { minHeight: textSize.lineHeight * 5 }]} value={text} onChangeText={value => { setText(value); setWarning(null); }}
+                  placeholder="Paste the text you want to check" placeholderTextColor={COLORS.unread} selectionColor={COLORS.amber}
+                  accessibilityLabel="Text to check" multiline scrollEnabled={false} allowFontScaling={false} textAlignVertical="top"
+                />
+              )}
+              {kind === 'url' && (
+                <>
+                  <TextInput
+                    style={[s.text, s.linkField, { fontSize: textSize.fontSize }]} value={url}
+                    onChangeText={value => { setUrl(value); setWarning(null); }} onSubmitEditing={start}
+                    placeholder="Paste a link" placeholderTextColor={COLORS.unread} selectionColor={COLORS.amber}
+                    accessibilityLabel="Link to check" autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go"
+                    allowFontScaling={false}
+                  />
+                  <Text style={type.soft}>Articles, posts and videos.</Text>
+                </>
+              )}
+              {kind === 'image' && (picture ? (
+                <View style={s.picked}>
+                  <Image source={{ uri: picture.uri }} style={s.picture} resizeMode="contain" accessibilityLabel="Image to check" />
+                  <Link text="Remove image" onPress={() => setPicture(null)} />
+                </View>
+              ) : (
+                <Pressable style={s.pick} onPress={pickImage} accessibilityRole="button">
+                  <Text style={[s.text, { fontSize: textSize.fontSize }]}>Choose an image</Text>
+                  <Text style={type.soft}>From your photo library</Text>
+                </Pressable>
+              ))}
+            </>
+          )}
         </View>
 
-        {/* Claims */}
-        {(result?.claims?.length ?? 0) > 0 && (
-          <Section title={`CLAIMS  ·  ${result!.claims!.length}`} accent={rc}>
-            {result!.claims!.map((c, i) => {
-              const hc = c.potential_harm === 'high' ? C.red : c.potential_harm === 'medium' ? C.accent : C.green;
-              return (
-                <View key={i} style={[s.claimCard, { borderLeftColor: hc }]}>
-                  <Text style={s.claimTxt}>{c.claim_text}</Text>
-                  <View style={s.pillRow}>
-                    {c.claim_type && <View style={s.pill}><Text style={s.pillTxt}>{c.claim_type}</Text></View>}
-                    {c.topic      && <View style={s.pill}><Text style={s.pillTxt}>{c.topic}</Text></View>}
-                    <View style={[s.pill, { borderColor: hc, backgroundColor: hc + '18' }]}>
-                      <Text style={[s.pillTxt, { color: hc }]}>HARM: {(c.potential_harm ?? '').toUpperCase()}</Text>
-                    </View>
-                  </View>
-                  {c.risk_signals?.length ? (
-                    <View><Text style={s.microLabel}>RISK SIGNALS</Text>
-                      {c.risk_signals.map((x, j) => <Bullet key={j} text={x} />)}</View>
-                  ) : null}
-                  {c.recommended_verification_steps?.length ? (
-                    <View><Text style={s.microLabel}>VERIFY</Text>
-                      {c.recommended_verification_steps.map((x, j) => <Bullet key={j} text={x} arrow />)}</View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </Section>
-        )}
-
-        {/* AI generation */}
-        {aiData && (
-          <Section title="AI GENERATION" accent={aiColor[aiData.verdict]}>
-            <View style={[s.verdictCard, { borderColor: aiColor[aiData.verdict] ?? C.text2, backgroundColor: aiDim[aiData.verdict] ?? 'transparent' }]}>
-              <Text style={[s.verdictLabel, { color: aiColor[aiData.verdict] }]}>
-                {aiLabel[aiData.verdict] ?? aiData.verdict.toUpperCase()}
-              </Text>
-              <Text style={s.verdictConf}>{Math.round(aiData.confidence * 100)}% confidence</Text>
-            </View>
-            {aiData.signals?.map((x, i) => <Bullet key={i} text={x} />)}
-          </Section>
-        )}
-
-        {/* Web sources */}
-        {webs.length > 0 && (
-          <Section title="WEB SOURCES" accent={C.text3}>
-            {webs.map((e, i) => (
-              <View key={i} style={s.sourceGroup}>
-                <Text style={s.sourceClaim}>{e.claim}</Text>
-                {e.snippets.map((x, j) => <Bullet key={j} text={x} />)}
-              </View>
+        {!check && !settingsOpen && (
+          <View style={s.samples}>
+            <Text style={type.soft}>Or try a sample</Text>
+            {SAMPLES.map(sample => (
+              <Pressable key={sample.label} style={s.sample} accessibilityRole="button"
+                onPress={() => { changeKind('text'); setText(sample.text); toTop(); }}>
+                <Text style={[type.title, s.sampleTitle]}>{sample.label}</Text>
+                <Text style={type.soft}>{sample.about}</Text>
+              </Pressable>
             ))}
-          </Section>
-        )}
-
-        {/* Manipulation */}
-        {signals.length > 0 && (
-          <Section title="MANIPULATION SIGNALS" accent={C.red}>
-            {signals.map((x, i) => <Bullet key={i} text={x} />)}
-          </Section>
-        )}
-
-        {/* Transparency */}
-        {trans && (
-          <Section title="TRANSPARENCY">
-            <View style={s.transGrid}>
-              {[
-                { label: 'BYLINE',   value: trans.byline_present ? 'PRESENT' : 'ABSENT', color: trans.byline_present ? C.green : C.red },
-                { label: 'DATE',     value: trans.date_present   ? 'PRESENT' : 'ABSENT', color: trans.date_present   ? C.green : C.red },
-                { label: 'SOURCES',  value: (trans.primary_sources_cited ?? 'unknown').toUpperCase(), color: C.text },
-                { label: 'CONF.',    value: `${Math.round(conf * 100)}%`, color: rc },
-              ].map((cell, i) => (
-                <View key={i} style={s.transCell}>
-                  <Text style={s.transCellLabel}>{cell.label}</Text>
-                  <Text style={[s.transCellValue, { color: cell.color }]}>{cell.value}</Text>
-                </View>
-              ))}
-            </View>
-          </Section>
-        )}
-
-        {/* Limits */}
-        {(result?.uncertainty_and_limits?.length ?? 0) > 0 && (
-          <Section title="LIMITATIONS">
-            {result!.uncertainty_and_limits!.map((x, i) => <Bullet key={i} text={x} />)}
-          </Section>
+          </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+
+      {!isDone && !settingsOpen && (
+        <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+          <Pressable style={({ pressed }) => [s.go, pressed && s.pressed]} onPress={start} accessibilityRole="button">
+            <Text style={s.goText}>{check ? 'Stop' : GO[kind]}</Text>
+          </Pressable>
+          {warning && !check && (
+            <View style={s.fill}>
+              <Text style={[type.body, s.warning]} accessibilityLiveRegion="assertive">{warning.text}</Text>
+              {warning.settings && <Link text="Open settings" onPress={() => toggleSettings(true)} />}
+            </View>
+          )}
+        </View>
+      )}
+    </KeyboardAvoidingView>
   );
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────────
-const MONO: any = Platform.OS === 'ios' ? 'Courier New' : 'monospace';
-
 const s = StyleSheet.create({
-  safe:  { flex: 1, backgroundColor: C.bg },
-
-  // Header
+  table: { flex: 1, backgroundColor: COLORS.table },
+  fill: { flex: 1 },
+  content: { flexGrow: 1 },
   header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border2,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
+    paddingHorizontal: PAD, paddingTop: 12, paddingBottom: 14,
   },
-  logoRow:  { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  logoRing: {
-    width: 26, height: 26, borderRadius: 13,
-    borderWidth: 1.5, borderColor: C.accent,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: C.accent, shadowOffset: { width: 0, height: 0 }, shadowRadius: 6, shadowOpacity: 0.35,
+  brand: { fontFamily: FONTS.headline, fontSize: 21, color: COLORS.ink },
+  tools: { flexDirection: 'row', gap: 22 },
+
+  strip: { flexGrow: 1, backgroundColor: COLORS.paper, paddingHorizontal: PAD, paddingTop: 20, paddingBottom: 36 },
+  input: { flexGrow: 0, paddingBottom: 24 },
+  text: { fontFamily: FONTS.text, color: COLORS.ink, padding: 0, minHeight: 34, ...Platform.select({ web: { outlineWidth: 0 } }) },
+  linkField: { height: 48, borderBottomWidth: 1, borderColor: COLORS.edge, marginBottom: 14 },
+  pick: { borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.edge, paddingVertical: 26, paddingHorizontal: 18 },
+  picked: { gap: 14, alignItems: 'flex-start' },
+  picture: { width: '100%', height: 300 },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 18 },
+  thumb: { width: 84, height: 84 },
+  end: { flexDirection: 'row', marginTop: 28 },
+
+  samples: { paddingHorizontal: PAD, paddingTop: 18, paddingBottom: 28, gap: 6 },
+  sample: { paddingVertical: 5 },
+  sampleTitle: { fontSize: 17 },
+
+  actions: {
+    flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: COLORS.paper,
+    borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.rule, paddingHorizontal: PAD, paddingTop: 14,
   },
-  logoPip:  { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
-  logoWord: { fontFamily: MONO, fontSize: 13, fontWeight: '600', letterSpacing: 2.5, color: C.text },
-
-  onlineRow:  { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statusDot:  { width: 6, height: 6, borderRadius: 3 },
-  onlineLabel:{ fontFamily: MONO, fontSize: 9, letterSpacing: 1.5, color: C.text2 },
-
-  settingsBtn:{ borderWidth: 1, borderColor: C.border2, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 6, marginLeft: 6 },
-
-  statusTag:    { borderWidth: 1, borderRadius: 3, paddingHorizontal: 9, paddingVertical: 3 },
-  statusTagTxt: { fontFamily: MONO, fontSize: 9, fontWeight: '500', letterSpacing: 2 },
-
-  // Hero
-  hero: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 10 },
-  heroKicker: { fontFamily: MONO, fontSize: 9, letterSpacing: 3, color: C.accent, marginBottom: 7 },
-  heroTitle:  { fontSize: 30, fontWeight: '800', color: C.text, lineHeight: 37, letterSpacing: -0.5 },
-
-  // Tabs
-  tabBar: {
-    flexDirection: 'row', marginHorizontal: 20, marginBottom: 6,
-    backgroundColor: C.bg3, borderRadius: 10, padding: 3,
-    position: 'relative',
-  },
-  tabSlider: {
-    position: 'absolute', top: 3, bottom: 3,
-    backgroundColor: C.bg4, borderRadius: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowRadius: 3, shadowOpacity: 0.4,
-    elevation: 2,
-  },
-  tabBtn:        { flex: 1, paddingVertical: 9, alignItems: 'center', zIndex: 1 },
-  tabLabel:      { fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: C.text3 },
-  tabLabelActive:{ color: C.accent },
-
-  // Input
-  inputScroll:        { flex: 1 },
-  inputScrollContent: { flexGrow: 1 },
-  inputBlock:         { padding: 20, gap: 10 },
-  fieldLabel:         { fontFamily: MONO, fontSize: 9, letterSpacing: 2.5, color: C.text2 },
-  field: {
-    backgroundColor: C.bg3, borderWidth: 1, borderColor: C.border2,
-    borderRadius: 12, color: C.text, fontFamily: MONO,
-    fontSize: 13, paddingHorizontal: 16, paddingVertical: 14,
-  },
-  fieldMulti: { minHeight: 150, textAlignVertical: 'top', paddingTop: 14 },
-  fieldHint:  { fontFamily: MONO, fontSize: 10, color: C.text3 },
-
-  dropZone: {
-    backgroundColor: C.bg3, borderWidth: 1.5, borderStyle: 'dashed',
-    borderColor: C.border2, borderRadius: 16,
-    paddingVertical: 44, alignItems: 'center', gap: 8,
-  },
-  dropGlyph: { fontSize: 36, color: C.text3 },
-  dropTitle: { fontSize: 15, fontWeight: '600', color: C.text2 },
-  dropSub:   { fontFamily: MONO, fontSize: 10, color: C.text3 },
-
-  imgWrap:    { borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: C.border2 },
-  imgPreview: { width: '100%', height: 200 },
-  imgClear: {
-    position: 'absolute', top: 10, right: 10,
-    backgroundColor: 'rgba(0,0,0,0.72)', width: 28, height: 28,
-    borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-  },
-  imgClearText: { color: C.text, fontSize: 11 },
-
-  // Analyze button
-  analyzeWrap: { padding: 20, paddingTop: 12 },
-  analyzeBtn: {
-    backgroundColor: C.accent, borderRadius: 14,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 16, paddingLeft: 22, paddingRight: 10,
-    shadowColor: C.accent, shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 16, shadowOpacity: 0.3, elevation: 6,
-  },
-  analyzeTxt: { fontFamily: MONO, fontSize: 12, fontWeight: '600', letterSpacing: 2.5, color: '#000' },
-  analyzeArrowBubble: {
-    backgroundColor: 'rgba(0,0,0,0.15)', borderRadius: 10,
-    width: 36, height: 36, alignItems: 'center', justifyContent: 'center',
-  },
-  analyzeArrow: { fontSize: 18, color: '#000' },
-
-  // Center states
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, padding: 40 },
-
-  spinnerWrap:   { width: 72, height: 72, alignItems: 'center', justifyContent: 'center' },
-  spinnerOuter: {
-    position: 'absolute', width: 72, height: 72, borderRadius: 36,
-    borderWidth: 2, borderColor: 'transparent',
-    borderTopColor: C.accent, borderRightColor: C.accentDim,
-  },
-  spinnerInner: {
-    position: 'absolute', width: 52, height: 52, borderRadius: 26,
-    borderWidth: 1, borderColor: C.border2,
-  },
-  spinnerDot: {
-    width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent,
-    shadowColor: C.accent, shadowOffset: { width: 0, height: 0 }, shadowRadius: 8, shadowOpacity: 0.8,
-  },
-  loadTitle: { fontSize: 15, fontWeight: '600', color: C.text, letterSpacing: 0.3 },
-  loadSub:   { fontFamily: MONO, fontSize: 10, color: C.text3 },
-
-  errCircle: {
-    width: 56, height: 56, borderRadius: 28,
-    borderWidth: 1.5, borderColor: C.red,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: C.redDim,
-  },
-  errGlyph: { fontSize: 24, fontWeight: '700', color: C.red },
-  errMsg:   { fontSize: 13, color: C.text2, textAlign: 'center', lineHeight: 20, maxWidth: 280 },
-  ghostBtn: {
-    borderWidth: 1, borderColor: C.border2, borderRadius: 10,
-    paddingVertical: 12, paddingHorizontal: 24,
-  },
-  ghostBtnTxt: { fontFamily: MONO, fontSize: 10, letterSpacing: 2, color: C.text2 },
-
-  // Results header
-  resHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 20, paddingVertical: 14,
-  },
-  backBtn:   { paddingVertical: 4, paddingRight: 8 },
-  backTxt:   { fontFamily: MONO, fontSize: 10, letterSpacing: 1, color: C.text2 },
-  riskDisplay:{ flex: 1, alignItems: 'center' },
-  riskWord:  { fontSize: 26, fontWeight: '800', letterSpacing: 1 },
-  riskSub:   { fontFamily: MONO, fontSize: 8, letterSpacing: 2, color: C.text3, marginTop: 2 },
-  confCol:   { alignItems: 'flex-end', minWidth: 52 },
-  confNum:   { fontSize: 22, fontWeight: '700' },
-  confSub:   { fontFamily: MONO, fontSize: 8, letterSpacing: 2, color: C.text3, marginTop: 2 },
-
-  confBar:   { height: 2, backgroundColor: C.border },
-  confFill:  { height: '100%' },
-
-  resScroll: { flex: 1 },
-
-  summaryBlock: { padding: 20, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border2 },
-  summaryTxt:   { fontSize: 13, lineHeight: 21, color: C.text2, fontWeight: '300' },
-
-  badge: {
-    alignSelf: 'flex-start', borderWidth: 1, borderRadius: 20,
-    paddingHorizontal: 12, paddingVertical: 5,
-  },
-  badgeText: { fontFamily: MONO, fontSize: 10, fontWeight: '600', letterSpacing: 1.2 },
-
-  // Section
-  section:       { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border2 },
-  sectionHead:   { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
-  sectionAccentBar: { width: 3, height: 12, borderRadius: 2, marginRight: 10 },
-  sectionTitle:  { flex: 1, fontFamily: MONO, fontSize: 9, letterSpacing: 2.5, color: C.text2 },
-  chevron:       { fontSize: 12, color: C.text3 },
-  sectionBody:   { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
-
-  // Bullet
-  bulletRow:  { flexDirection: 'row', gap: 10, paddingVertical: 2 },
-  bulletMark: { fontFamily: MONO, fontSize: 14, color: C.text3, width: 14, lineHeight: 20 },
-  bulletText: { flex: 1, fontSize: 13, color: C.text2, lineHeight: 19 },
-
-  // Claim card
-  claimCard: {
-    backgroundColor: C.bg3, borderWidth: 1, borderColor: C.border2,
-    borderLeftWidth: 3, borderRadius: 12, padding: 14, gap: 10,
-  },
-  claimTxt: { fontSize: 13, color: C.text, lineHeight: 19 },
-  pillRow:  { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pill: {
-    borderWidth: 1, borderColor: C.border2, borderRadius: 6,
-    paddingHorizontal: 8, paddingVertical: 3, backgroundColor: C.bg4,
-  },
-  pillTxt:   { fontFamily: MONO, fontSize: 9, letterSpacing: 0.5, color: C.text2 },
-  microLabel:{ fontFamily: MONO, fontSize: 9, letterSpacing: 2, color: C.text3, marginBottom: 2 },
-
-  // Verdict card
-  verdictCard: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 6,
-  },
-  verdictLabel: { fontFamily: MONO, fontSize: 11, fontWeight: '600', letterSpacing: 1 },
-  verdictConf:  { fontFamily: MONO, fontSize: 11, color: C.text2 },
-
-  // Sources
-  sourceGroup: { gap: 5, paddingBottom: 8 },
-  sourceClaim: { fontFamily: MONO, fontSize: 9, letterSpacing: 1.5, color: C.accent, marginBottom: 4 },
-
-  // Transparency
-  transGrid: {
-    flexDirection: 'row', flexWrap: 'wrap',
-    borderRadius: 12, overflow: 'hidden',
-    borderWidth: 1, borderColor: C.border2, marginBottom: 8,
-  },
-  transCell: {
-    width: '50%', backgroundColor: C.bg3,
-    padding: 14, gap: 5,
-    borderWidth: StyleSheet.hairlineWidth, borderColor: C.border2,
-  },
-  transCellLabel: { fontFamily: MONO, fontSize: 9, letterSpacing: 1.5, color: C.text2 },
-  transCellValue: { fontFamily: MONO, fontSize: 13, fontWeight: '600' },
+  go: { backgroundColor: COLORS.amber, paddingHorizontal: 24, paddingVertical: 14 },
+  pressed: { backgroundColor: '#f4b342' },
+  goText: { fontFamily: FONTS.uiBold, fontSize: 17, color: '#14100a' },
+  warning: { color: COLORS.amber },
 });

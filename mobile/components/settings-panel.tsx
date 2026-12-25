@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import * as settings from '@/lib/settings';
 
+import { Link } from './link';
+import { COLORS, FONTS, PAD, type } from './theme';
+
 const MAX_SUGGESTIONS = 12;
 
-export function SettingsPanel() {
+export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const [list, setList] = useState<settings.Provider[]>([]);
   const [info, setInfo] = useState<settings.Provider | null>(null);
   const [key, setKey] = useState('');
@@ -34,7 +37,7 @@ export function SettingsPanel() {
     try {
       await action();
     } catch (e) {
-      setStatus({ text: e instanceof Error ? e.message : 'Something went wrong.', color: RED });
+      setStatus({ text: e instanceof Error ? e.message : 'Something went wrong.', color: COLORS.high });
     }
   }, []);
 
@@ -47,7 +50,13 @@ export function SettingsPanel() {
     });
   }, [run, show]);
 
-  if (!info) return <Text style={[s.note, s.content]}>{status.text}</Text>;
+  const header = (
+    <View style={s.header}>
+      <Text style={type.title} accessibilityRole="header">AI provider</Text>
+      <Link text="Close" onPress={onClose} />
+    </View>
+  );
+  if (!info) return <View style={s.panel}>{header}<Text style={type.body}>{status.text}</Text></View>;
 
   const save = (fields: settings.Saved) => run(async () => {
     await settings.select(info.id); // first, so that a tap on another provider wins
@@ -62,7 +71,7 @@ export function SettingsPanel() {
       await settings.select(info.id);
       const found = await settings.test(info.id);
       setModels(found);
-      setStatus({ text: `Works. ${found.length} models to choose from.`, color: GREEN });
+      setStatus({ text: found.length ? `Works. ${found.length} models to choose from.` : 'Connected, but no models were found.', color: COLORS.low });
     } finally {
       setBusy(false);
     }
@@ -72,96 +81,105 @@ export function SettingsPanel() {
   const suggestions = models.filter(m => `${m.id} ${m.name}`.toLowerCase().includes(search)).slice(0, MAX_SUGGESTIONS);
 
   return (
-    <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Text style={s.label}>AI PROVIDER</Text>
-      <View style={s.wrap}>
+    <View style={s.panel}>
+      {header}
+      <View style={s.providers} accessibilityRole="radiogroup">
         {list.map(p => (
-          <Chip key={p.id} text={p.name} on={p.id === info.id} onPress={() => run(async () => {
-            await settings.select(p.id);
-            await show(p);
-          })} />
+          <Pressable key={p.id} style={s.provider} accessibilityRole="radio" accessibilityState={{ checked: p.id === info.id }}
+            onPress={() => run(async () => {
+              await settings.select(p.id);
+              await show(p);
+            })}>
+            <View style={[s.dot, p.id === info.id && s.dotOn]} />
+            <Text style={[type.body, s.fill]}>{p.name}</Text>
+          </Pressable>
         ))}
       </View>
 
       {info.custom_base_url && (
-        <>
-          <Text style={s.label}>BASE URL</Text>
+        <View style={s.group}>
+          <Text style={type.bold}>Base URL</Text>
           <TextInput
             style={s.field} value={baseUrl} onChangeText={setBaseUrl} onBlur={() => save({ baseUrl: baseUrl.trim() })}
-            placeholder={info.default_base_url ?? 'https://example.com/v1'} placeholderTextColor={DIM}
-            autoCapitalize="none" autoCorrect={false} keyboardType="url"
+            placeholder={info.default_base_url ?? 'https://example.com/v1'} placeholderTextColor={COLORS.unread}
+            autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Base URL"
           />
-        </>
+        </View>
       )}
 
-      <Text style={s.label}>API KEY</Text>
-      <TextInput
-        style={s.field} value={key} onChangeText={setKey} onBlur={() => save({ key })}
-        placeholder={info.server_key ? 'Not needed, the backend has a key' : info.needs_key ? 'Paste your key' : 'Optional'}
-        placeholderTextColor={DIM} secureTextEntry={!showKey}
-        autoCapitalize="none" autoCorrect={false} autoComplete="off" accessibilityLabel="API key"
-      />
-      <View style={s.wrap}>
-        <Chip text={showKey ? 'Hide' : 'Show'} onPress={() => setShowKey(v => !v)} />
-        <Chip text="Test key" onPress={busy ? undefined : test} />
-        <Chip text="Remove key" onPress={() => run(async () => {
-          await settings.removeKey(info.id);
-          await show(info);
-          setStatus({ text: 'Key removed.' });
-        })} />
-        {!!info.key_url && <Chip text="Get a key" onPress={() => Linking.openURL(info.key_url!)} />}
+      <View style={s.group}>
+        <Text style={type.bold}>API key</Text>
+        <View style={s.row}>
+          <TextInput
+            style={[s.field, s.fill]} value={key} onChangeText={setKey} onBlur={() => save({ key })}
+            placeholder={info.server_key ? 'Not needed, the backend has a key' : info.needs_key ? 'Paste your key' : 'Optional'}
+            placeholderTextColor={COLORS.unread} secureTextEntry={!showKey}
+            autoCapitalize="none" autoCorrect={false} autoComplete="off" accessibilityLabel="API key"
+          />
+          <Link text={showKey ? 'Hide' : 'Show'} onPress={() => setShowKey(v => !v)} />
+        </View>
       </View>
-      {!!status.text && <Text style={[s.note, !!status.color && { color: status.color }]}>{status.text}</Text>}
+      <View style={s.row}>
+        <Pressable style={s.test} onPress={test} disabled={busy} accessibilityRole="button">
+          <Text style={[type.bold, busy && { color: COLORS.soft }]}>Test key</Text>
+        </Pressable>
+        {!!key && (
+          <Link text="Remove key" onPress={() => run(async () => {
+            await settings.removeKey(info.id);
+            await show(info);
+            setStatus({ text: 'Key removed.' });
+          })} />
+        )}
+        {!!info.key_url && <Link text="Get a key" onPress={() => Linking.openURL(info.key_url!)} />}
+      </View>
+      {!!status.text && (
+        <Text style={[type.body, !!status.color && { color: status.color }]} accessibilityLiveRegion="polite">{status.text}</Text>
+      )}
 
-      <Text style={s.label}>MODEL</Text>
-      <TextInput
-        style={s.field} value={model} onChangeText={setModel} onBlur={() => save({ model: model.trim() })}
-        placeholder={info.default_model ? `Default (${info.default_model})` : 'Test first, then pick a model'}
-        placeholderTextColor={DIM} autoCapitalize="none" autoCorrect={false}
-      />
-      <View style={s.wrap}>
-        {suggestions.map(m => (
-          <Chip key={m.id} text={m.name} on={m.id === model} onPress={() => { setModel(m.id); save({ model: m.id }); }} />
-        ))}
+      <View style={s.group}>
+        <Text style={type.bold}>Model</Text>
+        <TextInput
+          style={s.field} value={model} onChangeText={setModel} onBlur={() => save({ model: model.trim() })}
+          placeholder={info.default_model ? `Default (${info.default_model})` : 'Test first, then pick a model'}
+          placeholderTextColor={COLORS.unread} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Model"
+        />
+        <View style={s.models}>
+          {suggestions.map(m => (
+            <Link key={m.id} text={m.name} expanded={m.id === model} onPress={() => { setModel(m.id); save({ model: m.id }); }} />
+          ))}
+        </View>
       </View>
 
       {settings.CAN_FORGET && (
-        <View style={s.wrap}>
-          <Chip text={remember ? '✓ Remember on this device' : 'Remember on this device'} on={remember} onPress={() => run(async () => {
-            await settings.setRemember(!remember);
-            setRemember(!remember);
-          })} />
-        </View>
+        <Pressable style={s.row} accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => run(async () => {
+          await settings.setRemember(!remember);
+          setRemember(!remember);
+        })}>
+          <View style={s.box}>{remember && <View style={s.boxOn} />}</View>
+          <Text style={type.body}>Remember on this device</Text>
+        </Pressable>
       )}
-      <Text style={s.note}>{settings.storageNote(remember, info.custom_base_url ? 'the base URL above' : info.name)}</Text>
-    </ScrollView>
+      <Text style={type.soft}>{settings.storageNote(remember, info.custom_base_url ? 'the base URL above' : info.name)}</Text>
+    </View>
   );
 }
-
-function Chip({ text, on, onPress }: { text: string; on?: boolean; onPress?: () => void }) {
-  return (
-    <Pressable style={[s.chip, on && s.chipOn]} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!on }}>
-      <Text style={[s.chipText, on && { color: ACCENT }]}>{text}</Text>
-    </Pressable>
-  );
-}
-
-const ACCENT = '#e8a020';
-const RED = '#d64040';
-const GREEN = '#3aaf6e';
-const DIM = '#7a7570';
-const MONO = Platform.OS === 'ios' ? 'Courier New' : 'monospace';
 
 const s = StyleSheet.create({
-  content: { padding: 20, gap: 10 },
-  label: { fontFamily: MONO, fontSize: 9, letterSpacing: 2.5, color: '#a09a92', marginTop: 8 },
+  panel: { backgroundColor: COLORS.table, paddingHorizontal: PAD, paddingTop: 10, paddingBottom: 30, gap: 16 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  fill: { flex: 1 },
+  group: { gap: 6 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 18, rowGap: 10 },
+  providers: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
+  provider: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 8 },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: COLORS.unread },
+  dotOn: { borderWidth: 5, borderColor: COLORS.amber },
   field: {
-    backgroundColor: '#161616', borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 12,
-    color: '#f2ede5', fontFamily: MONO, fontSize: 13, paddingHorizontal: 16, paddingVertical: 14,
+    borderWidth: 1, borderColor: COLORS.edge, backgroundColor: COLORS.paper, color: COLORS.ink,
+    fontFamily: FONTS.ui, fontSize: 16, paddingHorizontal: 12, paddingVertical: 11,
   },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1, borderColor: '#2a2a2a', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
-  chipOn: { borderColor: ACCENT },
-  chipText: { fontSize: 12, color: '#a09a92' },
-  note: { fontSize: 12, lineHeight: 18, color: '#a09a92' },
+  test: { borderWidth: 1, borderColor: COLORS.edge, paddingHorizontal: 18, paddingVertical: 9 },
+  models: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8 },
+  box: { width: 18, height: 18, borderWidth: 1.5, borderColor: COLORS.unread, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { width: 10, height: 10, backgroundColor: COLORS.amber },
 });

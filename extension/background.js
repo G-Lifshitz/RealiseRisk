@@ -1,5 +1,6 @@
 // background.js
-const API_BASE = "http://127.0.0.1:8000";
+importScripts("settings.js");
+const API_BASE = RiskLensSettings.API;
 
 // Create context menus on install
 chrome.runtime.onInstalled.addListener(() => {
@@ -42,6 +43,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // Handle API calls from popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // Only our own pages may spend the user's credit, not the content script inside a website.
+  if (!sender.url?.startsWith(chrome.runtime.getURL(""))) return;
   if (message.type === "ANALYZE_TEXT") {
     analyzeText(message.payload).then(sendResponse).catch(e => sendResponse({ error: e.message }));
     return true;
@@ -65,7 +68,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function analyzeText({ text, metadata }) {
   const resp = await fetch(`${API_BASE}/analyze/text`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await RiskLensSettings.headers()) },
     body: JSON.stringify({ text, metadata: metadata || {} })
   });
   return resp.json();
@@ -74,7 +77,7 @@ async function analyzeText({ text, metadata }) {
 async function analyzeUrl({ url, metadata }) {
   const resp = await fetch(`${API_BASE}/analyze/url`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await RiskLensSettings.headers()) },
     body: JSON.stringify({ url, metadata: metadata || {} })
   });
   return resp.json();
@@ -93,6 +96,7 @@ async function analyzeImageBytes({ base64, filename, metadata }) {
 
   const resp = await fetch(`${API_BASE}/analyze/image`, {
     method: "POST",
+    headers: await RiskLensSettings.headers(),
     body: form
   });
   return resp.json();

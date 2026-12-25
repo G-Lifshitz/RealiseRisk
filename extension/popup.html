@@ -18,7 +18,10 @@
         </div>
         <span class="logo-text">RISKLENS</span>
       </div>
-      <div class="header-tag" id="statusTag">READY</div>
+      <div class="header-end">
+        <div class="header-tag" id="statusTag">READY</div>
+        <button class="set-btn" id="settingsBtn">Settings</button>
+      </div>
     </header>
 
     <!-- Input Panel -->
@@ -66,6 +69,12 @@
         <span class="btn-text">ANALYZE</span>
         <span class="btn-arrow">→</span>
       </button>
+    </div>
+
+    <!-- Settings -->
+    <div id="settingsPanel" hidden>
+      <button class="back-btn" id="settingsBackBtn">← Back</button>
+      <div class="settings" id="settingsBody"></div>
     </div>
 
     <!-- Loading State -->
@@ -134,6 +143,8 @@
     </div>
   </div>
 
+  <script src="settings.js"></script>
+  <script src="settings-panel.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -333,10 +333,22 @@ function showError(msg) {
 }
 
 function showPanel(id) {
-  ["inputPanel", "loadingPanel", "resultsPanel", "errorPanel"].forEach(p => {
+  ["inputPanel", "settingsPanel", "loadingPanel", "resultsPanel", "errorPanel"].forEach(p => {
     $(p).hidden = $(p).id !== id;
   });
 }
+
+$("settingsBtn").addEventListener("click", () => {
+  $("statusTag").textContent = "SETTINGS";
+  showPanel("settingsPanel");
+  renderSettingsPanel($("settingsBody"));
+});
+
+$("settingsBackBtn").addEventListener("click", () => {
+  $("statusTag").textContent = "READY";
+  $("settingsBody").replaceChildren(); // don't leave a key in the page
+  showPanel("inputPanel");
+});
 
 $("backBtn").addEventListener("click", () => {
   $("statusTag").textContent = "READY";

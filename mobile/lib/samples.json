@@ -35,6 +35,10 @@
           "recommended_verification_steps": [
             "Search PubMed for trials of the named product",
             "Check the WHO and national health agency pages on diabetes treatment"
+          ],
+          "search_queries": [
+            "supplement cures diabetes",
+            "is there a cure for diabetes"
           ]
         },
         {
@@ -55,6 +59,9 @@
           ],
           "recommended_verification_steps": [
             "Look for a notice on the health ministry's official site"
+          ],
+          "search_queries": [
+            "government announcement diabetes cure"
           ]
         },
         {
@@ -75,7 +82,8 @@
           ],
           "recommended_verification_steps": [
             "Search for the allegation in established news outlets"
-          ]
+          ],
+          "search_queries": []
         }
       ],
       "manipulation_signals": {
@@ -114,6 +122,293 @@
           "Too short to judge writing style reliably"
         ]
       }
+    },
+    "checks": {
+      "C1": {
+        "claim_id": "C1",
+        "finding": "disputed",
+        "summary": "The CDC says there is no cure for diabetes yet, and US health agencies warn about products that claim to be one.",
+        "evidence": [
+          {
+            "url": "https://www.cdc.gov/diabetes/about/index.html",
+            "title": "Diabetes Basics",
+            "site": "cdc.gov",
+            "kind": "official",
+            "date": "2026-01-26",
+            "quote": "There isn't a cure yet for diabetes, but losing weight, eating healthy food, and being active can really help.",
+            "stance": "contradicts",
+            "note": "The US health agency says there is no cure."
+          },
+          {
+            "url": "https://www.nccih.nih.gov/health/diabetes-and-dietary-supplements-what-you-need-to-know",
+            "title": "Diabetes and Dietary Supplements: What You Need To Know",
+            "site": "nih.gov",
+            "kind": "official",
+            "date": null,
+            "quote": "The FDA is warning consumers not to buy illegally marketed, potentially dangerous products claiming to prevent, treat, or cure diabetes.",
+            "stance": "contradicts",
+            "note": "The US drug regulator warns about exactly this kind of offer."
+          },
+          {
+            "url": "https://www.fda.gov/consumers/health-fraud-scams/illegally-sold-diabetes-treatments",
+            "title": "Illegally Sold Diabetes Treatments",
+            "site": "fda.gov",
+            "kind": "official",
+            "date": "2024-09-08",
+            "quote": "FDA has not evaluated or approved these products as safe and effective in treating diabetes.",
+            "stance": "context",
+            "note": "About other products that were sold the same way."
+          }
+        ],
+        "pages_read": 4,
+        "searched": [
+          "The web",
+          "Wikipedia",
+          "Medical research (Europe PMC)"
+        ],
+        "limits": [
+          "No source names this supplement, because the post doesn't either"
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": "high"
+      }
+    }
+  },
+  {
+    "id": "great-wall",
+    "label": "Great Wall trivia",
+    "about": "Two myths and a fact",
+    "text": "Did you know? The Great Wall of China is the only man-made thing you can see from the Moon with the naked eye. It is more than 21,000 km long, and thousands of workers are buried inside it.\n\nShare this with a friend who loves history!",
+    "result": {
+      "summary": "A trivia post with three claims about the Great Wall of China. None names a source, and two of them are well-known myths.",
+      "overall_risk": {
+        "level": "medium",
+        "confidence": 0.78,
+        "rationale": [
+          "Three claims are stated as fact without a source.",
+          "The claim about the Moon contradicts what astronauts report.",
+          "Little depends on it, so the harm is low even where the post is wrong."
+        ]
+      },
+      "claims": [
+        {
+          "claim_id": "C1",
+          "quote": "The Great Wall of China is the only man-made thing you can see from the Moon with the naked eye",
+          "claim_text": "The Great Wall of China is the only man-made thing visible from the Moon with the naked eye.",
+          "claim_type": "verifiable_fact",
+          "topic": "science",
+          "specificity": "high",
+          "checkability": "high",
+          "time_sensitivity": "low",
+          "potential_harm": "low",
+          "risk_signals": [
+            "Stated as fact, without a source",
+            "Uses “only”, which one example would disprove"
+          ],
+          "missing_context": [
+            "Who has seen it from the Moon"
+          ],
+          "recommended_verification_steps": [
+            "Read what astronauts and space agencies say about it."
+          ],
+          "search_queries": [
+            "Great Wall of China visible from Moon"
+          ]
+        },
+        {
+          "claim_id": "C2",
+          "quote": "It is more than 21,000 km long",
+          "claim_text": "The Great Wall of China is more than 21,000 km long.",
+          "claim_type": "numerical_claim",
+          "topic": "other",
+          "specificity": "high",
+          "checkability": "high",
+          "time_sensitivity": "low",
+          "potential_harm": "low",
+          "risk_signals": [
+            "No survey or year is named"
+          ],
+          "missing_context": [
+            "Whether all branches and ruins are counted"
+          ],
+          "recommended_verification_steps": [
+            "Look for the survey behind the number."
+          ],
+          "search_queries": [
+            "Great Wall of China total length survey"
+          ]
+        },
+        {
+          "claim_id": "C3",
+          "quote": "thousands of workers are buried inside it",
+          "claim_text": "Thousands of workers are buried inside the Great Wall.",
+          "claim_type": "verifiable_fact",
+          "topic": "other",
+          "specificity": "high",
+          "checkability": "medium",
+          "time_sensitivity": "low",
+          "potential_harm": "low",
+          "risk_signals": [
+            "No excavation or historian is named"
+          ],
+          "missing_context": [
+            "Whether this is a legend or a finding"
+          ],
+          "recommended_verification_steps": [
+            "Look for archaeological findings, not only travel sites."
+          ],
+          "search_queries": [
+            "Great Wall of China workers buried bones"
+          ]
+        }
+      ],
+      "manipulation_signals": {
+        "language_cues": [],
+        "structure_cues": [],
+        "source_cues": [
+          "No source for any claim"
+        ],
+        "media_cues": [],
+        "engagement_cues": [
+          "Request to share: \"Share this with a friend\""
+        ]
+      },
+      "transparency": {
+        "byline_present": false,
+        "date_present": false,
+        "primary_sources_cited": "none",
+        "evidence_quality_notes": [
+          "No source is named."
+        ]
+      },
+      "uncertainty_and_limits": [
+        "The text does not say when it was written."
+      ],
+      "notes": "",
+      "ai_generated": {
+        "verdict": "unclear",
+        "confidence": 0.3,
+        "signals": [
+          "Too short to judge"
+        ]
+      }
+    },
+    "checks": {
+      "C1": {
+        "claim_id": "C1",
+        "finding": "disputed",
+        "summary": "NASA, Snopes and Scientific American all say the wall can't be seen from the Moon. It is hard to see even from Earth orbit.",
+        "evidence": [
+          {
+            "url": "https://www.nasa.gov/image-article/great-wall/",
+            "title": "Great Wall - NASA",
+            "site": "nasa.gov",
+            "kind": "official",
+            "date": "2009-04-02",
+            "quote": "Despite myths to the contrary, the wall isn’t visible from the moon, and is difficult or impossible to see from Earth orbit without the high-powered lenses used for this photo.",
+            "stance": "contradicts",
+            "note": "NASA says so under a photo taken from the space station."
+          },
+          {
+            "url": "https://www.snopes.com/fact-check/great-wall-from-moon/",
+            "title": "Is the Great Wall of China Visible from the Moon?",
+            "site": "snopes.com",
+            "kind": "fact_check",
+            "date": "2001-11-12",
+            "quote": "Although we can see things as small as airport runways, the Great Wall seems to be made largely of materials that have the same color as the surrounding soil.",
+            "stance": "contradicts",
+            "note": "A fact-check quoting an astronaut on why the wall is hard to spot."
+          },
+          {
+            "url": "https://www.scientificamerican.com/article/is-chinas-great-wall-visible-from-space/",
+            "title": "Is China's Great Wall Visible from Space?",
+            "site": "scientificamerican.com",
+            "kind": "other",
+            "date": "2008-02-21",
+            "quote": "Or, more remarkably, it's the only human artifact on Earth visible from the moon. Both are false, say astronauts and remote-sensing specialists.",
+            "stance": "contradicts",
+            "note": "The article asked astronauts and specialists."
+          },
+          {
+            "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+            "title": "Great Wall of China",
+            "site": "wikipedia.org",
+            "kind": "reference",
+            "date": null,
+            "quote": "The apparent width of the Great Wall as seen from the Moon would be the same as that of a human hair viewed from 3 km (2 mi) away.",
+            "stance": "contradicts",
+            "note": "Shows how small it would look."
+          }
+        ],
+        "pages_read": 6,
+        "searched": [
+          "Wikipedia",
+          "Medical research (Europe PMC)",
+          "Sources cited on Wikipedia"
+        ],
+        "limits": [
+          "The wider web was not searched, so news and official pages may be missing."
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": null
+      },
+      "C2": {
+        "claim_id": "C2",
+        "finding": "backed",
+        "summary": "",
+        "evidence": [
+          {
+            "url": "https://www.cbc.ca/news/world/great-wall-of-china-even-longer-than-previously-thought-1.1263111",
+            "title": "Great Wall of China even longer than previously thought | CBC News",
+            "site": "cbc.ca",
+            "kind": "other",
+            "date": "2012-06-06",
+            "quote": "The results of an archaeological survey have found that the historic structure, comprised of a series of fortifications and built over centuries, is 21,196 kilometers long.",
+            "stance": "supports",
+            "note": "A news report on the survey, published in 2012."
+          },
+          {
+            "url": "https://whc.unesco.org/en/list/438",
+            "title": "The Great Wall",
+            "site": "unesco.org",
+            "kind": "official",
+            "date": null,
+            "quote": "The Great Wall was continuously built from the 3rd century BC to the 17th century AD on the northern border of the country as the great military defence project of successive Chinese Empires, with a total length of more than 20,000 kilometers.",
+            "stance": "supports",
+            "note": "UNESCO gives a rounded total that fits the claim."
+          }
+        ],
+        "pages_read": 6,
+        "searched": [
+          "Wikipedia",
+          "Sources cited on Wikipedia"
+        ],
+        "limits": [
+          "The wider web was not searched, so news and official pages may be missing.",
+          "The total includes trenches and ruins, not one unbroken wall",
+          "Some quotes were left out because they are not on the page they were said to come from."
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": null
+      },
+      "C3": {
+        "claim_id": "C3",
+        "finding": "nothing_found",
+        "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+        "evidence": [],
+        "pages_read": 3,
+        "searched": [
+          "Wikipedia",
+          "Sources cited on Wikipedia"
+        ],
+        "limits": [
+          "The wider web was not searched, so news and official pages may be missing.",
+          "Only one source addresses the burials",
+          "Some quotes were left out because they are not on the page they were said to come from."
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": null
+      }
     }
   },
   {
@@ -150,6 +445,9 @@
           ],
           "recommended_verification_steps": [
             "Ask the vendor for the study behind the 40% figure"
+          ],
+          "search_queries": [
+            "planner app teams finish projects 40% faster"
           ]
         },
         {
@@ -170,7 +468,8 @@
           ],
           "recommended_verification_steps": [
             "Look for published customer numbers"
-          ]
+          ],
+          "search_queries": []
         }
       ],
       "manipulation_signals": {
@@ -206,6 +505,23 @@
           "Frequent em dashes as well: 3 in 52 words (weak evidence)"
         ]
       }
+    },
+    "checks": {
+      "C1": {
+        "claim_id": "C1",
+        "finding": "nothing_found",
+        "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+        "evidence": [],
+        "pages_read": 0,
+        "searched": [
+          "Wikipedia"
+        ],
+        "limits": [
+          "The wider web was not searched, so news and official pages may be missing."
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": null
+      }
     }
   },
   {
@@ -240,6 +556,9 @@
           ],
           "recommended_verification_steps": [
             "Read the council's published meeting minutes"
+          ],
+          "search_queries": [
+            "city council vote library opening hours extended 7-2"
           ]
         },
         {
@@ -258,6 +577,9 @@
           ],
           "recommended_verification_steps": [
             "Check the figure in the council's budget report"
+          ],
+          "search_queries": [
+            "library opening hours extension cost $180,000 a year"
           ]
         }
       ],
@@ -286,6 +608,40 @@
         "signals": [
           "Formal news style looks much the same whether a person or an AI wrote it"
         ]
+      }
+    },
+    "checks": {
+      "C1": {
+        "claim_id": "C1",
+        "finding": "nothing_found",
+        "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+        "evidence": [],
+        "pages_read": 2,
+        "searched": [
+          "Wikipedia",
+          "Sources cited on Wikipedia"
+        ],
+        "limits": [
+          "The wider web was not searched, so news and official pages may be missing."
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": null
+      },
+      "C2": {
+        "claim_id": "C2",
+        "finding": "nothing_found",
+        "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+        "evidence": [],
+        "pages_read": 3,
+        "searched": [
+          "Wikipedia",
+          "Sources cited on Wikipedia"
+        ],
+        "limits": [
+          "The wider web was not searched, so news and official pages may be missing."
+        ],
+        "checked_on": "2026-12-25",
+        "minimum_risk": null
       }
     }
   }

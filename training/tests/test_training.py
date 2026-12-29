@@ -165,7 +165,7 @@ def test_review_server_saves_answers_and_refuses_other_sites(monkeypatch: pytest
     monkeypatch.setattr(store, "REVIEWS", tmp_path / "reviews.jsonl")
     server = ThreadingHTTPServer(("127.0.0.1", 0), review.BaseHTTPRequestHandler)
     port = server.server_address[1]
-    server.RequestHandlerClass = review.handler([{"id": "t1", "text": TEXT}], port)
+    server.RequestHandlerClass = review.handler([{"id": "t1", "text": TEXT, "prompt_version": "2"}], port)
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
     def ask(method: str, path: str, body: object = None, **headers: str) -> tuple[int, bytes]:
@@ -182,11 +182,12 @@ def test_review_server_saves_answers_and_refuses_other_sites(monkeypatch: pytest
         assert ask("POST", "/reviews", {**good, "id": "other"})[0] == 400
         assert ask("POST", "/reviews", {**good, "level": "huge"})[0] == 400
         assert ask("POST", "/reviews", good)[0] == 200
-        assert json.loads(ask("GET", "/items")[1])[0]["review"] == good
+        assert json.loads(ask("GET", "/items")[1])[0]["review"] == {**good, "prompt_version": "2"}
     finally:
         server.shutdown()
         server.server_close()
-    assert store.latest(store.REVIEWS) == {"t1": good}
+    assert store.latest(store.REVIEWS) == {"t1": {**good, "prompt_version": "2"}}
+    assert review.reviewed([{"id": "t1", "prompt_version": "3"}])[0]["review"] is None
 
 
 def test_span_agreement_counts_overlaps() -> None:

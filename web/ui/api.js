@@ -2,7 +2,7 @@
 
 /**
  * pageHtml(url): the page as the reader's browser shows it, if this app can see it.
- * The function that comes back runs a check. It calls onText with the text of a link as soon as that is known.
+ * The function that comes back runs a check. It calls onText with the text and title of a link as soon as they are known.
  */
 export const analyzeWith = (settings, platform, { pageHtml } = {}) => async ({ kind, value, sourceUrl, signal, onText }) => {
   const metadata = { platform, ...(sourceUrl && { url: sourceUrl }) };
@@ -19,8 +19,8 @@ export const analyzeWith = (settings, platform, { pageHtml } = {}) => async ({ k
   if (kind === 'text') return post('/analyze/text', { text: value, metadata });
   const html = await pageHtml?.(value);
   const link = { url: value, ...(html && { html }) };
-  const { text } = await post('/page', link); // a page that can't be read stops here, before the AI costs anything
-  if (text) onText?.(text);
+  const { text, title } = await post('/page', link); // a page that can't be read stops here, before the AI costs anything
+  if (text) onText?.(text, title);
   return post('/analyze/url', { ...link, metadata });
 };
 

@@ -42,3 +42,13 @@ export function pen(paths, className = 'pen') {
 export const wait = ms => new Promise(done => setTimeout(done, ms));
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const prefersStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The outline of a piece of paper cut out by hand with scissors. */
+export function cutEdges(random) {
+  const nick = () => `${(1.5 + random() * 1.5).toFixed(1)}px`;
+  const far = () => `calc(100% - ${nick()})`;
+  return `polygon(${[
+    `${nick()} ${nick()}`, `38% ${nick()}`, `72% ${nick()}`, `${far()} ${nick()}`, `${far()} 55%`,
+    `${far()} ${far()}`, `64% ${far()}`, `27% ${far()}`, `${nick()} ${far()}`, `${nick()} 48%`,
+  ].join(',')})`;
+}

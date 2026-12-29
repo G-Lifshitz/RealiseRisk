@@ -1,8 +1,10 @@
 // The RealiseRisk screen, shared by the web app and the extension: input, reading, results and settings.
 import { checksSummary, checkStatus, ratingAfter, worthChecking } from './checks.js';
+import { articlePieces, linkPieces, picturePieces } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
 import { Page } from './page.js';
+import { Pile } from './pile.js';
 import { rng, rule, strokesFor, wave } from './pen.js';
 import { renderSettings } from './settings-panel.js';
 
@@ -19,7 +21,7 @@ const PART = 'cubic-bezier(.4,0,.12,1)';
 /**
  * Build the screen inside `root`.
  * analyze({ kind, value, sourceUrl, signal, onText }): runs a check and returns the API's result. `value` is a string or an
- *   image File. It calls onText with the text of a link once that is known.
+ *   image File. It calls onText with the text and title of a link once they are known.
  * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
  * settings: the RealiseRiskSettings object.
  * samples: [{ label, about, text, result, checks }] that work without a backend.
@@ -39,7 +41,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   let doc = null;
   let openKey = null;
   let ticked = new Set();
-  let layWaitingPage;
+  let pile; // of cuttings, while waiting
 
   // ── Screen ──
 
@@ -102,7 +104,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     el('div', { class: 'field' },
       grow('source', 'source', named('sourceLine', el('div', { class: 'source-in' }))),
       grow('missing', 'missing', named('missingList', el('ul'))),
-      el('div', { class: 'cell' }, textPane, urlPane, imagePane, named('lines', el('div', { class: 'lines' })))),
+      el('div', { class: 'cell' }, textPane, urlPane, imagePane, named('lines', el('div', { class: 'lines' })),
+        named('pile', el('div', { class: 'pile', hidden: true, 'aria-hidden': 'true' })))),
     named('actions', el('div', { class: 'actions' },
       named('go', el('button', { type: 'button', class: 'go' })),
       named('hint', el('span', { class: 'hint', role: 'status' })))),
@@ -238,35 +241,22 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
     const selectedOn = kind === 'text' && excerpt?.text === value ? excerpt.from : undefined;
     const sourceUrl = kind === 'url' ? value : selectedOn;
-    let isTextShown = kind === 'text';
     let result = sample?.result;
     if (!result) {
-      let text = kind === 'text' ? value : '';
-      let stopReading;
-      layWaitingPage = () => {
-        stopReading?.();
-        layPage({ text, marks: [], loose: [] });
-        $.lines.classList.toggle('waiting', !text);
-        if (text) stopReading = page.startReading();
-        else page.caret.style.opacity = 1;
-      };
-      const slow = tellProgress(isCurrent, () => (kind === 'url' && isTextShown ? 'Reading' : FIRST[kind]));
+      let isOpen = kind !== 'url';
+      const slow = tellProgress(isCurrent, () => (isOpen && kind === 'url' ? 'Reading' : FIRST[kind]));
+      pile = new Pile($.pile);
+      pile.use(kind === 'text' ? articlePieces(value, '', sourceUrl) : kind === 'url' ? linkPieces(value) : picturePieces(picture.url));
       request = new AbortController();
       try {
-        const onText = async found => {
-          await textFont(found);
+        const onText = (text, title) => {
           if (!isCurrent() || state !== 'waiting') return;
-          text = found;
-          isTextShown = true;
-          layWaitingPage();
+          isOpen = true;
           $.status.textContent = 'Reading';
+          pile.use(articlePieces(text, title, sourceUrl));
         };
-        const answer = analyze({ kind, value, sourceUrl, signal: request.signal, onText });
-        answer.catch(() => {}); // reported below, even if it comes while the font loads
-        await textFont(text);
-        if (isCurrent()) layWaitingPage();
-        result = await answer;
-        await textFont(result.source_text);
+        result = await analyze({ kind, value, sourceUrl, signal: request.signal, onText });
+        if (isCurrent()) await Promise.all([textFont(result.source_text), pile.clear()]);
       } catch (e) {
         if (isCurrent()) {
           back();
@@ -275,7 +265,6 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
         return;
       } finally {
         clearInterval(slow);
-        stopReading?.();
       }
     } else await textFont(value);
     if (!isCurrent()) return;
@@ -286,7 +275,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     doc = { ...buildDoc(text, result), sample, kind, sourceUrl, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
     layPage(doc);
     $.lines.classList.add('reading');
-    if (!isTextShown && !prefersStill()) {
+    if (!sample && !prefersStill()) {
       $.lines.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(-20px -400px -20px -40px)' }],
         { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' });
       await wait(420);
@@ -493,6 +482,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const id = ++run;
     request?.abort();
     request = null;
+    pile?.remove();
     state = 'input';
     openKey = null;
     $.missing.classList.remove('on');
@@ -612,8 +602,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   function layAgain() {
     fitText();
     drawKinds();
+    if (state === 'waiting') pile?.placeAgain();
     if (!page) return;
-    if (state === 'waiting') layWaitingPage();
     if (state === 'marking') run++; // stops the animation, and the results appear at once
     if (state === 'marking' || state === 'results') {
       const key = openKey;

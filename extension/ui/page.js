@@ -1,6 +1,6 @@
 // The marked-up text: breaks it into real lines, so the paper can part between them, and draws the marks.
 import { canCheck, checkedLine, checkStatus, kindLabel, quoteLink, shortDate, sortedEvidence, stanceLabel } from './checks.js';
-import { clamp, el, link, pen, prefersStill } from './dom.js';
+import { clamp, cutEdges, el, link, pen, prefersStill } from './dom.js';
 import { breakLines } from './lines.js';
 import { checkLine, typeLabel } from './marks.js';
 import { hash, rng, smooth, strokesFor } from './pen.js';
@@ -9,16 +9,6 @@ const WIDE = '(min-width: 1100px)'; // there is room for notes in the margin
 const RTL = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
 const STANCE_TONE = { contradicts: 'high', supports: 'low', context: 'soft' };
 const TICK = 'M2 9C4 11 6 13 7.500 16 10 9 13 4 18 -1';
-
-/** The outline of a piece of paper cut out by hand with scissors. */
-function cutEdges(random) {
-  const nick = () => `${(1.5 + random() * 1.5).toFixed(1)}px`; // random() is between -1 and 1
-  const far = () => `calc(100% - ${nick()})`;
-  return `polygon(${[
-    `${nick()} ${nick()}`, `38% ${nick()}`, `72% ${nick()}`, `${far()} ${nick()}`, `${far()} 55%`,
-    `${far()} ${far()}`, `64% ${far()}`, `27% ${far()}`, `${nick()} ${far()}`, `${nick()} 48%`,
-  ].join(',')})`;
-}
 
 export class Page {
   /**
@@ -319,35 +309,6 @@ export class Page {
   #moveCaret(line, along) {
     const x = this.rtl ? this.width - along - 2 : along + 1;
     this.caret.style.transform = `translate(${x}px, ${line.node.offsetTop + this.lead * 0.14}px)`;
-  }
-
-  /**
-   * Read once while waiting for the answer. It keeps slowing down and never reaches the end,
-   * because nobody knows how long the AI needs. Call the returned function to stop.
-   */
-  startReading() {
-    this.box.classList.add('reading');
-    if (prefersStill()) return () => {};
-    const total = this.lines.reduce((sum, line) => sum + line.length, 0);
-    const pace = clamp(total / 420, 6, 24); // seconds until about 63% is read
-    const start = performance.now();
-    let frame;
-    let current = 0;
-    this.caret.style.opacity = 1;
-    const tick = now => {
-      let at = total * (1 - Math.exp(-(now - start) / 1000 / pace));
-      let i = 0;
-      while (i < this.lines.length - 1 && at >= this.lines[i].length) at -= this.lines[i++].length;
-      for (; current < i; current++) this.lines[current].words.forEach(word => word.node.classList.add('read'));
-      const line = this.lines[i];
-      if (line) {
-        line.words.forEach(word => word.from < at && word.node.classList.add('read'));
-        this.#moveCaret(line, at);
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
   }
 
   /** Go through the text with the pen: slowly over claims, quickly over the rest. `isCurrent` stops it early. */

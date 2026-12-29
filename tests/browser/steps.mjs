@@ -31,8 +31,17 @@ export async function enterKey(page, key) {
   await expect(settingsOf(page).getByText('Saved.')).toBeVisible();
 }
 
-/** Press the main button. Every check in the tests starts here: `what` is story, text, link or image. */
-export const start = (page, what) => button(page, `Check this ${what}`).click();
+/** Press the main button: `what` is story, text, link or image. */
+export const press = (page, what) => button(page, `Check this ${what}`).click();
+export const noticeOf = page => page.getByRole('region', { name: 'Before the first check' });
+
+/** Check something. Every check in the tests starts here. The first one in a profile says where it goes, and waits for a yes. */
+export async function start(page, what) {
+  await press(page, what);
+  const goesOn = page.locator('.table:not([data-state=input]), .hint.warn');
+  await expect(goesOn.or(noticeOf(page)).first()).toBeVisible();
+  if (await noticeOf(page).isVisible()) await noticeOf(page).getByRole('button', { name: /^OK, / }).click();
+}
 
 /** Show the field for text, a link or an image. The one on screen has no button of its own. */
 async function choose(page, name) {

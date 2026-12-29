@@ -167,12 +167,16 @@ async def searches(request: httpx.Request) -> httpx.Response:
 
 
 _this_computer = httpx.AsyncHTTPTransport()
+PICTURE = "http://pictures.example/poster.png"  # only the backend can reach it, as with sites that keep extensions out
 
 
 async def sources(request: httpx.Request) -> httpx.Response:
     """The pages that look-ups find. The page that gets checked is a real one, on the site below."""
     if request.url.host == "127.0.0.1":
         return await _this_computer.handle_async_request(request)
+    if str(request.url) == PICTURE:
+        picture = (Path(__file__).parents[2] / "extension/icons/icon128.png").read_bytes()
+        return httpx.Response(200, content=picture, headers={"Content-Type": "image/png"})
     source = next(s for s in SOURCES if s["url"] == str(request.url))
     return httpx.Response(200, html=_page("A source", [source["text"]]))
 
@@ -183,7 +187,7 @@ _find_address = socket.getaddrinfo
 def find_address(host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
     """Only this computer can be reached. The sources look public, because the backend opens no others."""
     name = host.decode() if isinstance(host, bytes) else host
-    if name in {s["url"].split("/")[2] for s in SOURCES}:
+    if name in {url.split("/")[2] for url in [PICTURE, *(s["url"] for s in SOURCES)]}:
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", port))]
     if name not in (None, "localhost", "127.0.0.1"):
         state.problems.append(f"The backend tried to reach {name}")

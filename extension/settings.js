@@ -1,6 +1,6 @@
 // AI provider settings for the extension: storage and API calls, no UI.
-// Loaded by the popup and by the background worker.
-const RealiseRiskSettings = (() => {
+// Loaded by the panel and by the background worker.
+globalThis.RealiseRiskSettings = (() => {
   const API = 'http://127.0.0.1:8000';
   const STORAGE_KEY = 'realiserisk-ai';
 

@@ -33,11 +33,14 @@ const siteOf = url => new URL(url).hostname.replace(/^www\./, '');
  * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
  * settings: the RealiseRiskSettings object.
  * samples: [{ label, about, text, result, checks }] that work without a backend.
- * current: { url, title } of the page the reader is on, to check it with one click.
- * shortcuts: { text: { label, get, from } } to fill a field from somewhere else, such as the current page.
- * Returns { fill(kind, value, from), warn(message) }. `from` is the address of the page a text was selected on.
+ * current: { url, title, isClosed } of the page the reader is on, to check it with one click. Without a url we don't have
+ *   access to it, and with isClosed we can't get it. Leave it out where there is no such page.
+ * shortcuts: { text: { label, get, empty } } to fill a field from the current page.
+ * forget(): called when a check is stopped or its result is left.
+ * Returns { fill(kind, value, from), warn(message), setCurrent(current), resume(check) }. `from` is the address of the page
+ *   a text was selected on. resume shows a check that was started before, and calls analyze with isResumed.
  */
-export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, current = null }) {
+export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, current = null, forget }) {
   const $ = {};
   const named = (name, node) => ($[name] = node);
   let kind = current ? 'page' : 'text';
@@ -59,7 +62,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   const grow = (name, className, ...children) => named(name, el('div', { class: className }, el('div', {}, children)));
   const shortcut = name => shortcuts[name] && link(shortcuts[name].label, async () => {
     const value = await shortcuts[name].get();
-    if (value) fill(name, value, shortcuts[name].from);
+    if (value) fill(name, value, current?.url);
     else warn(shortcuts[name].empty);
   });
 
@@ -72,6 +75,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   const verdict = named('verdict', el('section', { class: 'verdict', hidden: true, 'aria-label': 'Result' },
     named('status', el('p', { class: 'status', role: 'status' })),
+    named('elsewhere', el('p', { class: 'elsewhere', hidden: true })),
     grow('rating', 'grow rating',
       named('headline', el('h1', { tabIndex: -1 })),
       named('confidence', el('p', { class: 'conf' })),
@@ -87,8 +91,9 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       named('settingsBody', el('div'))))));
 
   const pagePane = current && named('pagePane', el('div', { class: 'this-page' },
-    el('p', { class: 'from', textContent: `You\u2019re reading ${siteOf(current.url)}` }),
-    named('title', el('h2', { dir: 'auto', textContent: withoutSite(current.title || '') || siteOf(current.url) }))));
+    named('from', el('p', { class: 'from' })),
+    named('title', el('h2', { dir: 'auto' })),
+    named('pageNote', el('p', { class: 'pane-note' }))));
 
   const textPane = named('textPane', el('div', {},
     named('text', el('textarea', {
@@ -154,6 +159,40 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   function setState(next) {
     state = next;
     table.dataset.state = next;
+    showElsewhere();
+  }
+
+  // ── The page the reader is on ──
+
+  function setCurrent(next) {
+    current = next;
+    showPage();
+    showElsewhere();
+  }
+
+  function showPage() {
+    const { url, title, isClosed } = current;
+    $.from.textContent = url ? `You\u2019re reading ${siteOf(url)}` : '';
+    $.from.hidden = !url;
+    $.title.textContent = url ? withoutSite(title || '') || siteOf(url)
+      : isClosed ? 'Chrome doesn\u2019t let extensions read this page' : 'Check the page you\u2019re on';
+    $.pageNote.textContent = url ? '' : isClosed ? 'Open an article, or paste its text or link here.'
+      : 'Click the RealiseRisk button in Chrome\u2019s toolbar. That lets it read this tab, and no other.';
+    $.pageNote.hidden = Boolean(url);
+    if (state === 'input') $.go.hidden = kind === 'page' && !url;
+    fitTitle();
+  }
+
+  /** The result stays when the reader goes to another page, so say which one it is about. */
+  function showElsewhere() {
+    const about = (state === 'marking' || state === 'results') && doc.sourceUrl;
+    const bare = url => url.split('#')[0];
+    $.elsewhere.hidden = !current || !about || bare(about) === bare(current.url);
+    if ($.elsewhere.hidden) return;
+    $.elsewhere.replaceChildren(`About a page on ${siteOf(about)}, not the one in this tab.`, ...(current.url ? [link('Check this page', () => {
+      back();
+      setKind('page', { focus: true });
+    })] : []));
   }
 
   // ── Input ──
@@ -163,6 +202,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     kind = next;
     $.kinds.querySelectorAll('button').forEach(button => { button.hidden = button.dataset.kind === kind; });
     if (current) $.pagePane.hidden = kind !== 'page';
+    $.go.hidden = kind === 'page' && !current.url;
     $.textPane.hidden = kind !== 'text';
     $.urlPane.hidden = kind !== 'url';
     $.imagePane.hidden = kind !== 'image';
@@ -177,7 +217,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     if (state !== 'input') back();
     setKind(name);
     if (name === 'image') takePicture(value);
-    else $[name].value = value;
+    else if (name !== 'page') $[name].value = value;
     if (name === 'text') excerpt = from ? { text: value.trim(), from } : null;
     fitText();
   }
@@ -288,6 +328,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     if (isAsking) return;
     const value = readInput();
     if (!value) return;
+    hint('');
     const same = text => text.replace(/\s+/g, ' ').trim();
     const sample = kind === 'text' ? samples.find(s => same(s.text) === same(value)) : undefined;
     if (!sample && settings.HOSTED) {
@@ -305,11 +346,24 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
         isAsking = false;
       }
     }
+    await carryOut(value, { sample });
+  }
 
+  /** Go on with a check that was started before this screen was opened, or show its result. */
+  function resume({ kind: was, value, sourceUrl, ...resumed }) {
+    if (was === 'image') setPicture(value);
+    else if (was !== 'page') $[was].value = value;
+    if (was === 'text') excerpt = sourceUrl ? { text: value, from: sourceUrl } : null;
+    setKind(was);
+    return carryOut(value, { resumed });
+  }
+
+  /** resumed: { since, checks, isDone }, for a check that was started before. */
+  async function carryOut(value, { sample, resumed }) {
     const isLink = kind === 'url' || kind === 'page';
     const id = ++run;
     const isCurrent = () => id === run;
-    const pictureAt = kind === 'image' && $.picImage.getBoundingClientRect();
+    const pictureAt = !resumed && kind === 'image' && $.picImage.getBoundingClientRect();
     setState('waiting');
     ticked = new Set();
     openKey = null;
@@ -323,6 +377,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.rating.classList.remove('on');
     $.footnote.classList.remove('on');
     $.go.textContent = 'Stop';
+    $.go.hidden = false;
     $.textPane.hidden = $.urlPane.hidden = $.imagePane.hidden = true;
     if (current) $.pagePane.hidden = true;
     scrollTo({ top: 0 });
@@ -334,9 +389,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     let result = sample?.result;
     if (!result) {
       let isOpen = !isLink;
-      const slow = tellProgress(isCurrent, () => (isOpen && isLink ? 'Reading' : FIRST[isLink ? 'url' : kind]));
+      const slow = tellProgress(isCurrent, resumed?.since, () => (isOpen && isLink ? 'Reading' : FIRST[isLink ? 'url' : kind]));
       pieces = kind === 'text' ? articlePieces(value, '', sourceUrl) : isLink ? linkPieces(value) : picturePieces(picture.url);
-      startShow();
+      if (resumed?.isDone) show = null;
+      else startShow();
       request = new AbortController();
       try {
         const onText = (text, title) => {
@@ -345,10 +401,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
           whole = text.length;
           $.status.textContent = 'Reading';
           pieces = articlePieces(text, title, sourceUrl);
-          show.use(pieces);
+          show?.use(pieces);
         };
-        result = await analyze({ kind: isLink ? 'url' : kind, value, sourceUrl, signal: request.signal, onText });
-        if (isCurrent()) await Promise.all([textFont(result.source_text), show.clear()]);
+        result = await analyze({ kind, value, sourceUrl, signal: request.signal, onText, isResumed: Boolean(resumed) });
+        if (isCurrent()) await Promise.all([textFont(result.source_text), show?.clear()]);
       } catch (e) {
         if (isCurrent()) {
           back();
@@ -361,21 +417,22 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     } else await textFont(value);
     if (!isCurrent()) return;
 
-    setState('marking');
-    $.status.textContent = 'Marking';
+    const isStill = prefersStill() || resumed?.isDone; // a result seen before doesn't have to be drawn again
     // What was analyzed. That is only the start of a long text, and nothing at all when there was no usable answer.
     const text = result.source_text ?? (kind === 'text' ? value.slice(0, MAX_READ) : '');
     $.cut.textContent = cutNote(text.length, kind === 'text' ? value.length : whole);
-    doc = { ...buildDoc(text, result), sample, kind, sourceUrl, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
+    doc = { ...buildDoc(text, result), sample, kind, sourceUrl, known: resumed?.checks || {}, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
+    setState('marking');
+    $.status.textContent = 'Marking';
     layPage(doc);
     $.lines.classList.add('reading');
-    if (!sample && !prefersStill()) {
+    if (!sample && !isStill) {
       $.lines.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(-20px -400px -20px -40px)' }],
         { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' });
       await wait(420);
     } else if (prefersStill()) await wait(300);
     if (!isCurrent()) return;
-    if (prefersStill()) {
+    if (isStill) {
       page.finishAll();
       doc.claims.forEach(claim => addToTally(claim));
     } else {
@@ -414,7 +471,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     if (kind !== 'image') return;
     const image = el('img', { src: picture.url, alt: 'The image you checked' });
     $.sourceLine.replaceChildren(image, 'Text found in this image');
-    if (prefersStill()) return;
+    if (prefersStill() || !pictureAt) return;
     // The picture shrinks from where it was into the corner of the page.
     const clip = $.source.firstElementChild;
     clip.style.overflow = 'visible';
@@ -427,8 +484,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   }
 
   /** Say what is going on, and be honest when it takes long. */
-  function tellProgress(isCurrent, first) {
-    const started = Date.now();
+  function tellProgress(isCurrent, started = Date.now(), first) {
     $.status.textContent = first();
     return setInterval(() => {
       if (!isCurrent()) return;
@@ -478,8 +534,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   /** Look up the claims that matter most, a few at a time. Samples have theirs written in advance. */
   async function lookUpClaims() {
     const saved = doc.sample?.checks;
-    const waiting = saved ? doc.claims.filter(claim => saved[claim.claim_id])
-      : settings.lookUp.on ? worthChecking(doc.claims) : [];
+    const known = claim => doc.known[claim.claim_id];
+    doc.claims.filter(claim => known(claim) && known(claim).state !== 'busy').forEach(claim => setCheck(claim, known(claim)));
+    const wanted = saved ? doc.claims.filter(claim => saved[claim.claim_id]) : settings.lookUp.on ? worthChecking(doc.claims) : [];
+    const waiting = [...doc.claims.filter(claim => known(claim)?.state === 'busy'), ...wanted.filter(claim => !known(claim))];
     if (!waiting.length) return;
     request = new AbortController();
     const id = run;
@@ -578,6 +636,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   function back() {
     const wasMarked = state === 'results' || state === 'marking';
     const id = ++run;
+    forget?.();
     request?.abort();
     request = null;
     show?.remove();
@@ -677,7 +736,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       toggle(key);
       page.focus(key);
     } else return;
-    e.preventDefault(); // Escape would also close the extension popup
+    e.preventDefault();
   });
 
   function changeLook() {
@@ -709,17 +768,20 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   }
 
   let width = innerWidth;
+  let settled;
   addEventListener('resize', () => {
     if (innerWidth === width) return;
     width = innerWidth;
-    layAgain();
+    clearTimeout(settled); // the edge of the side panel can be dragged
+    settled = setTimeout(layAgain, 80);
   });
 
   setState('input');
+  if (current) showPage();
   setKind(kind);
   document.fonts.ready.then(() => {
     fitText();
     fitTitle();
   });
-  return { fill, warn };
+  return { fill, warn, setCurrent, resume };
 }

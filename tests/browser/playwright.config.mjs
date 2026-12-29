@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Chrome reports an extension's popup as "other" until it has loaded, and Playwright leaves those alone without this.
+// Chrome reports an extension's side panel as "other" until it has loaded, and Playwright leaves those alone without this.
 process.env.PW_CHROMIUM_ATTACH_TO_OTHER = '1';
 
 const phone = { width: 390, height: 844 };

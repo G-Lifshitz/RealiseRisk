@@ -84,4 +84,4 @@
   [data-look=receipts] textarea{min-height:max(calc(var(--lead)*7),36vh)}
 }
 @media (max-width:620px){[data-look=receipts]{--size:15.5px;--lead:31px}[data-look=receipts] body{font-size:14px}}
-.popup[data-look=receipts] .show{height:290px}
+.panel[data-look=receipts] .show{height:290px}

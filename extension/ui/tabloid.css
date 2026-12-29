@@ -89,9 +89,9 @@
   .cutting b{font-size:27px}
   .cutting p{font-size:14px}
 }
-.popup[data-look=tabloid] .table[data-state=input]{grid-template-rows:auto auto 0 1fr auto 0}
-.popup[data-look=tabloid] [data-state=input] .strip{display:flex;flex-direction:column}
-.popup[data-look=tabloid] [data-state=input] .actions{margin-top:auto}
-.popup[data-look=tabloid] .status{font-size:46px}
-.popup[data-look=tabloid] [data-state=waiting] .verdict{padding-bottom:4px}
-.popup[data-look=tabloid] .show{height:262px}
+.panel[data-look=tabloid] .table[data-state=input]{grid-template-rows:auto auto 0 1fr auto 0}
+.panel[data-look=tabloid] [data-state=input] .strip{display:flex;flex-direction:column}
+.panel[data-look=tabloid] [data-state=input] .actions{margin-top:auto}
+.panel[data-look=tabloid] .status{font-size:46px}
+.panel[data-look=tabloid] [data-state=waiting] .verdict{padding-bottom:4px}
+.panel[data-look=tabloid] .show{height:262px}

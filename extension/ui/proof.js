@@ -452,12 +452,21 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     if (risk.level === doc.risk.level) return;
     doc.risk = risk;
     showRating();
+    showFacts();
   }
 
   function showRating() {
     $.headline.textContent = headline(doc.risk);
     $.headline.className = doc.risk.level;
     $.ratingNote.textContent = ratingNote(doc.risk);
+  }
+
+  /** What is about the whole text, in front of the button that ends the page. */
+  function showFacts() {
+    $.foot.querySelectorAll('.fact').forEach(fact => fact.remove());
+    $.foot.prepend(...factsFor(doc).map(({ title, answer, items }) => el('div', { class: 'fact' },
+      el('h2', { textContent: title }), answer && el('p', { class: 'a', textContent: answer }),
+      el('ul', {}, items.map(item => el('li', { textContent: item }))))));
   }
 
   // ── Results ──
@@ -481,10 +490,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.missing.classList.toggle('on', missing.length > 0);
     $.actions.hidden = true;
     $.again.hidden = $.foot.hidden = false;
-    $.foot.replaceChildren(
-      ...factsFor(doc).map(({ title, answer, items }) => el('div', {}, el('h2', { textContent: title }),
-        answer && el('p', { class: 'a', textContent: answer }), el('ul', {}, items.map(item => el('li', { textContent: item }))))),
-      el('p', { class: 'end' }, link('Check something else', () => back())));
+    $.foot.replaceChildren(el('p', { class: 'end' }, link('Check something else', () => back())));
+    showFacts();
     $.headline.focus({ preventScroll: true });
     lookUpClaims();
   }

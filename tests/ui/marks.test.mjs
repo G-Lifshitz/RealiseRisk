@@ -66,6 +66,18 @@ test('marks cover whole words and numbers only', () => {
   assert.deepEqual(cue('We walk toward war.').marks.map(m => m.start), [15]);
 });
 
+test('a disputed claim that raised the rating is the first reason for it', () => {
+  const { text, result, checks } = sample('health-hoax'); // its first claim is disputed
+  const reasons = doc => factsFor(doc).find(f => f.title === 'Why this rating').items;
+  const doc = buildDoc(text, { ...result, overall_risk: { level: 'low', confidence: 0.8, rationale: ['Names its sources'] } });
+  assert.deepEqual(reasons(doc), ['Names its sources']);
+  doc.checks.set('C1', { state: 'busy' });
+  doc.checks.set('C0', { state: 'done', result: checks.C1 });
+  assert.deepEqual(reasons(doc), [`Claim 1: disputed by 2 sources. ${result.claims[0].claim_text}`, 'Names its sources']);
+  doc.result.overall_risk.level = 'high'; // nothing was raised
+  assert.deepEqual(reasons(doc), ['Names its sources']);
+});
+
 test('readers see no percentages, because confidence is not the chance of being right', () => {
   for (const { text, result } of samples) {
     assert.equal(ratingNote(result.overall_risk), '');

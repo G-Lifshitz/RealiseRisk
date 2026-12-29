@@ -1,4 +1,5 @@
 // Turns an API result into marks on the source text, and into plain words. No DOM in here.
+import { findingLabel, ratingAfter } from './checks.js';
 import { finderFor } from './words.js';
 
 const TYPE = {
@@ -128,8 +129,16 @@ export function missingFrom(doc, kind) {
   ].filter(Boolean);
 }
 
+/** The claims that raised the rating after they were looked up. `checks` are the look-ups by the claim's key. */
+function reasonsToRaise({ result, claims }, checks) {
+  const risk = ratingAfter(result.overall_risk, [...checks.values()]);
+  if (!risk.raised) return [];
+  return claims.filter(claim => checks.get(claim.key)?.result?.minimum_risk === risk.level)
+    .map(claim => `Claim ${claim.number}: ${findingLabel(checks.get(claim.key).result).toLowerCase()}. ${claim.claim_text}`);
+}
+
 /** Everything that is about the whole text and not one passage, as { title, answer, items }. */
-export function factsFor(doc) {
+export function factsFor(doc, checks = doc.checks) {
   const { result } = doc;
   const signals = result.manipulation_signals;
   const pressure = [signals.language_cues, signals.structure_cues, signals.engagement_cues, signals.media_cues].flat();
@@ -140,7 +149,7 @@ export function factsFor(doc) {
   const notes = result.notes.replace(/\bC\d+\b/g, id => (numbers[id] ? `Claim ${numbers[id]}` : 'A claim'));
 
   return [
-    { title: 'Why this rating', items: result.overall_risk.rationale },
+    { title: 'Why this rating', items: [...reasonsToRaise(doc, checks), ...result.overall_risk.rationale] },
     {
       title: 'Pressure on the reader',
       answer: pressure.length ? `${pressure.length} ${pressure.length === 1 ? 'sign' : 'signs'}` : 'None found',

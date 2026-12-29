@@ -32,6 +32,8 @@ export interface Evidence {
   kind: string;
   date: string | null;
   quote: string;
+  before?: string; // the rest of the sentence that the quote is from
+  after?: string;
   stance: 'supports' | 'contradicts' | 'context';
   note: string;
 }

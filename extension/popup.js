@@ -18,13 +18,31 @@ async function selectedText() {
   }
 }
 
+/** The page in this tab as you see it, so pages behind a login or a bot check can be read too. */
+async function pageHtml(url) {
+  if (url !== pageUrl) return undefined;
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => {
+        const page = document.documentElement.cloneNode(true);
+        page.querySelectorAll('script, style, svg, noscript, iframe, template, input, textarea, [contenteditable]').forEach(node => node.remove());
+        return page.outerHTML;
+      },
+    });
+    return result.length <= 5_000_000 ? result : undefined;
+  } catch {
+    return undefined; // the backend opens the link itself
+  }
+}
+
 const screen = mountProof(document.getElementById('app'), {
-  analyze: analyzeWith(RealiseRiskSettings, 'extension'),
+  analyze: analyzeWith(RealiseRiskSettings, 'extension', { pageHtml }),
   lookUp: checkWith(RealiseRiskSettings),
   settings: RealiseRiskSettings,
   kind: pageUrl ? 'url' : 'text',
   shortcuts: {
-    text: { label: 'Use selected text', get: selectedText, empty: 'Select some text on the page first.' },
+    text: { label: 'Use selected text', get: selectedText, from: pageUrl, empty: 'Select some text on the page first.' },
     url: { label: 'Use this page', get: () => pageUrl, empty: "This page can't be checked by link." },
   },
 });
@@ -45,5 +63,5 @@ async function fillImage(url) {
 const { pending } = await chrome.storage.session.get('pending');
 await chrome.storage.session.remove('pending');
 if (pending?.kind === 'image') await fillImage(pending.value);
-else if (pending) screen.fill(pending.kind, pending.value);
+else if (pending) screen.fill(pending.kind, pending.value, pageUrl);
 else if (pageUrl) screen.fill('url', pageUrl);

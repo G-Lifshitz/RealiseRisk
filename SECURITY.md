@@ -42,6 +42,10 @@ To look claims up, the backend opens pages that a search found, so there are lim
 
 The address is looked up once for the check and once for the connection, so a hostile DNS server could still give two different answers.
 
+When you check a link, the backend opens that link too. For requests from the network it also refuses private addresses. On your own computer it opens any address you could open yourself.
+
+When you check the page you are on, the Chrome extension sends that page to the backend, so pages behind a login work too. It does this only after you press "Check this link". It leaves out scripts and anything typed into form fields. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
+
 ## Checks
 
 Every push and pull request is scanned for secrets with [gitleaks](https://github.com/gitleaks/gitleaks), including the full history.

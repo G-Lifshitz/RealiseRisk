@@ -123,7 +123,8 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 | Endpoint | Body |
 | --- | --- |
 | `POST /analyze/text` | `{"text": "..."}` |
-| `POST /analyze/url` | `{"url": "https://..."}` |
+| `POST /analyze/url` | `{"url": "https://..."}`. Add `"html"` to send the page as your browser shows it |
+| `POST /page` | The same. Returns only the text of the page, without using AI |
 | `POST /analyze/image` | Multipart form with a `file` field |
 | `POST /analyze/image/bytes` | `{"base64": "...", "filename": "photo.jpg"}` |
 | `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources |

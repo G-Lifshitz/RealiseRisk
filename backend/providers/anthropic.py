@@ -13,6 +13,9 @@ _FALLBACK_MODELS = {
 }
 
 
+# Long instructions are the same for every check. Reusing them within five minutes costs 5% of the normal price,
+# and storing them costs 25% extra once.
+_CACHE_FROM_CHARS = 8000
 _MAX_SEARCHES = 2
 
 
@@ -38,7 +41,7 @@ class AnthropicClient(ProviderClient):
         body: Dict[str, Any] = {
             "model": self.model,
             "max_tokens": max_tokens,
-            "system": system,
+            "system": [_reusable(system)] if len(system) >= _CACHE_FROM_CHARS else system,
             "messages": [{"role": "user", "content": content}],
         }
         if schema:
@@ -78,3 +81,7 @@ class AnthropicClient(ProviderClient):
         results = [b.get("content") for b in data.get("content") or [] if b.get("type") == "web_search_tool_result"]
         # A search that failed has an error object here instead of a list.
         return [r.get("url") for found in results if isinstance(found, list) for r in found]
+
+
+def _reusable(text: str) -> Dict[str, Any]:
+    return {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}

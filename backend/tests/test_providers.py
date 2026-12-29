@@ -369,3 +369,12 @@ def test_a_bad_key_is_not_tried_twice(provider):
     with pytest.raises(ProviderError):
         asyncio.run(make("anthropic").search_web(system="Find pages.", user="Claim: x"))
     assert len(provider.requests) == 1
+
+
+def test_only_long_instructions_are_kept_for_the_next_check(provider):
+    long = "Be exact. " * 1000
+    for system in ("Be exact.", long):
+        provider.reply(ANSWERS["anthropic"])
+        asyncio.run(make("anthropic").complete(system=system, user="Hello"))
+    assert provider.body(0)["system"] == "Be exact."
+    assert provider.body(1)["system"] == [{"type": "text", "text": long, "cache_control": {"type": "ephemeral"}}]

@@ -31,7 +31,7 @@ Then the apps look up to 3 claims up, one request to `POST /check` each. You can
 | Compare the claim with the passages and pick quotes | 1, or 2 if the first answer can't be used. None if no page was found |
 | Check every quote against its page and count the sources, in code | 0 |
 
-The fixed instructions are about 4,800 tokens for the analysis, 1,200 for the review, 500 for images and 1,000 for comparing sources, estimated at 4 characters per token. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it.
+The fixed instructions are about 4,800 tokens for the analysis, 1,200 for the review, 500 for images and 1,000 for comparing sources, estimated at 4 characters per token. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. For Claude, the analysis instructions are kept for five minutes, so checks in a row cost less.
 
 ## Decisions
 

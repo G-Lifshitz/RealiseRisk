@@ -33,7 +33,7 @@ It does not run on pages by itself, does not read other tabs and does not keep a
 
 "Remove key" deletes the key and keeps the model and base URL you set. Chrome does not encrypt the extension's storage, so someone with access to your computer account could read a key there.
 
-The backend writes no content to disk, with one exception: to transcribe a video, it saves the sound in a temporary folder and deletes it afterwards. Its terminal shows the address of each app that calls it, which function was called, the AI model and the number of tokens. It does not show keys, page addresses or content.
+The backend keeps nothing on disk. It uses temporary files in two cases and deletes them afterwards: for the sound of a video, and for an uploaded image over 1 MB. Its terminal shows the address of each app that calls it, which function was called, the AI model and the number of tokens. It does not show keys, page addresses or content.
 
 ## What is sent, and to whom
 

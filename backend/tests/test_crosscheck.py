@@ -120,6 +120,24 @@ def test_invented_quotes_are_dropped_together_with_the_summary_built_on_them(web
     assert any("left out" in limit for limit in result.limits)
 
 
+@pytest.mark.parametrize("page, quote", [
+    ("Officials say 15,000 deaths were recorded in total.", "5,000 deaths were recorded in total"),
+    ("There is no evidence that this supplement cures diabetes in seven days.",
+     "Doctors agree that ... this supplement cures diabetes in seven days"),
+    ("There is no evidence that this supplement cures diabetes in seven days.",
+     "There is \u2026 evidence that this supplement cures diabetes in seven days"),
+])
+def test_misquotes_never_become_evidence(page, quote):
+    evidence, invented = verify(SourceReading(**reading(("S1", quote, "supports"))), {"S1": Page("https://a.example/", "", page)})
+    assert (evidence, invented) == ([], 1)
+
+
+def test_a_quote_comes_with_the_rest_of_its_sentence():
+    page = Page("https://a.example/", "", "It is popular. There is no evidence that this supplement cures diabetes in seven days.")
+    [evidence], _ = verify(SourceReading(**reading(("S1", "this supplement cures diabetes", "supports"))), {"S1": page})
+    assert (evidence.before, evidence.after) == ("There is no evidence that ", " in seven days.")
+
+
 def test_no_pages_means_no_model_call_and_no_verdict(web):
     llm = FakeLLM()
     result = check(llm)

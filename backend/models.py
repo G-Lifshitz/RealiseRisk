@@ -209,6 +209,9 @@ class Evidence(BaseModel):
     kind: SourceKind
     date: Optional[StrictStr] = None
     quote: StrictStr  # exact words from the page, found there by our own code
+    # The rest of the sentence the quote is from, so apps can show words such as "There is no evidence that".
+    before: StrictStr = ""
+    after: StrictStr = ""
     stance: Stance
     note: StrictStr
 

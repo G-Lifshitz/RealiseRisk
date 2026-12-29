@@ -9,9 +9,22 @@ export const strip = text => text.replace(EDGES, '');
 export const wordsOf = text => text.split(SPACES).filter(Boolean);
 export const oneLine = text => wordsOf(text).join(' ');
 
+/** `text` without any of `chars` at its end, or at both ends. */
+export function stripEnd(text, chars) {
+  let end = text.length;
+  while (end && chars.includes(text[end - 1])) end -= 1;
+  return text.slice(0, end);
+}
+export function stripChars(text, chars) {
+  let start = 0;
+  while (start < text.length && chars.includes(text[start])) start += 1;
+  return stripEnd(text.slice(start), chars);
+}
+
 /** Characters as people count them: an emoji is one, although JavaScript counts two. */
 export const lengthOf = text => [...text].length;
-export const firstChars = (text, count) => (text.length <= count ? text : [...text].slice(0, count).join(''));
+export const firstChars = (text, count) => (text.length <= count ? text : [...text.slice(0, count * 2)].slice(0, count).join(''));
+export const lastChars = (text, count) => (text.length <= count ? text : [...text.slice(-count * 2)].slice(-count).join(''));
 
 export const withCommas = number => number.toLocaleString('en-US');
 

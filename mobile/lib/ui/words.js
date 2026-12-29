@@ -2,7 +2,7 @@
 // backend/grounding.py has the same rules, and tests/word_boundaries.json tests both. extension/quotes.js uses the ones here.
 
 // Thai, Lao, Tibetan, Burmese, Khmer, Japanese and Chinese are written without spaces, so any place can start a word.
-const UNSPACED = '\\u{e00}-\\u{109f}\\u{1780}-\\u{17ff}\\u{3005}-\\u{3007}\\u{3040}-\\u{30ff}\\u{3400}-\\u{4dbf}\\u{4e00}-\\u{9fff}'
+export const UNSPACED = '\\u{e00}-\\u{109f}\\u{1780}-\\u{17ff}\\u{3005}-\\u{3007}\\u{3040}-\\u{30ff}\\u{3400}-\\u{4dbf}\\u{4e00}-\\u{9fff}'
   + '\\u{f900}-\\u{faff}\\u{20000}-\\u{3ffff}';
 const DIGIT = '\\p{Nd}';
 const LETTER = '[\\p{L}\\p{N}\\p{Mn}\\p{Mc}_]'; // not the box around a number, as in 5️⃣

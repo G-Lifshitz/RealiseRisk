@@ -5,9 +5,10 @@
 // there was nothing to assess, 0 for blank content. An image needs one more, for its description.
 import { readAnswer } from './answers.js';
 import { bylineIn } from './bylines.js';
+import { withUsage } from './calls.js';
 import { analysisMessage, imageDescription, retryMessage, reviewMessage, visibleText } from './messages.js';
 import prompts from './prompts.json' with { type: 'json' };
-import { ask, ProviderError } from './providers.js';
+import { ProviderError } from './providers.js';
 import { quoteFinder } from './quotes.js';
 import { styleSignals } from './style.js';
 import { lengthOf, SPACE, strip, withCommas } from './text.js';
@@ -15,47 +16,6 @@ import { lengthOf, SPACE, strip, withCommas } from './text.js';
 // About 4,000 English words or 6,000 tokens, which covers most articles. The content is sent twice.
 const MAX_CONTENT_CHARS = 24_000;
 const SOCIAL = ['twitter.com', 'x.com', 'instagram.com', 'facebook.com', 'reddit.com', 'threads.net', 'bsky.app'];
-
-// ── AI calls ──
-
-/** Asks the model, and adds up what that used. ai: { provider, key, model, signal, timeoutMs } for ask() in providers.js. */
-function caller(ai) {
-  const used = {
-    calls: 0, input_tokens: 0, reused_tokens: 0, output_tokens: 0, searches: 0, cost_usd: 0, from_earlier: false,
-  };
-  const count = usage => {
-    if (!usage) return;
-    for (const name of ['calls', 'input_tokens', 'reused_tokens', 'output_tokens']) used[name] += usage[name];
-    used.cost_usd = used.cost_usd === null || usage.cost_usd === null ? null : used.cost_usd + usage.cost_usd;
-  };
-  return {
-    used,
-    /** step: analysis, review or image. Returns { answer, text }, with a null answer when the text is not JSON. */
-    async call(step, text, options) {
-      try {
-        const reply = await ask({
-          ...ai, instructions: prompts.instructions[step], schema: prompts.formats[step].ask, text, keepText: true, ...options,
-        });
-        count(reply.usage);
-        return reply;
-      } catch (e) {
-        count(e.usage);
-        throw e;
-      }
-    },
-  };
-}
-
-/** Runs a check. If it fails, the error says what the whole check used, because the calls before it were paid for. */
-async function withUsage(ai, work) {
-  const { used, call } = caller(ai);
-  try {
-    return { ...await work(call), usage: used };
-  } catch (e) {
-    if (e instanceof ProviderError) e.usage = used;
-    throw e;
-  }
-}
 
 // ── Steps ──
 
@@ -76,7 +36,7 @@ export function cutAtSentence(text, limit) {
  * Image claims are kept without a quote, because a picture can make a claim without words.
  */
 export function groundClaims(claims, content, sourceType) {
-  const find = quoteFinder(visibleText(content, sourceType));
+  const { find } = quoteFinder(visibleText(content, sourceType));
   return claims
     .map(claim => ({ ...claim, quote: find(claim.quote) || find(claim.claim_text) || '' }))
     .filter(claim => claim.quote || sourceType === 'image');

@@ -1,0 +1,80 @@
+[
+{"given": {"evidence": [], "harm": "high"}, "gives": {"finding": "nothing_found", "minimum_risk": null}},
+{"given": {"evidence": [{"site": "a", "stance": "context"}], "harm": "high"}, "gives": {"finding": "unsettled", "minimum_risk": null}},
+{
+ "given": {
+  "evidence": [
+   {
+    "site": "a",
+    "stance": "supports"
+   },
+   {
+    "site": "a",
+    "stance": "supports"
+   },
+   {
+    "site": "b",
+    "stance": "context"
+   }
+  ],
+  "harm": "high"
+ },
+ "gives": {
+  "finding": "backed",
+  "minimum_risk": null
+ }
+},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts"}], "harm": "high"}, "gives": {"finding": "disputed", "minimum_risk": null}},
+{"given": {"evidence": [{"site": "a", "stance": "supports"}, {"site": "b", "stance": "contradicts"}], "harm": "high"}, "gives": {"finding": "mixed", "minimum_risk": null}},
+{"given": {"evidence": [{"site": "a", "stance": "supports"}, {"site": "a", "stance": "contradicts"}], "harm": "high"}, "gives": {"finding": "mixed", "minimum_risk": null}},
+{
+ "given": {
+  "evidence": [
+   {
+    "site": "a",
+    "stance": "supports"
+   },
+   {
+    "site": "a",
+    "stance": "contradicts"
+   },
+   {
+    "site": "b",
+    "stance": "contradicts"
+   }
+  ],
+  "harm": "high"
+ },
+ "gives": {
+  "finding": "disputed",
+  "minimum_risk": "high"
+ }
+},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts"}], "harm": "high"}, "gives": {"finding": "disputed", "minimum_risk": null}},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts"}, {"site": "a", "stance": "contradicts"}], "harm": "high"}, "gives": {"finding": "disputed", "minimum_risk": null}},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts"}, {"site": "b", "stance": "contradicts"}], "harm": "high"}, "gives": {"finding": "disputed", "minimum_risk": "high"}},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts", "kind": "fact_check"}], "harm": "medium"}, "gives": {"finding": "disputed", "minimum_risk": "medium"}},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts", "kind": "university"}], "harm": "high"}, "gives": {"finding": "disputed", "minimum_risk": null}},
+{
+ "given": {
+  "evidence": [
+   {
+    "site": "a",
+    "stance": "contradicts",
+    "kind": "university"
+   },
+   {
+    "site": "b",
+    "stance": "contradicts"
+   }
+  ],
+  "harm": "high"
+ },
+ "gives": {
+  "finding": "disputed",
+  "minimum_risk": "high"
+ }
+},
+{"given": {"evidence": [{"site": "a", "stance": "contradicts", "kind": "official"}], "harm": "low"}, "gives": {"finding": "disputed", "minimum_risk": null}},
+{"given": {"evidence": [{"site": "a", "stance": "supports", "kind": "official"}], "harm": "high"}, "gives": {"finding": "backed", "minimum_risk": null}}
+]

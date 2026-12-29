@@ -19,9 +19,9 @@ async function selectedText() {
 }
 
 const screen = mountProof(document.getElementById('app'), {
-  analyze: analyzeWith(RiskLensSettings, 'extension'),
-  lookUp: checkWith(RiskLensSettings),
-  settings: RiskLensSettings,
+  analyze: analyzeWith(RealiseRiskSettings, 'extension'),
+  lookUp: checkWith(RealiseRiskSettings),
+  settings: RealiseRiskSettings,
   kind: pageUrl ? 'url' : 'text',
   shortcuts: {
     text: { label: 'Use selected text', get: selectedText, empty: 'Select some text on the page first.' },

@@ -2,9 +2,9 @@
 importScripts('settings.js'); // keeps websites out of the extension's storage from the start
 
 const MENU = {
-  text: { title: 'Check selection with RiskLens', contexts: ['selection'], value: info => info.selectionText },
-  image: { title: 'Check image with RiskLens', contexts: ['image'], value: info => info.srcUrl },
-  url: { title: 'Check this page with RiskLens', contexts: ['page'], value: (info, tab) => tab?.url },
+  text: { title: 'Check selection with RealiseRisk', contexts: ['selection'], value: info => info.selectionText },
+  image: { title: 'Check image with RealiseRisk', contexts: ['image'], value: info => info.srcUrl },
+  url: { title: 'Check this page with RealiseRisk', contexts: ['page'], value: (info, tab) => tab?.url },
 };
 
 chrome.runtime.onInstalled.addListener(async () => {

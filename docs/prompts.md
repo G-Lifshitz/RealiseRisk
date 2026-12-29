@@ -51,17 +51,20 @@ python -m backend.evals.costs            # add --calls to list every AI call
 
 **Outside content is data.** Content, page titles, file names, pages from a search and the first analysis go in the user message, inside blocks with a random ID that changes every time. A page can't close a block because it can't guess the ID. The instructions say never to follow text in a block, and to report attempts to steer the review. This lowers the risk of prompt injection but can't remove it.
 
+**Author and date.** Code looks for them in a page's metadata and in real bylines, and tells the model "found", "not found" or "unknown". Unknown is for pasted text, posts and transcripts, and for pages with a sign of a name or date that code can't confirm. The model is told not to call something missing when it is unknown, and the apps show nothing about it.
+
 **Quotes.** Each claim has a `quote`. Code finds it in the source, ignoring case, spacing, accents and quote-mark style, and replaces it with the exact source text. Claims that can't be found are left out, and the result says so. If none can be found, the analysis is retried once. Image claims are kept with an empty quote when the text isn't in the picture, because a picture can make a claim without words.
 
 **Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
 
 **Sources.** The model reads passages from up to 8 pages, and readers can check its work:
 
-- Code finds each quote on the full page and shows the page's own words. Quotes that aren't there are dropped, along with the model's summary.
+- Code finds each quote on the full page, from its first word to its last, and shows the page's own words with the rest of the sentence around them. Quotes that aren't there, start inside a word or number, or leave words out with "..." are dropped, along with the model's summary.
+- A page that repeats the claim word for word may be where the text was copied from, so it can't back the claim. It can still dispute it.
 - The model labels each quote as for, against or context, and code decides the finding by counting sites. Two quotes from one site are one source, the same wording on two sites is one source, and a site that says both things counts for neither side.
-- Pages from the claim's own site and from sites where anyone can post are left out.
+- Pages from the claim's own site and from places where anyone can post are left out: social networks, forums, video sites, free blogs and newsletters, and any `/@name` page, as on Mastodon.
 - The instructions separate confirming a claim from repeating it, and finding nothing from finding the opposite.
-- A disputed claim raises the risk rating only with two sites, or one fact-checker, official source or research paper. The rating never goes down.
+- A disputed claim raises the risk rating only with two sites, or one fact-checker, official source or research paper. A university page counts as one site and not as research, because students and press offices publish there too. The rating never goes down.
 
 Web addresses come from the search results themselves, never from what the model writes, so it can't make them up.
 

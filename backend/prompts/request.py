@@ -5,7 +5,7 @@ import json
 import secrets
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from .definitions import SOURCE_TYPE
 
@@ -28,8 +28,8 @@ def _clean_metadata(value: Any) -> Any:
     return str(value)[:_MAX_METADATA_CHARS] if value is not None else None
 
 
-def _found(present: bool) -> str:
-    return "found" if present else "not found"
+def _found(present: Optional[bool]) -> str:
+    return "unknown" if present is None else "found" if present else "not found"
 
 
 @dataclass
@@ -39,8 +39,8 @@ class Request:
     content: str
     source_type: str
     metadata: Dict[str, Any] = field(default_factory=dict)
-    byline_present: bool = False
-    date_present: bool = False
+    byline_present: Optional[bool] = False
+    date_present: Optional[bool] = False
     original_length: int = 0  # before cutting; 0 means the content is complete
     heuristic_signals: Sequence[str] = ()
     today: date = field(default_factory=date.today)
@@ -77,6 +77,8 @@ class Request:
                 f"Automatic page check: author name {_found(self.byline_present)}, publication date "
                 f"{_found(self.date_present)}. The check can miss things, so trust the content if it shows them."
             )
+            if None in (self.byline_present, self.date_present):
+                facts.append("Unknown means that nobody could tell, so do not say or suggest that it is missing.")
         if self.heuristic_signals:
             facts.append("Automatic style check: weak evidence about AI writing. The user already sees it, so do not repeat it.")
             blocks["Automatic style check"] = "\n".join(self.heuristic_signals)  # may quote the content

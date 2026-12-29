@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import type { Doc } from '@/lib/analyze';
+import type { Doc, LookUp } from '@/lib/analyze';
 import { factsFor } from '@/lib/ui/marks';
 
 import { Strokes } from './strokes';
@@ -25,10 +25,10 @@ export function Missing({ items }: { items: string[] }) {
 }
 
 /** What is about the whole text and not one passage. */
-export function Facts({ doc }: { doc: Doc }) {
+export function Facts({ doc, lookUps }: { doc: Doc; lookUps: Record<string, LookUp> }) {
   const s = useStyles();
   const { type } = useLook();
-  const facts = factsFor(doc) as { title: string; answer?: string; items: string[] }[];
+  const facts = factsFor(doc, new Map(Object.entries(lookUps))) as { title: string; answer?: string; items: string[] }[];
   return (
     <View style={s.facts}>
       {facts.map(({ title, answer, items }, i) => (

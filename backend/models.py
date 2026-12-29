@@ -47,7 +47,7 @@ AiGeneratedVerdict = Literal["likely_ai", "possibly_ai", "unclear", "likely_huma
 SourceType = Literal["text", "article", "social_post", "image", "video_transcript"]
 CorrectionAction = Literal["remove", "change"]
 Stance = Literal["supports", "contradicts", "context"]
-SourceKind = Literal["fact_check", "official", "research", "reference", "other"]
+SourceKind = Literal["fact_check", "official", "research", "university", "reference", "other"]
 Finding = Literal["backed", "disputed", "mixed", "unsettled", "nothing_found"]
 
 
@@ -156,9 +156,9 @@ class SourceEvidence(BaseModel):
 
 
 class Transparency(SourceEvidence):
-    # Detected by our own code, never by the model.
-    byline_present: StrictBool
-    date_present: StrictBool
+    # Detected by our own code, never by the model. None means that nobody can tell, so apps say nothing about it.
+    byline_present: Optional[StrictBool]
+    date_present: Optional[StrictBool]
 
 
 # What the AI calls behind one answer used. Only numbers, never content or keys.
@@ -203,6 +203,8 @@ class AnalyzeReply(AnalyzeResponse):
 # The claim as /analyze returned it. Its other fields are accepted and ignored.
 class ClaimToCheck(BaseModel):
     claim_id: StrictStr = Field("", max_length=20)
+    # The words of the checked text. A page that repeats them may be where the text was copied from.
+    quote: StrictStr = Field("", max_length=24_000)
     claim_text: StrictStr = Field(..., min_length=5, max_length=1000)
     claim_type: ClaimType = "other"
     topic: Topic = "other"
@@ -227,6 +229,9 @@ class Evidence(BaseModel):
     kind: SourceKind
     date: Optional[StrictStr] = None
     quote: StrictStr  # exact words from the page, found there by our own code
+    # The rest of the sentence the quote is from, so apps can show words such as "There is no evidence that".
+    before: StrictStr = ""
+    after: StrictStr = ""
     stance: Stance
     note: StrictStr
 

@@ -66,8 +66,8 @@ The model's answer must match a strict [Pydantic schema](backend/models.py). The
 Each claim is then compared with other sources:
 
 1. **Search.** Your AI provider's web search if it has one, plus Wikipedia. Health and science claims are also searched in Europe PMC, which includes PubMed. Without a web search, RealiseRisk follows the sources that Wikipedia cites.
-2. **Read.** Up to 12 pages are opened. The site a claim came from can't back itself up, and social media posts don't count.
-3. **Quote.** The model picks the passages that matter. A passage that isn't on the page is thrown away.
+2. **Read.** Up to 12 pages are opened. The site a claim came from can't back itself up, and neither can a page that repeats the claim word for word. Social media posts and free blogs don't count.
+3. **Quote.** The model picks the passages that matter. A passage that isn't on the page, or that leaves words out, is thrown away. The others are shown with the rest of their sentence.
 4. **Count.** The model labels each quote as for, against or context. Code then counts the sites on each side, and that count is the finding. Solid evidence against a claim can raise the risk rating, and nothing can lower it.
 
 [How the instructions work](docs/prompts.md) covers the prompts, prompt injection defense and the evaluation set.
@@ -128,7 +128,7 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 | `POST /page` | The same. Returns only the text of the page, without using AI |
 | `POST /analyze/image` | Multipart form with a `file` field |
 | `POST /analyze/image/bytes` | `{"base64": "...", "filename": "photo.jpg"}` |
-| `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources |
+| `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources. The claim's `quote` and the `source_url` are optional, and keep a text from being backed by its own source |
 | `GET /providers` | None. Lists the AI providers |
 | `POST /providers/test` | None. Checks the key in the headers and lists its models |
 | `GET /healthz` | None |

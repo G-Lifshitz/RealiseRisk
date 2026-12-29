@@ -52,6 +52,22 @@
     ],
     "pressure": []
   },
+  "hebrew": {
+    "text": "\u05d4\u05e2\u05d9\u05e8\u05d9\u05d9\u05d4 \u05d0\u05d9\u05e9\u05e8\u05d4 \u05e9\u05d4\u05d2\u05e9\u05e8 \u05d4\u05d9\u05e9\u05df \u05d9\u05d9\u05e1\u05d2\u05e8 \u05dc\u05e9\u05e0\u05ea\u05d9\u05d9\u05dd.",
+    "summary": "A report about a bridge.",
+    "risk": "low",
+    "claims": [
+      {
+        "quote": "\u05d4\u05d2\u05e9\u05e8 \u05d4\u05d9\u05e9\u05df \u05d9\u05d9\u05e1\u05d2\u05e8 \u05dc\u05e9\u05e0\u05ea\u05d9\u05d9\u05dd",
+        "text": "The old bridge will close for two years.",
+        "type": "verifiable_fact",
+        "topic": "other",
+        "harm": "low",
+        "signal": "No document is linked"
+      }
+    ],
+    "pressure": []
+  },
   "sources": [
     {
       "url": "https://clinic.example.org/colds",
@@ -73,6 +89,20 @@
       "stance": "supports",
       "quote": "The harbour market opened in 1962 after two years of building work.",
       "text": "The harbour market opened in 1962 after two years of building work. The town had asked for a covered market since the war, and more than sixty traders took a place in the first month."
+    },
+    {
+      "url": "https://tax-office.example/tea",
+      "about": "sold 4,000 boxes",
+      "stance": "supports",
+      "quote": "4,000 boxes of tea were sold at the harbour last winter",
+      "text": "In all, 14,000 boxes of tea were sold at the harbour last winter, by the nine stalls of the market together. The tax office does not publish what a single stall sells, and it does not comment on any of them."
+    },
+    {
+      "url": "https://traders.example/tea",
+      "about": "sold 4,000 boxes",
+      "stance": "context",
+      "quote": "the stall sold 4,000 boxes of tea last winter",
+      "text": "The traders keep their own books. There is no record that the stall sold 4,000 boxes of tea last winter, the association says. It asked the stall for its receipts twice and is still waiting for an answer."
     }
   ],
   "keys": {

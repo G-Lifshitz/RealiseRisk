@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from backend import bylines
 from backend.ai_detect import run_heuristics
 from backend.crosscheck import kind_of, minimum_risk, weigh
 from backend.models import AnalyzeResponse, CheckResponse, ClaimToCheck
@@ -16,6 +17,7 @@ def test_sample_matches_api_schema_and_real_heuristics(sample):
     result = AnalyzeResponse.model_validate(sample["result"])
     _, signals = run_heuristics(sample["text"])
     assert result.ai_generated.signals[: len(signals)] == signals
+    assert (result.transparency.byline_present, result.transparency.date_present) == bylines.in_text(sample["text"])
 
 
 @pytest.mark.parametrize("sample", SAMPLES, ids=lambda s: s["id"])

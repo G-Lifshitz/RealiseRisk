@@ -60,13 +60,27 @@ def _default_provider() -> ProviderInfo:
     raise ProviderError("not_configured", "No AI provider is set up yet. Open Settings and add an API key.", 503)
 
 
+def _server_address(info: ProviderInfo) -> Optional[str]:
+    """
+    Where the server sends things when its owner set another address: "this_computer" or "elsewhere", without saying
+    which. The apps tell people where their text goes. Ollama's cloud models run elsewhere, whatever the address.
+    """
+    url = _env_base_url(info)
+    if not url and not (info.id == "ollama" and _env(info, "MODEL")):
+        return None
+    is_here = _is_loopback(urlsplit(url or info.base_url).hostname or "")
+    return "this_computer" if is_here and not (_env(info, "MODEL") or "").endswith("cloud") else "elsewhere"
+
+
 def describe_providers() -> Dict[str, Any]:
     """The answer to GET /providers. Says whether the server has a key, never what it is."""
     try:
         default: Optional[str] = _default_provider().id
     except ProviderError:
         default = None
-    providers: List[Dict[str, Any]] = [p.public(server_key=has_server_key(p)) for p in PROVIDERS.values()]
+    providers: List[Dict[str, Any]] = [
+        {**p.public(server_key=has_server_key(p)), "server_address": _server_address(p)} for p in PROVIDERS.values()
+    ]
     return {"default_provider": default, "providers": providers}
 
 

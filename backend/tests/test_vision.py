@@ -43,6 +43,16 @@ def test_sends_the_image_with_its_type(data, mime):
     assert (image.data, image.mime) == (data, mime)
 
 
+@pytest.mark.parametrize("data", [
+    b"\x00\x00\x00\x1cftypavif", b"\x00\x00\x00\x18ftypheic", b"BM6\x00", b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"",
+])
+def test_other_formats_are_refused_before_the_ai_costs_anything(data):
+    llm = FakeLLM(IMAGE)
+    description, error = describe(llm, data)
+    assert description == "" and "JPEG or PNG" in error
+    assert llm.requests == []
+
+
 def test_plain_text_reply_is_still_used():
     assert describe(FakeLLM("A photo of a dog.")) == ("A photo of a dog.", None)
 

@@ -10,15 +10,16 @@ For version 0.2.0. Every answer has to match [PRIVACY.md](../../PRIVACY.md) and 
 
 | Permission | Reason to give |
 | --- | --- |
-| `activeTab` | When the user clicks the icon or the right-click menu, the popup shows the title and address of the current page. When the user starts a check, it reads that page or the text they selected. It has no access to other tabs, or to any page before the user acts. |
+| `activeTab` | When the user clicks the icon or the right-click menu, the side panel shows the title and address of the current page. When the user starts a check, it reads that page or the text they selected. It has no access to other tabs until the user clicks there too, or to any page before the user acts. |
+| `sidePanel` | Shows RealiseRisk next to the page, so a result stays open while the user reads. |
 | `scripting` | Runs two short functions from the extension's own package in the current tab, after a click: one returns the selected text, the other returns the page without scripts and form fields. |
 | `contextMenus` | Adds three items to the right-click menu, to check a selection, an image or a page. |
-| `storage` | Keeps the user's settings on their device: the AI provider, API key, model and base URL. It also passes what was picked in the right-click menu to the popup, which then deletes it. |
+| `storage` | Keeps the user's settings on their device: the AI provider, API key, model and base URL. It remembers which provider the user agreed to send things to, and keeps the last check until the user starts a new one or closes Chrome, so closing the side panel loses nothing. It also passes what was picked in the right-click menu to the side panel, which then deletes it. |
 | Host `http://127.0.0.1:8000/*` | The RealiseRisk backend, which the user runs on the same computer. It is the only host the extension has permission for. |
 
 ## Remote code
 
-**No, I am not using remote code.** All scripts are in the package. The popup loads a stylesheet and typefaces from Google Fonts, which contain no logic.
+**No, I am not using remote code.** All scripts, styles and typefaces are in the package.
 
 ## Data use
 

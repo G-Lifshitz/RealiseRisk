@@ -49,6 +49,7 @@ class State:
     def __init__(self) -> None:
         self.sent: List[Dict[str, str]] = []  # requests to the AI provider
         self.problems: List[str] = []  # things that should never happen in a test
+        self.dropped = 0  # requests to the AI provider that were cancelled
         self.released = asyncio.Event()  # lets slow answers through
         self.is_over = False
 
@@ -139,7 +140,11 @@ async def provider(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="<html>Bad gateway</html>")
     if behavior == "slow":
         asked_in = state
-        await asked_in.released.wait()
+        try:
+            await asked_in.released.wait()
+        except asyncio.CancelledError:
+            asked_in.dropped += 1
+            raise
         if asked_in.is_over:  # left behind by a test that stopped waiting, so it must not reach the cache
             raise httpx.ReadTimeout("", request=request)
 
@@ -166,7 +171,17 @@ async def searches(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"query": {"search": []}, "resultList": {"result": []}})
 
 
+_this_computer = httpx.AsyncHTTPTransport()
+PICTURE = "http://pictures.example/poster.png"  # only the backend can reach it, as with sites that keep extensions out
+
+
 async def sources(request: httpx.Request) -> httpx.Response:
+    """The pages that look-ups find. The page that gets checked is a real one, on the site below."""
+    if request.url.host == "127.0.0.1":
+        return await _this_computer.handle_async_request(request)
+    if str(request.url) == PICTURE:
+        picture = (Path(__file__).parents[2] / "extension/icons/icon128.png").read_bytes()
+        return httpx.Response(200, content=picture, headers={"Content-Type": "image/png"})
     source = next(s for s in SOURCES if s["url"] == str(request.url))
     return httpx.Response(200, html=_page("A source", [source["text"]]))
 
@@ -177,7 +192,7 @@ _find_address = socket.getaddrinfo
 def find_address(host: Any, port: Any, *args: Any, **kwargs: Any) -> Any:
     """Only this computer can be reached. The sources look public, because the backend opens no others."""
     name = host.decode() if isinstance(host, bytes) else host
-    if name in {s["url"].split("/")[2] for s in SOURCES}:
+    if name in {url.split("/")[2] for url in [PICTURE, *(s["url"] for s in SOURCES)]}:
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", port))]
     if name not in (None, "localhost", "127.0.0.1"):
         state.problems.append(f"The backend tried to reach {name}")
@@ -229,7 +244,7 @@ async def release(request: Request) -> Response:
 
 
 async def seen(request: Request) -> Response:
-    return JSONResponse({"sent": state.sent, "problems": state.problems})
+    return JSONResponse({"sent": state.sent, "dropped": state.dropped, "problems": state.problems})
 
 
 site = Starlette(routes=[

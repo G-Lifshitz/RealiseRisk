@@ -360,9 +360,14 @@ async function readImage(blob) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let data = '';
   for (let at = 0; at < bytes.length; at += 0x8000) data += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  const type = data.startsWith('\x89PNG') ? 'image/png'
-    : data.startsWith('GIF8') ? 'image/gif'
-      : data.startsWith('RIFF') && data.startsWith('WEBP', 8) ? 'image/webp' : 'image/jpeg';
+  const type = data.startsWith('\x89PNG\r\n\x1a\n') ? 'image/png'
+    : /^GIF8[79]a/.test(data) ? 'image/gif'
+      : data.startsWith('RIFF') && data.startsWith('WEBP', 8) ? 'image/webp'
+        : data.startsWith('\xff\xd8') ? 'image/jpeg' : '';
+  if (!type) {
+    throw new ProviderError('vision_failed', 'AI models can\'t read this kind of image file. '
+      + 'Save it as a JPEG or PNG, then try again.');
+  }
   return { type, data: btoa(data) };
 }
 

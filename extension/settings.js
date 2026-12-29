@@ -1,6 +1,6 @@
 // AI provider settings for the extension: storage and API calls, no UI.
-// Loaded by the popup and by the background worker.
-const RealiseRiskSettings = (() => {
+// Loaded by the panel and by the background worker.
+globalThis.RealiseRiskSettings = (() => {
   const API = 'http://127.0.0.1:8000';
   const STORAGE_KEY = 'realiserisk-ai';
 
@@ -48,6 +48,13 @@ const RealiseRiskSettings = (() => {
     // The second name is from before the project was renamed from RiskLens.
     get on() { return (localStorage.getItem(LOOK_UP_KEY) ?? localStorage.getItem('risklens-look-up')) !== 'off'; },
     set on(value) { localStorage.setItem(LOOK_UP_KEY, value ? 'on' : 'off'); },
+  };
+
+  // Who the reader agreed to send things to, as ui/notice.js calls them. Another receiver means asking again.
+  const AGREED_KEY = 'realiserisk-agreed';
+  const agreed = {
+    get to() { return localStorage.getItem(AGREED_KEY); },
+    set to(receiver) { localStorage.setItem(AGREED_KEY, receiver); },
   };
 
   // How the app looks. Set on the page at once, so it never shows the wrong one first.
@@ -114,11 +121,21 @@ const RealiseRiskSettings = (() => {
     return headersFor(provider, saved[provider]);
   }
 
+  /** Tell the backend when a request is cancelled. Chrome 161 doesn't: it keeps the connection until the answer is there. */
+  function stoppable(options) {
+    if (!options?.signal) return options;
+    const id = crypto.randomUUID();
+    options.signal.addEventListener('abort', () => {
+      fetch(`${API}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {});
+    }, { once: true });
+    return { ...options, headers: { ...options.headers, 'X-Request-Id': id } };
+  }
+
   /** Send a request to the backend. Throws an error with a readable message, and a code if the backend gave one. */
   async function call(path, options) {
     let res;
     try {
-      res = await fetch(API + path, options);
+      res = await fetch(API + path, stoppable(options));
     } catch (e) {
       if (e.name === 'AbortError') throw e;
       throw new Error(location.protocol === 'file:'
@@ -138,8 +155,8 @@ const RealiseRiskSettings = (() => {
   }
 
   /** { default_provider, providers: [{ id, name, needs_key, key_url, default_model, server_key, ... }] } */
-  async function providers() {
-    providerList ??= await call('/providers');
+  async function providers({ fresh = false } = {}) {
+    if (fresh || !providerList) providerList = await call('/providers');
     return providerList;
   }
 
@@ -150,5 +167,5 @@ const RealiseRiskSettings = (() => {
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, look, headers, call, providers, test };
+  return { API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test };
 })();

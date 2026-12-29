@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Chrome reports an extension's popup as "other" until it has loaded, and Playwright leaves those alone without this.
+// Chrome reports an extension's side panel as "other" until it has loaded, and Playwright leaves those alone without this.
 process.env.PW_CHROMIUM_ATTACH_TO_OTHER = '1';
 
 const phone = { width: 390, height: 844 };
@@ -17,7 +17,7 @@ export default defineConfig({
   use: { screenshot: 'only-on-failure' },
   projects: [
     { name: 'extension', use: { app: 'extension' }, testIgnore: ['web.spec.mjs', 'still.spec.mjs'] },
-    { name: 'web-390', use: { app: 'web', size: phone }, testIgnore: ['extension.spec.mjs', 'still.spec.mjs'] },
+    { name: 'web-390', use: { app: 'web', size: phone }, testIgnore: ['extension.spec.mjs', 'panel.spec.mjs', 'still.spec.mjs'] },
     { name: 'web-1440', use: { app: 'web', size: desktop }, testMatch: ['checks.spec.mjs', 'truth.spec.mjs', 'web.spec.mjs'] },
     { name: 'web-reduced-motion', use: { app: 'web', size: phone, still: true }, testMatch: ['checks.spec.mjs', 'still.spec.mjs'] },
   ],

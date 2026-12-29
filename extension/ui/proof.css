@@ -69,9 +69,17 @@ textarea::placeholder,.linkfield::placeholder{color:var(--unread);opacity:1}
 .hint:empty{display:none}
 .hint.warn{color:var(--high);font-weight:600}
 .hint .link{margin-left:8px;color:var(--ink)}
+.asking :is(.field,.actions,.kinds,.samples){display:none!important}
+.notice{display:grid;gap:12px;max-width:60ch}
+.notice h2:focus{outline:0}
+.notice .go{margin-top:8px}
+.notice-other{display:flex;gap:22px}
 .samples button{display:block;width:100%;padding:9px 0}
 .samples b,.samples button span{display:block}
 .samples span{color:var(--soft)}
+.samples .own{margin-top:20px;max-width:60ch}
+.own a{color:var(--ink);text-underline-offset:4px;text-decoration-thickness:1px}
+.demo :is(.kinds,.go),.demo[data-state=input] :is(.field,.actions),.demo:not([data-state=input]) .about{display:none!important}
 
 @keyframes blink{50%{visibility:hidden}}
 
@@ -170,7 +178,10 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 .verdict h1{outline-offset:6px}
 .verdict h1:focus{outline:0}
 .rating-note,.looked,.cost,.sample-note{color:var(--soft)}
-.rating-note:empty{display:none}
+.cut{font-weight:600}
+:is(.rating-note,.cut):empty{display:none}
+.elsewhere{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rule);color:var(--soft)}
+.elsewhere .link{margin-left:8px;color:var(--ink)}
 .tally button{display:block;width:100%}
 .tally .t{display:block;overflow-wrap:anywhere}
 .tally button:hover .t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
@@ -259,11 +270,8 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
   *,*::before,*::after{transition-duration:.01s!important;animation-duration:.01s!important}
 }
 
-/* the extension popup has a fixed width and grows with its content, up to Chrome's limit of 600px */
-.popup{width:380px;overflow-x:clip}
-.popup body{width:380px;min-height:0;overflow-x:clip}
-.popup .table{min-height:480px}
-.popup .samples{display:none}
-.popup .logo{height:36px}
-.popup .source-in{padding-bottom:12px}
-.popup .source-in span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the extension's side panel: as tall as the window, and as wide as the reader makes it */
+.panel,.panel body{overflow-x:clip}
+.panel .logo{height:36px}
+.panel .source-in{padding-bottom:12px}
+.panel .source-in span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

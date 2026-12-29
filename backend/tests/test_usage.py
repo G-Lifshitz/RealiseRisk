@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 
@@ -217,7 +218,7 @@ def test_an_image_is_described_once_even_if_the_analysis_fails(client, provider,
     provider.reply(answer(seen, input_tokens=1000))
     provider.reply({}, status=400)
     provider.reply({}, status=400)  # without structured output
-    body = {"base64": "aW1hZ2U="}
+    body = {"base64": base64.b64encode(b"\x89PNG\r\n\x1a\nimage").decode()}
     failed = client.post("/analyze/image/bytes", json=body, headers=CLAUDE)
     assert failed.json()["error"]["details"]["usage"]["calls"] == 1  # only the description was paid for
     for value in (model_answer(analysis), REVIEW):

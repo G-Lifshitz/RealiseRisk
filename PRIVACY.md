@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 RealiseRisk checks an article, a text or an image when you ask it to. This page covers the Chrome extension, the web app, the mobile app and the backend they share.
 
@@ -10,23 +10,27 @@ RealiseRisk checks an article, a text or an image when you ask it to. This page 
 - We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
 - There are no accounts, no ads and no tracking. The apps send us no usage data.
 - To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches the web. Both are described below.
+- Before the first check, the extension and the web app say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider.
 
 ## When the extension looks at a page
 
-- **When you open the popup,** it reads the address and title of the tab you are on, to show you what it would check.
+- **When you click the RealiseRisk button or use its right-click menu,** the side panel opens. It reads the address and title of the tab you are on, to show you what it would check. The panel stays open while you browse, and Chrome lets it see that tab until the tab goes to another site.
+- **When you switch to another tab,** it can't read anything there, not even the address, until you click RealiseRisk on that tab too.
 - **When you press "Check this story" or "Get the receipts", or "Check this link" with the address of that same tab,** it reads the page as you see it, including on sites where you are signed in. It leaves out scripts, embedded frames and anything typed into form fields. If the page is over 5 million characters, it sends only the address.
 - **When you press "Use selected text" or use the right-click menu,** it takes the text, image or page you picked.
 
-It does not run on pages by itself, does not read other tabs and does not keep a list of the pages you visit.
+It does not run on pages by itself, does not read tabs you didn't click it on and does not keep a list of the pages you visit.
 
 ## What is stored, and where
 
 | Where | What | Until |
 | --- | --- | --- |
 | Chrome extension | The provider you chose, and for each provider your API key, model and base URL | You remove the key in Settings or remove the extension. If you turn off "Remember on this device", Chrome forgets all of it when it closes |
-| Chrome extension | What you picked in the right-click menu | The popup opens, or Chrome closes |
+| Chrome extension | What you picked in the right-click menu | The side panel opens, or Chrome closes |
+| Chrome extension, in memory only | The last check of each window: what was checked, with the page's text or the image, the result and what the look-ups found. It is there so that closing the panel loses nothing | You press "New check" or "Stop", start another check, close the window or close Chrome |
 | Web app | The same provider settings | You close the tab. If you turn on "Remember on this device", they stay until you remove them |
 | Mobile app | The same provider settings, in the iOS Keychain or Android's encrypted storage | You remove the key in Settings. iOS can keep the other settings after you delete the app |
+| Chrome extension and web app | The AI provider you agreed to send things to | You agree to another one, clear the app's data or remove the extension |
 | All apps | The look you chose, and whether claims are looked up | You clear the app's data or remove the extension |
 | Backend on your computer, in memory only | The last 512 results, which include the text that was checked, the last 32 pages it read, and recent Wikipedia articles and searches | Newer ones take their place, or you stop the backend |
 | Backend on your computer, in memory only | The network addresses of the apps that called it, to limit how often they can | You stop the backend |
@@ -60,13 +64,13 @@ What a provider does with this, and how long it keeps it, is set by its own term
 
 These services see your IP address, as with any visit. They do not receive your API key or cookies, and we do not send them your page's address.
 
-**The site you check.** If you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on.
+**The site you check.** If you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it, without your cookies.
 
-**Google Fonts.** The extension and the web app load their typefaces from Google when they open, so Google sees your IP address and browser version. Nothing you check is part of that request. The mobile app has its typefaces built in.
+**Nobody else.** All apps have their typefaces and scripts built in, so opening them contacts no other site.
 
 ## The online demo
 
-The [demo](https://g-lifshitz.github.io/RealiseRisk/) shows prewritten samples. It has no backend, does not accept API keys, and does not send what you type anywhere. It is hosted on GitHub Pages, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visit, and it loads its typefaces from Google.
+The [demo](https://g-lifshitz.github.io/RealiseRisk/) shows prewritten samples. It has no backend and no fields to type in, and does not accept API keys. It is hosted on GitHub Pages, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visit.
 
 ## What we do not do
 

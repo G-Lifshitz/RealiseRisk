@@ -69,6 +69,30 @@ async function openDoor() {
   };
 }
 
+/** The extension's background worker, once it listens for clicks. */
+export async function workerOf(context) {
+  const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+  await expect.poll(() => worker.evaluate(() => Boolean(globalThis.chrome?.contextMenus?.onClicked.hasListeners()))).toBe(true);
+  return worker;
+}
+
+/** Click the extension's button in the toolbar while `page` is the current tab. */
+export async function clickButton(context, page) {
+  const worker = await workerOf(context);
+  await page.bringToFront();
+  const browser = await context.browser().newBrowserCDPSession();
+  const { targetInfos } = await browser.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+  const { targetId } = targetInfos.find(({ url }) => url === page.url());
+  await browser.send('Extensions.triggerAction', { id: new URL(worker.url()).hostname, targetId });
+  await browser.detach();
+}
+
+export async function closePanel(panel) {
+  const closed = panel.waitForEvent('close');
+  await panel.evaluate(() => { setTimeout(() => window.close()); });
+  await closed;
+}
+
 async function ready(page) {
   await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
   return page;
@@ -129,24 +153,23 @@ export const test = base.extend({
   page: async ({ context }, use) => use(context.pages()[0]),
 
   /**
-   * Opens the app and returns its page. The extension opens as its real popup, by its button in the toolbar, on top of
-   * the page at `path`. `prepare(page)` can do something on that page first.
+   * Opens the app and returns its page. The extension opens in its real side panel, by its button in the toolbar, next to
+   * the page at `path`. `prepare(page)` can do something on that page first. A panel that is open is closed before that.
    */
   open: async ({ context, page, app }, use) => {
+    let panel;
     await use(async ({ path = '/story', prepare } = {}) => {
       if (app === 'web') {
         await page.goto('http://localhost:5500/');
         return ready(page);
       }
+      if (panel) await closePanel(panel);
       await page.goto(`http://news.example${path}`);
       await prepare?.(page);
-      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
-      const browser = await context.browser().newBrowserCDPSession();
-      const { targetInfos } = await browser.send('Target.getTargets', { filter: [{ type: 'tab' }] });
-      const { targetId } = targetInfos.find(({ url }) => url.startsWith('http://news.example'));
-      const popup = context.waitForEvent('page');
-      await browser.send('Extensions.triggerAction', { id: new URL(worker.url()).hostname, targetId });
-      return ready(await popup);
+      const opened = context.waitForEvent('page');
+      await clickButton(context, page);
+      panel = await opened;
+      return ready(panel);
     });
   },
 });

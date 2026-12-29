@@ -42,9 +42,18 @@ To look claims up, the backend opens pages that a search found, so there are lim
 
 The address is looked up once for the check and once for the connection, so a hostile DNS server could still give two different answers.
 
-When you check a link, the backend opens that link too. For requests from the network it also refuses private addresses. On your own computer it opens any address you could open yourself.
+When you check a link, the backend opens that link too, in the same way and up to 5 MB. The only private address it opens is one you typed yourself, on the computer the backend runs on. A public link that leads to a private address is refused.
 
-When you check the page you are on, the Chrome extension sends that page to the backend, so pages behind a login work too. It does this only after you press "Check this link". It leaves out scripts and anything typed into form fields. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
+When you check the page you are on, the Chrome extension sends that page to the backend, so pages behind a login work too. It does this only after you press "Check this story" or "Get the receipts", or "Check this link" with the address of that page. It leaves out scripts and anything typed into form fields. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
+
+Before the first check, the extension and the web app name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes.
+
+Images from the right-click menu can be on a site that keeps extensions out. The backend then opens the image with the same limits as other pages, up to 20 MB, and returns it as a download that a browser won't run.
+
+## What the extension can see and keep
+
+- It can read a tab only after you click RealiseRisk there, and until that tab goes to another site. It has no permission for websites in general. Its only fixed permission is for the backend on your computer.
+- The last check of each window stays in Chrome's memory, so it is still there after you close and reopen the side panel. Only the extension's own pages can read it. "New check" deletes it, and so does closing the window or Chrome.
 
 ## Checks
 

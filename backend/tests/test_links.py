@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import gzip
+import ipaddress
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from backend import app as app_module
-from backend import extract
+from backend import extract, pages
 from backend.models import AnalyzeResponse
 
 URL = "https://news.example/story"
@@ -27,8 +28,11 @@ def site(monkeypatch):
         requests.append(request)
         return replies[str(request.url)]
 
-    monkeypatch.setattr(extract, "transport", httpx.MockTransport(handle))
-    monkeypatch.setattr(extract.trafilatura, "fetch_url", lambda url: None)
+    async def addresses(host, port):
+        return [ipaddress.ip_address("192.168.1.1" if host == "router.example" else "93.184.215.14")]
+
+    monkeypatch.setattr(pages, "transport", httpx.MockTransport(handle))
+    monkeypatch.setattr(pages, "find_addresses", addresses)
     replies[URL] = httpx.Response(200, html=PAGE)
     return replies, requests
 
@@ -104,22 +108,54 @@ def test_videos_have_no_text_yet(client, site):
     assert site[1] == []
 
 
-def test_the_network_cannot_reach_private_addresses(client, site, monkeypatch):
-    async def is_public(host, port):
-        return host == "news.example"
+INSIDE = "http://router.example/admin"
+JUMP = "https://news.example/jump"
 
-    monkeypatch.setattr(extract, "is_public_host", is_public)
-    inside = "http://router.example/admin"
-    site[0][inside] = httpx.Response(200, html=PAGE)
-    site[0]["https://news.example/jump"] = httpx.Response(302, headers={"location": inside})
+
+def test_the_network_cannot_reach_private_addresses(client, site):
+    site[0][INSIDE] = httpx.Response(200, html=PAGE)
+    site[0][JUMP] = httpx.Response(302, headers={"location": INSIDE})
     other = TestClient(app_module.app, client=("203.0.113.9", 50000))
     assert other.post("/page", json={"url": URL}).status_code == 200
-    for url in (inside, "https://news.example/jump"):
+    for url in (INSIDE, JUMP):
         r = other.post("/page", json={"url": url})
         assert r.status_code == 422
         assert "private network" in r.json()["error"]["message"]
-    assert inside not in [str(request.url) for request in site[1]]
-    assert client.post("/page", json={"url": inside}).status_code == 200  # your own computer, your own router
+    assert INSIDE not in [str(request.url) for request in site[1]]
+
+
+def test_only_a_private_address_you_typed_yourself_is_opened(client, site):
+    site[0][INSIDE] = httpx.Response(302, headers={"location": "/admin/home"})
+    site[0]["http://router.example/admin/home"] = httpx.Response(200, html=PAGE)
+    site[0][JUMP] = httpx.Response(302, headers={"location": INSIDE})
+    r = client.post("/page", json={"url": JUMP})
+    assert "private network" in r.json()["error"]["message"]
+    assert [str(request.url) for request in site[1]] == [JUMP]
+    assert client.post("/page", json={"url": INSIDE}).status_code == 200  # your own computer, your own router
+
+
+def test_a_page_without_end_is_not_read_to_the_end(client, site):
+    read = []
+
+    async def endless():
+        while True:
+            read.append(1)
+            yield b"<p>more</p>" * 100_000
+
+    site[0][URL] = httpx.Response(200, headers={"content-type": "text/html"}, content=endless())
+    r = client.post("/page", json={"url": URL})
+    assert "too large" in r.json()["error"]["message"]
+    assert len(read) == 5
+
+
+def test_a_site_that_refuses_browsers_is_asked_again_plainly(client, site):
+    def picky(request):
+        site[1].append(request)
+        return httpx.Response(403) if "Chrome" in request.headers["user-agent"] else httpx.Response(200, html=PAGE)
+
+    pages.transport.handler = picky
+    assert STORY.strip() in client.post("/page", json={"url": URL}).json()["text"]
+    assert len(site[1]) == 2
 
 
 def test_failed_pages_are_tried_again(client, site):
@@ -127,3 +163,44 @@ def test_failed_pages_are_tried_again(client, site):
     assert client.post("/page", json={"url": URL}).status_code == 422
     site[0][URL] = httpx.Response(200, html=PAGE)
     assert client.post("/page", json={"url": URL}).status_code == 200
+
+
+def test_the_same_article_is_analyzed_once_however_its_html_changes(client, site, analyzed):
+    def check(html, url=URL):
+        return client.post("/analyze/url", json={"url": url, "html": html}).status_code
+
+    assert check(PAGE) == check(PAGE.replace("<body>", '<body data-visit="2"><!-- ad -->')) == 200
+    assert len(analyzed) == 1
+    # Everything that can change the answer still leads to a new one.
+    check(PAGE.replace("two years", "six years"))
+    check(PAGE.replace("<head>", '<head><meta name="author" content="Ann Lee">'))
+    check(PAGE.replace("Bridge to close", "Bridge closes"))
+    check(PAGE, "https://other.example/story")
+    assert len(analyzed) == 5
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"pixels"
+PICTURE = "https://images.example/a.png"
+
+
+def test_an_image_on_another_site_is_fetched_for_the_extension(client, site):
+    site[0][PICTURE] = httpx.Response(200, content=PNG, headers={"content-type": "image/png"})
+    r = client.post("/image", json={"url": PICTURE})
+    assert (r.status_code, r.content, r.headers["content-type"]) == (200, PNG, "image/png")
+    assert r.headers["content-disposition"] == "attachment"
+
+
+@pytest.mark.parametrize("url, reply", [
+    (PICTURE, httpx.Response(200, html=PAGE)),
+    (PICTURE, httpx.Response(404)),
+    (PICTURE, httpx.Response(302, headers={"location": INSIDE})),
+    (PICTURE, httpx.Response(302)),  # a redirect to nowhere
+    (INSIDE, httpx.Response(200, content=PNG, headers={"content-type": "image/png"})),  # no page may lead us there
+    ("file:///etc/passwd", None),
+])
+def test_only_public_images_are_fetched(client, site, url, reply):
+    site[0][url] = reply
+    r = client.post("/image", json={"url": url})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "image_failed"
+    assert INSIDE not in [str(request.url) for request in site[1]]

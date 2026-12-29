@@ -23,6 +23,7 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
+from ipaddress import ip_address
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 from unittest.mock import patch
@@ -30,7 +31,7 @@ from unittest.mock import patch
 import httpx
 
 from .. import app as api
-from .. import extract, pages, search
+from .. import pages, search
 from ..cache import LRUCache
 from ..models import ClaimToCheck
 from ..prompts import ANALYSIS_SYSTEM, READING_SYSTEM, REVIEW_SYSTEM, SEARCH_SYSTEM, VISION_SYSTEM
@@ -102,6 +103,7 @@ class StandIn:
 
     claims: int = 3  # how many the analysis finds
     visible_text: str = ""  # in the image
+    link: str = ""  # the page behind a link
     calls: List[Call] = field(default_factory=list)
     _stored: set = field(default_factory=set)
 
@@ -186,6 +188,8 @@ class StandIn:
         return {"quotes": quotes, "summary": _SAMPLES[1]["checks"]["C1"]["summary"], "gaps": []}
 
     def web(self, request: httpx.Request) -> httpx.Response:
+        if request.url.host == "news.example":
+            return httpx.Response(200, html=self.link)
         if request.url.path == "/w/api.php":
             titles = [f"{request.url.params['srsearch']} {n}" for n in range(3)]
             return httpx.Response(200, json={"query": {"search": [{"title": title} for title in titles]}})
@@ -227,28 +231,26 @@ def kinds(seed: str) -> List[Kind]:
 
 async def run(kind: Kind, stand_in: StandIn) -> Checks:
     """One check as the apps do it. Returns the calls of the analysis and those of the automatic look-ups."""
-    stand_in.claims, stand_in.visible_text, stand_in.calls = kind.claims, kind.visible_text, []
+    stand_in.claims, stand_in.visible_text, stand_in.link, stand_in.calls = kind.claims, kind.visible_text, kind.link, []
     headers = {"X-AI-Provider": "anthropic", "X-AI-Key": "stand-in", "X-AI-Model": "claude-opus-5-6"}
-    link = httpx.MockTransport(lambda request: httpx.Response(200, html=kind.link))
     server = httpx.ASGITransport(app=api.app, client=("127.0.0.1", 50000))
-    with patch.object(extract, "transport", link):
-        async with httpx.AsyncClient(transport=server, base_url="http://127.0.0.1:8000", headers=headers) as http:
-            answer = await http.post(kind.path, json=kind.body)
-            answer.raise_for_status()
-            analysis, stand_in.calls = stand_in.calls, []
-            turns = asyncio.Semaphore(AT_ONCE)
+    async with httpx.AsyncClient(transport=server, base_url="http://127.0.0.1:8000", headers=headers) as http:
+        answer = await http.post(kind.path, json=kind.body)
+        answer.raise_for_status()
+        analysis, stand_in.calls = stand_in.calls, []
+        turns = asyncio.Semaphore(AT_ONCE)
 
-            async def look_up(claim: Dict[str, Any]) -> None:
-                async with turns:
-                    sent = {name: claim[name] for name in ClaimToCheck.model_fields}
-                    (await http.post("/check", json={"claim": sent})).raise_for_status()
+        async def look_up(claim: Dict[str, Any]) -> None:
+            async with turns:
+                sent = {name: claim[name] for name in ClaimToCheck.model_fields}
+                (await http.post("/check", json={"claim": sent})).raise_for_status()
 
-            await asyncio.gather(*(look_up(claim) for claim in answer.json()["claims"][:AUTOMATIC_LOOKUPS]))
+        await asyncio.gather(*(look_up(claim) for claim in answer.json()["claims"][:AUTOMATIC_LOOKUPS]))
     return analysis, stand_in.calls
 
 
-async def _yes(*_: Any) -> bool:
-    return True
+async def _public(*_: Any) -> List[Any]:
+    return [ip_address("93.184.215.14")]
 
 
 async def measure(only: str = "") -> List[Tuple[str, Checks, Checks]]:
@@ -262,7 +264,7 @@ async def measure(only: str = "") -> List[Tuple[str, Checks, Checks]]:
         with (
             patch.object(provider_http, "transport", httpx.MockTransport(stand_in.anthropic)),
             patch.object(pages, "transport", web), patch.object(search, "transport", web),
-            patch.object(pages, "is_public_host", _yes), patch.object(api, "_SERPAPI_KEY", None),
+            patch.object(pages, "find_addresses", _public), patch.object(api, "_SERPAPI_KEY", None),
             patch.object(api, "cache", LRUCache(max_items=64)),
             patch.object(search, "_found", LRUCache(max_items=64), create=True),  # older versions don't have it
             patch.object(api, "limiter", TokenBucketLimiter(rate_per_sec=100, burst=100)),

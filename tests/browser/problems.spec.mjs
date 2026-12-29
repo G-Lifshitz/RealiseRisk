@@ -93,7 +93,7 @@ test('an answer that is not JSON', async ({ open }) => {
   const page = await open();
   await saveKey(page, KEYS.not_json);
   await checkText(page);
-  await expect(hintOf(page)).toContainText('OpenAI sent an answer that is not JSON.');
+  await expect(hintOf(page)).toHaveText('OpenAI sent an answer that is not JSON. Try again, or pick another model in Settings.');
   await keepsText(page);
 });
 

@@ -116,6 +116,10 @@ export function buildDoc(text, result) {
   return { text, result, marks, loose, claims: [...placed, ...loose], checks: new Map() };
 }
 
+/** Says how much of a long text was checked. Spaces around a text don't count as something that was left out. */
+export const cutNote = (checked, whole) => (checked && whole - checked > 20
+  ? `Only the start was checked: ${checked.toLocaleString('en')} of ${whole.toLocaleString('en')} characters.` : '');
+
 /** What a reader would expect to find and doesn't. Only for content where it can be told. */
 export function missingFrom(doc, kind) {
   const { result, isExcerpt } = doc;

@@ -1,19 +1,18 @@
 # backend/app.py
 from __future__ import annotations
 
-import asyncio
 import base64
 import binascii
 import json
-import logging
 import os
-import traceback
+from dataclasses import asdict
 from typing import Any, Awaitable, Callable, Dict, Optional
-from weakref import WeakValueDictionary
 
+import httpx
 from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from . import bylines
 from .ai_detect import run_heuristics
@@ -21,30 +20,33 @@ from .analysis import analyze_with_llm
 from .cache import LRUCache
 from .crosscheck import cross_check
 from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
+from .middleware import ID_HEADER, AnswerErrors, StopWhenGone, stop
 from .models import (
     AnalyzeImageBytesRequest, AnalyzeReply, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
-    PageRequest, PageResponse, Usage,
+    ImageRequest, PageRequest, PageResponse, StopRequest, Usage,
 )
 from .origins import OriginGuard, allowed_origins
+from .pages import IMAGE_HEADERS, MAX_IMAGE_BYTES, PrivateAddress, TooLarge, download
 from .providers import HEADERS, ProviderError, client_from_request, describe_providers, is_local
 from .providers.client import ProviderClient
 from .ratelimit import TokenBucketLimiter
 from .search import SEARCH_FAILED
+from .shared import SharedWork
 from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stable_json_dumps
 from .video import download_and_transcribe, is_video_url, may_be_text_post, platform_from_url
 from .vision import describe_image
 
-log = logging.getLogger("realiserisk")
-
 app = FastAPI(title="RealiseRisk API", version="0.1.0")
 
 _ORIGINS = allowed_origins()
+app.add_middleware(StopWhenGone)
+app.add_middleware(AnswerErrors)  # inside the CORS layer, so browsers can read the message
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=_ORIGINS.pattern,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", *HEADERS],
+    allow_headers=["Content-Type", ID_HEADER, *HEADERS],
 )
 app.add_middleware(OriginGuard, allowed=_ORIGINS)  # added last, so it runs first
 
@@ -61,6 +63,17 @@ async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
     llm: Optional[ProviderClient] = getattr(request.state, "llm", None)
     details = {"usage": llm.meter.used.model_dump()} if llm and llm.meter.used.calls else None
     return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message, details=details))
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Say what is wrong. FastAPI's own answer has no message for the apps, and repeats what was sent."""
+    first = exc.errors()[0]
+    name = ".".join(str(part) for part in first["loc"] if part != "body")
+    message = f"The request has a problem with {name or 'its body'}: {first['msg']}."
+    if first["type"] == "string_too_long":
+        message = f"The {name} is too long. The most is {first['ctx']['max_length']:,} characters."
+    return JSONResponse(status_code=422, content=error_envelope(code="bad_request", message=message))
 
 
 def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:
@@ -95,31 +108,19 @@ def _save(key: str, payload: Dict[str, Any]) -> None:
     cache.set(key, {**payload, "usage": Usage(cost_usd=0.0, from_earlier=True).model_dump()})
 
 
-_running: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()  # one lock per check, gone when nobody uses it
+_shared = SharedWork()
 
 
 async def _once(key: str, work: Callable[[], Awaitable[Any]]) -> Any:
     """
     The saved answer if there is one. When the same check is still running, wait for its answer instead of paying
-    twice: a check goes on when someone closes the extension, and they may open it again to ask for the same.
+    twice. The AI calls stop only when nobody waits for that check any more.
     """
-    turn = _running.setdefault(key, asyncio.Lock())
-    async with turn:
-        saved = cache.get(key)
-        return saved if saved is not None else await work()
+    return await _shared.run(key, work, saved=lambda: cache.get(key))
 
 
 async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse:
-    try:
-        resp = await analyze_with_llm(llm=llm, **kwargs)
-    except ProviderError:
-        raise
-    except Exception as e:
-        # The exception text could quote a request, so only its type and location are logged.
-        log.error("Analysis failed: %s\n%s", type(e).__name__, "".join(traceback.format_tb(e.__traceback__)))
-        return JSONResponse(
-            status_code=500, content=error_envelope(code="llm_error", message="The analysis failed. Try again.")
-        )
+    resp = await analyze_with_llm(llm=llm, **kwargs)
     payload = {**resp.model_dump(), "usage": llm.meter.used.model_dump()}
     # Without a usable answer it should be possible to retry. An answer that says "unknown" would only cost the same again.
     if resp.overall_risk.level != "unknown" or resp.ai_generated:
@@ -129,6 +130,13 @@ async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse
 
 @app.get("/healthz")
 async def healthz() -> Dict[str, Any]:
+    return {"ok": True}
+
+
+@app.post("/stop")
+async def stop_request(body: StopRequest) -> Dict[str, Any]:
+    """Stop a request that was sent with this X-Request-Id. Closing its connection does the same."""
+    stop(body.id)
     return {"ok": True}
 
 
@@ -317,6 +325,27 @@ async def read_page(request: Request, body: PageRequest) -> Any:
     return PageResponse(title=ex.title, text=ex.text) if ex.ok else _unreadable(url, ex)
 
 
+@app.post("/image")
+async def read_image(request: Request, body: ImageRequest) -> Response:
+    """The image behind a link. The extension asks for it when an image's own site doesn't let extensions load it."""
+    rl = _rate_limit_or_429(request)
+    if rl:
+        return rl
+    try:
+        found = await download(body.url.strip(), kinds=("image/",), headers=IMAGE_HEADERS, max_bytes=MAX_IMAGE_BYTES)
+    except TooLarge:
+        message = "This image is too large to open."
+    except (PrivateAddress, httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError):
+        message = "This image could not be opened."
+    else:
+        if found.content:
+            # Only ever read by our own code. A browser that is sent here by a link must not run an SVG's scripts.
+            headers = {"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"}
+            return Response(found.content, media_type=found.headers["content-type"], headers=headers)
+        message = "This image could not be opened."
+    return JSONResponse(status_code=422, content=error_envelope(code="image_failed", message=message))
+
+
 @app.post("/analyze/url", response_model=AnalyzeReply)
 async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> Any:
     rl = _rate_limit_or_429(request)
@@ -327,36 +356,17 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> Any:
     url = body.url.strip()
 
     llm = await _client(request)
-    # The page behind a URL can change, but results are only kept in memory.
-    key = _cache_key("url", llm, {"url": url, "html": body.html, "metadata": meta})
-    return await _once(key, lambda: _open_and_analyze(key, llm, request, url, body.html, meta))
-
-
-async def _open_and_analyze(
-    key: str, llm: ProviderClient, request: Request, url: str, html: Optional[str], meta: Dict[str, Any]
-) -> Any:
     video_error: Optional[ProviderError] = None
     if is_video_url(url):
+        key = _cache_key("video", llm, {"url": url, "metadata": meta})
         try:
-            transcript_key = _cache_key("transcript", llm, {"url": url})
-            transcript = cache.get(transcript_key) or await download_and_transcribe(url, llm)
-            cache.set(transcript_key, transcript)
-        except ProviderError as e:
-            if e.code not in ("video_failed", "unsupported") or not may_be_text_post(url):
-                raise
-            video_error = e
-        else:
-            return await _analyze(
-                key,
-                llm=llm,
-                content=transcript,
-                metadata={**meta, "url": url, "source": "video_transcript", "platform": platform_from_url(url)},
-                byline_present=None,
-                date_present=None,
-                source_type="video_transcript",
-            )
+            return await _once(key, lambda: _transcribe_and_analyze(key, llm, url, meta))
+        except _NoTranscript as e:
+            if not may_be_text_post(url):
+                raise e.error
+            video_error = e.error
 
-    ex = await _read_link(request, url, html)
+    ex = await _read_link(request, url, body.html)
     if not ex.ok:
         if video_error:
             raise video_error
@@ -365,10 +375,12 @@ async def _open_and_analyze(
     page_meta: Dict[str, Any] = {**meta, "url": url, "extraction": {"title": ex.title}}
     if video_error:
         page_meta["note"] = "Only the page text was read. Any video on the page was not transcribed."
+    # Everything the analysis gets to see. The page's HTML is left out: it differs a little on every visit.
+    page_key = _cache_key("url", llm, {"page": asdict(ex), "metadata": page_meta})
     _, heuristic_signals = run_heuristics(ex.text)
     is_post = matching_domain(url, _SOCIAL_DOMAINS) is not None
-    return await _analyze(
-        key,
+    return await _once(page_key, lambda: _analyze(
+        page_key,
         llm=llm,
         content=ex.text,
         metadata=page_meta,
@@ -377,4 +389,33 @@ async def _open_and_analyze(
         date_present=ex.date_present or None if is_post else ex.date_present,
         source_type="social_post" if is_post else "article",
         heuristic_signals=heuristic_signals or None,
+    ))
+
+
+class _NoTranscript(Exception):
+    """There is no video to read here, but the page may have text."""
+
+    def __init__(self, error: ProviderError) -> None:
+        super().__init__(error.code)
+        self.error = error
+
+
+async def _transcribe_and_analyze(key: str, llm: ProviderClient, url: str, meta: Dict[str, Any]) -> JSONResponse:
+    # Kept apart from the analysis: if that fails, trying again should not pay for the transcript again.
+    transcript_key = _cache_key("transcript", llm, {"url": url})
+    transcript = cache.get(transcript_key)
+    if not transcript:
+        try:
+            transcript = await download_and_transcribe(url, llm)
+        except ProviderError as e:
+            raise _NoTranscript(e) if e.code in ("video_failed", "unsupported") else e
+        cache.set(transcript_key, transcript)
+    return await _analyze(
+        key,
+        llm=llm,
+        content=transcript,
+        metadata={**meta, "url": url, "source": "video_transcript", "platform": platform_from_url(url)},
+        byline_present=None,
+        date_present=None,
+        source_type="video_transcript",
     )

@@ -113,7 +113,10 @@ async def request_json(
             if response.status_code < 300:
                 if isinstance(data, dict):
                     return data
-                failure = ProviderError("provider_unavailable", f"{name} sent an answer that is not JSON.")
+                failure = ProviderError(
+                    "provider_unavailable",
+                    f"{name} sent an answer that is not JSON. Try again, or pick another model in Settings.",
+                )
                 break
 
             failure = error_for(name, response.status_code, data, images=images)

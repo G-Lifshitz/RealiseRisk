@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { buildDoc, factsFor, missingFrom, ratingNote } from '../../web/ui/marks.js';
+import { buildDoc, cutNote, factsFor, missingFrom, ratingNote } from '../../web/ui/marks.js';
 import { hash, rng, strokesFor } from '../../web/ui/pen.js';
 
 const samples = JSON.parse(readFileSync(new URL('../../web/samples.json', import.meta.url)));
@@ -122,4 +122,10 @@ test('strokes are repeatable and differ per kind', () => {
   assert.equal(draw('high'), draw('high'));
   assert.equal(new Set(['high', 'medium', 'low', 'pressure', 'ai'].map(draw)).size, 5);
   assert.ok(!draw('high').includes('NaN'));
+});
+
+test('says so when only the start of a text was checked', () => {
+  assert.equal(cutNote(23_950, 195_000), 'Only the start was checked: 23,950 of 195,000 characters.');
+  assert.equal(cutNote(500, 500), '');
+  assert.equal(cutNote(0, 500), ''); // nothing was checked, and the page says that already
 });

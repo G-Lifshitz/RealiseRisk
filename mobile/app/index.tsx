@@ -10,6 +10,7 @@ import { Facts, Missing } from '@/components/facts';
 import { Grow } from '@/components/grow';
 import { Kinds } from '@/components/kinds';
 import { Link } from '@/components/link';
+import { Logo } from '@/components/logo';
 import { MarkedText, Phase } from '@/components/marked-text';
 import { SettingsPanel } from '@/components/settings-panel';
 import { COLORS, FONTS, PAD, type, useTextSize } from '@/components/theme';
@@ -211,7 +212,7 @@ export default function Screen() {
   return (
     <KeyboardAvoidingView style={[s.table, { paddingTop: insets.top }]} behavior="padding">
       <View style={s.header}>
-        <Text style={s.brand}>RiskLens</Text>
+        <Logo />
         <View style={s.tools}>
           {isDone && <Link text="New check" onPress={back} />}
           <Link text="Settings" expanded={settingsOpen} onPress={() => toggleSettings(!settingsOpen)} />
@@ -324,10 +325,9 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1 },
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline',
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: PAD, paddingTop: 12, paddingBottom: 14,
   },
-  brand: { fontFamily: FONTS.headline, fontSize: 21, color: COLORS.ink },
   tools: { flexDirection: 'row', gap: 22 },
 
   strip: { flexGrow: 1, backgroundColor: COLORS.paper, paddingHorizontal: PAD, paddingTop: 20, paddingBottom: 36 },

@@ -23,10 +23,10 @@ export interface Model { id: string; name: string }
 
 // ── Storage ──
 // One entry per provider, because secure storage is meant for small values.
-const PROVIDER_ENTRY = 'risklens-ai-provider';
-const entryFor = (provider: string) => `risklens-ai-${provider}-settings`;
+const PROVIDER_ENTRY = 'realiserisk-ai-provider';
+const entryFor = (provider: string) => `realiserisk-ai-${provider}-settings`;
 const SECURE = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-const REMEMBER = 'risklens-ai-remember';
+const REMEMBER = 'realiserisk-ai-remember';
 
 export async function remembered(): Promise<boolean> {
   return !CAN_FORGET || localStorage.getItem(REMEMBER) !== null;
@@ -46,7 +46,7 @@ async function write(name: string, value: string): Promise<void> {
 export async function setRemember(remember: boolean): Promise<void> {
   if (!CAN_FORGET) return;
   const [from, to] = remember ? [sessionStorage, localStorage] : [localStorage, sessionStorage];
-  for (const name of Object.keys(from).filter(n => n.startsWith('risklens-ai-') && n !== REMEMBER)) {
+  for (const name of Object.keys(from).filter(n => n.startsWith('realiserisk-ai-') && n !== REMEMBER)) {
     to.setItem(name, from.getItem(name)!);
     from.removeItem(name);
   }
@@ -61,7 +61,7 @@ export function storageNote(remember: boolean, receiver: string): string {
     : remember
       ? 'Your key is saved in this browser until you remove it.'
       : 'Your key is kept in this tab and forgotten when you close it.';
-  return `${where} It goes to your RiskLens backend, which sends it only to ${receiver}.`;
+  return `${where} It goes to your RealiseRisk backend, which sends it only to ${receiver}.`;
 }
 
 // ── Settings ──
@@ -97,7 +97,7 @@ export async function removeKey(provider: string): Promise<void> {
 }
 
 // Whether claims are looked up without being asked. Not a secret, so a browser always remembers it.
-const LOOK_UP_ENTRY = 'risklens-look-up';
+const LOOK_UP_ENTRY = 'realiserisk-look-up';
 
 export async function looksUp(): Promise<boolean> {
   return (CAN_FORGET ? localStorage.getItem(LOOK_UP_ENTRY) : await SecureStore.getItemAsync(LOOK_UP_ENTRY)) !== 'off';
@@ -140,7 +140,7 @@ export async function call(path: string, options?: RequestInit) {
     res = await fetch(API + path, options);
   } catch (e) {
     if (options?.signal?.aborted) throw e;
-    throw new ApiError('Could not reach the RiskLens backend. Start it, then try again.');
+    throw new ApiError('Could not reach the RealiseRisk backend. Start it, then try again.');
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

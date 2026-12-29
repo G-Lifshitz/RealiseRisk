@@ -28,7 +28,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" options={{ title: 'RiskLens' }} />
+        <Stack.Screen name="index" options={{ title: 'RealiseRisk' }} />
       </Stack>
       <StatusBar style="light" />
     </SafeAreaProvider>

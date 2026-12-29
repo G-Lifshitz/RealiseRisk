@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
-
 import ssl
+from dataclasses import dataclass
+from typing import Any, Dict, Optional, Tuple
 
 import httpx
 import trafilatura
@@ -17,7 +16,7 @@ except Exception:
     _SSL_CTX = True  # httpx default
 from bs4 import BeautifulSoup
 
-from .net import is_public_host
+from .pages import HEADERS, PrivateAddress, TooLarge, download
 from .utils import matching_domain
 
 
@@ -98,6 +97,8 @@ async def _extract_tweet(url: str, timeout_s: float = 10.0) -> ExtractResult:
     return ExtractResult(ok=True, text=full_text, title=f"Tweet by {author}", byline_present=bool(author), date_present=False)
 
 
+MAX_LINK_BYTES = 5_000_000  # as much as the extension may send of a page
+_PAGE_KINDS = ("text/", "html", "xml")
 _MIN_TEXT = 100  # minimum characters to consider extraction successful
 
 _FETCH_HEADERS = {
@@ -209,10 +210,8 @@ def extract_html(html: str) -> ExtractResult:
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 
 
-async def _refuse_private(request: httpx.Request) -> None:
-    """Runs before every request, so a redirect can't lead into a private network either."""
-    if not await is_public_host(request.url.host, request.url.port or (443 if request.url.scheme == "https" else 80)):
-        raise PermissionError
+def _failed(message: str, **details: Any) -> ExtractResult:
+    return ExtractResult(ok=False, text="", error=message, details=details or None)
 
 
 async def fetch_and_extract(url: str, timeout_s: float = 15.0, *, public_only: bool = False) -> ExtractResult:
@@ -220,53 +219,37 @@ async def fetch_and_extract(url: str, timeout_s: float = 15.0, *, public_only: b
     if is_twitter_url(url):
         return await _extract_tweet(url, timeout_s=timeout_s)
 
-    import asyncio
-
-    html: Optional[str] = None
-    block_status: Optional[int] = None
-
-    # Primary fetch: httpx with browser-like headers
+    page: Optional[httpx.Response] = None
     try:
-        async with httpx.AsyncClient(
-            follow_redirects=True, timeout=timeout_s,
-            headers=_FETCH_HEADERS, verify=_SSL_CTX,
-            event_hooks={"request": [_refuse_private] if public_only else []}, transport=transport,
-        ) as client:
-            resp = await client.get(url)
-            kind = resp.headers.get("content-type", "text/html").split(";")[0].strip().lower()
-            if resp.status_code < 400 and not kind.startswith("text/") and "html" not in kind and "xml" not in kind:
-                return ExtractResult(
-                    ok=False, text="", error="This link opens a file, not a web page. Try pasting its text instead."
-                )
-            if resp.status_code < 400:
-                html = resp.text
-            else:
-                block_status = resp.status_code
-    except PermissionError:
-        return ExtractResult(ok=False, text="", error="This link leads to a private network, or to no website at all.")
+        # Some sites refuse visitors that look like a browser but aren't one, and let others in.
+        for headers in (_FETCH_HEADERS, HEADERS):
+            page = await download(
+                url, kinds=_PAGE_KINDS, headers=headers, max_bytes=MAX_LINK_BYTES,
+                timeout=httpx.Timeout(timeout_s), may_be_private=not public_only, transport=transport,
+            )
+            if page.status_code < 400 or page.status_code in (404, 410, 429):
+                break
+    except PrivateAddress:
+        return _failed("This link leads to a private network, or to no website at all.")
+    except TooLarge:
+        return _failed("This page is too large to open. Try pasting the part you want to check instead.")
     except Exception:
         pass
 
-    # Fallback: trafilatura's own fetch (different headers + retry logic, bypasses more bot-checks).
-    # It follows redirects without asking, so it can't be used with public_only.
-    if html is None and not public_only:
-        try:
-            html = await asyncio.to_thread(trafilatura.fetch_url, url)
-        except Exception:
-            pass
-
-    if not html:
-        if block_status == 403:
-            msg = (
-                "Site blocked the request (HTTP 403). "
-                "This site likely uses bot protection. Try pasting the article text directly."
-            )
-        elif block_status == 429:
-            msg = "Site returned rate-limit (HTTP 429). Wait a moment then retry, or paste the text."
-        elif block_status and block_status >= 400:
-            msg = f"Site returned HTTP {block_status}. It may require login or a subscription."
-        else:
-            msg = "Could not reach the URL. Check it is publicly accessible, then try pasting the text."
-        return ExtractResult(ok=False, text="", error=msg, details={"status_code": block_status})
-
-    return extract_html(html)
+    if page is not None and page.is_success:
+        if not any(kind in page.headers["content-type"].lower() for kind in _PAGE_KINDS):
+            return _failed("This link opens a file, not a web page. Try pasting its text instead.")
+        return extract_html(page.text)
+    status = page.status_code if page is not None else None
+    if status == 403:
+        message = (
+            "Site blocked the request (HTTP 403). "
+            "This site likely uses bot protection. Try pasting the article text directly."
+        )
+    elif status == 429:
+        message = "Site returned rate-limit (HTTP 429). Wait a moment then retry, or paste the text."
+    elif status and status >= 400:
+        message = f"Site returned HTTP {status}. It may require login or a subscription."
+    else:
+        message = "Could not reach the URL. Check it is publicly accessible, then try pasting the text."
+    return _failed(message, status_code=status)

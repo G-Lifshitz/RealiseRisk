@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 
 import httpx
@@ -72,12 +73,12 @@ def web(monkeypatch):
             return httpx.Response(200, json=answer)
         return httpx.Response(200, html=answer) if isinstance(answer, str) else answer
 
-    async def is_public(host, port):
-        return host != "internal.example"
+    async def addresses(host, port):
+        return [ipaddress.ip_address("10.0.0.1" if host == "internal.example" else "93.184.215.14")]
 
     monkeypatch.setattr(pages, "transport", httpx.MockTransport(handle))
     monkeypatch.setattr(search, "transport", httpx.MockTransport(handle))
-    monkeypatch.setattr(pages, "is_public_host", is_public)
+    monkeypatch.setattr(pages, "find_addresses", addresses)
     monkeypatch.setattr(search, "RETRY_DELAY_S", 0)
     monkeypatch.setattr(search, "_titles", LRUCache(max_items=9))
     monkeypatch.setattr(pages, "_articles", LRUCache(max_items=9))

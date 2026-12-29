@@ -21,8 +21,3 @@ async def find_addresses(host: str, port: int) -> List[Address]:
 def is_public(address: Address) -> bool:
     mapped = getattr(address, "ipv4_mapped", None)
     return (mapped or address).is_global and not address.is_multicast
-
-
-async def is_public_host(host: str, port: int) -> bool:
-    addresses = await find_addresses(host, port)
-    return bool(addresses) and all(is_public(a) for a in addresses)

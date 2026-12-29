@@ -42,7 +42,7 @@ To look claims up, the backend opens pages that a search found, so there are lim
 
 The address is looked up once for the check and once for the connection, so a hostile DNS server could still give two different answers.
 
-When you check a link, the backend opens that link too. For requests from the network it also refuses private addresses. On your own computer it opens any address you could open yourself.
+When you check a link, the backend opens that link too, in the same way and up to 5 MB. The only private address it opens is one you typed yourself, on the computer the backend runs on. A public link that leads to a private address is refused.
 
 When you check the page you are on, the Chrome extension sends that page to the backend, so pages behind a login work too. It does this only after you press "Check this link". It leaves out scripts and anything typed into form fields. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
 

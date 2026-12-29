@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -17,13 +17,14 @@ from courlan import extract_domain
 
 from .cache import LRUCache
 from .grounding import normalize
-from .net import is_public_host
+from .net import find_addresses, is_public
 from .providers.http import SSL_CTX
 
 MAX_PAGE_BYTES = 3_000_000
 MAX_REDIRECTS = 5
+MAX_SECONDS = 30  # for all of it, so a slow drip can't keep us waiting
 TIMEOUT = httpx.Timeout(8.0, connect=5.0)
-HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; source-checker/1.0)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; source-checker/1.0)", "Accept": "text/html"}
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 _articles = LRUCache(max_items=16)  # claims in one text often lead to the same Wikipedia article
@@ -63,31 +64,52 @@ def site_of(url: str) -> str:
     return (extract_domain(url) or host).removeprefix("www.")
 
 
-async def _download(url: str) -> Optional[httpx.Response]:
-    """Fetch a public web page. Every redirect is checked, so a page can't lead into a private network."""
-    async with httpx.AsyncClient(
-        timeout=TIMEOUT, verify=SSL_CTX, headers={**HEADERS, "Accept": "text/html"}, transport=transport, follow_redirects=False
+class PrivateAddress(Exception):
+    """The link leads into a private network, or to no website at all."""
+
+
+class TooLarge(Exception):
+    """There is more behind the link than we are willing to read."""
+
+
+async def download(
+    url: str, *, kinds: Tuple[str, ...] = ("html",), headers: Dict[str, str] = HEADERS, max_bytes: int = MAX_PAGE_BYTES,
+    timeout: httpx.Timeout = TIMEOUT, may_be_private: bool = False, transport: Optional[httpx.AsyncBaseTransport] = None,
+) -> httpx.Response:
+    """
+    Open a link that someone else may have written. The body is only read when that works and the content type
+    has one of `kinds` in it, and never more of it than `max_bytes`.
+    Every address on the way is checked, so a redirect can't lead into a private network. `may_be_private` is for links
+    that somebody on this computer typed: a private one is opened, but a public one still can't lead to one.
+    """
+    async with asyncio.timeout(MAX_SECONDS), httpx.AsyncClient(
+        timeout=timeout, verify=SSL_CTX, headers=headers, transport=transport, follow_redirects=False
     ) as http:
-        for _ in range(MAX_REDIRECTS + 1):
+        for step in range(MAX_REDIRECTS + 1):
             parts = urlsplit(url)
             if parts.scheme not in ("http", "https") or not parts.hostname:
-                return None
-            if not await is_public_host(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80)):
-                return None
+                raise httpx.UnsupportedProtocol("Not a web address")
+            addresses = await find_addresses(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
+            is_private = bool(addresses) and not all(map(is_public, addresses))
+            if step == 0:
+                may_be_private = may_be_private and is_private
+            if not addresses or (is_private and not may_be_private):
+                raise PrivateAddress
             async with http.stream("GET", url) as response:
                 if response.is_redirect:
-                    url = urljoin(url, response.headers.get("location", ""))
+                    url = urljoin(url, response.headers["location"])
                     continue
-                if response.status_code != 200 or "html" not in response.headers.get("content-type", ""):
-                    return None
+                kind = response.headers.get("content-type") or "text/html"
                 body = b""
-                async for chunk in response.aiter_bytes():
-                    body += chunk
-                    if len(body) > MAX_PAGE_BYTES:
-                        return None
-                headers = {"content-type": response.headers["content-type"]}
-                return httpx.Response(200, content=body, headers=headers, request=httpx.Request("GET", url))
-    return None
+                if response.is_success and any(name in kind.lower() for name in kinds):
+                    async for chunk in response.aiter_bytes():
+                        body += chunk
+                        if len(body) > max_bytes:
+                            raise TooLarge
+                return httpx.Response(
+                    response.status_code, content=body, headers={"content-type": kind}, request=httpx.Request("GET", url)
+                )
+    raise httpx.TooManyRedirects("Too many redirects")
 
 
 def _extract(html: str) -> Any:
@@ -102,8 +124,8 @@ async def read_page(url: str) -> Optional[Page]:
     if saved:
         return saved
     try:
-        response = await _download(url)
-        found = await asyncio.to_thread(_extract, response.text) if response else None
+        response = await download(url, transport=transport)
+        found = await asyncio.to_thread(_extract, response.text) if response.content else None
     except Exception:
         return None  # one broken page should not stop a check
     text = ((found or {}).get("text") or "").strip()

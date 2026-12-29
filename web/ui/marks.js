@@ -39,9 +39,12 @@ const LEVEL = { high: 'High', medium: 'Medium', low: 'Low' };
 
 export const typeLabel = claim => TYPE[claim.claim_type] || TYPE.other;
 export const levelLabel = level => LEVEL[level] || 'Unknown';
-export const percent = n => `${Math.round(n * 100)}%`;
 export const headline = risk => (LEVEL[risk.level] ? `${LEVEL[risk.level]} risk` : 'Not rated');
-export const confidence = risk => (risk.raised ? 'Raised after sources disputed a claim' : LEVEL[risk.level] ? `${percent(risk.confidence)} confident` : 'Not enough to go on');
+/**
+ * What to know about the rating, if anything. The API's `confidence` is not shown: it says how likely another reviewer is to
+ * choose the same level, and "94% confident" reads as the chance of being right.
+ */
+export const ratingNote = risk => (risk.raised ? 'Raised after sources disputed a claim' : LEVEL[risk.level] ? '' : 'Not enough to go on');
 
 /** One sentence on how much work a claim is to check. */
 export function checkLine(claim) {
@@ -149,7 +152,7 @@ export function factsFor(doc) {
         : `${facts.byline_present ? 'Author named' : 'No author found'}, ${facts.date_present ? 'dated' : 'no date found'}`,
       items: [SOURCES[facts.primary_sources_cited], ...facts.evidence_quality_notes, ...signals.source_cues],
     },
-    ai && { title: 'Made with AI?', answer: `${AI_VERDICT[ai.verdict]}, ${percent(ai.confidence)} confident`, items: ai.signals },
+    ai && { title: 'Made with AI?', answer: AI_VERDICT[ai.verdict], items: ai.signals },
     { title: 'What this could not check', items: result.uncertainty_and_limits },
     { title: 'Notes', items: notes.split('\n').filter(Boolean) },
   ].filter(section => section && (section.answer || section.items.length));

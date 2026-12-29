@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import type { LookUp, Mark, Result } from '@/lib/analyze';
 import { checksSummary, checkStatus, findingAmount, ratingAfter } from '@/lib/ui/checks';
-import { confidence, headline, levelLabel, typeLabel } from '@/lib/ui/marks';
+import { headline, levelLabel, ratingNote, typeLabel } from '@/lib/ui/marks';
 import { rng, strokesFor } from '@/lib/ui/pen';
 
 import { Grow } from './grow';
@@ -28,6 +28,7 @@ export function Verdict({ status, isWaiting, result, isSample, claims, lookUps, 
   const { C, colorOf, isTabloid, type } = useLook();
   const checks = Object.values(lookUps);
   const risk = result && ratingAfter(result.overall_risk, checks) as Result['overall_risk'];
+  const note = risk && ratingNote(risk);
   const summary = checksSummary(checks);
   const color = !risk ? C.ink : isTabloid && risk.level === 'high' ? C.accent : colorOf(risk.level);
   const rating = (
@@ -38,7 +39,7 @@ export function Verdict({ status, isWaiting, result, isSample, claims, lookUps, 
             {!isTabloid && <Text style={s.headline} importantForAccessibility="no" accessibilityElementsHidden>Total</Text>}
             <Text style={[s.headline, { color }]} accessibilityRole="header">{headline(risk)}</Text>
           </View>
-          <Text style={[type.soft, s.confidence]}>{confidence(risk)}</Text>
+          {!!note && <Text style={[type.soft, s.ratingNote]}>{note}</Text>}
           <Text style={[type.body, s.summary]}>{result.summary}</Text>
         </View>
       )}
@@ -126,7 +127,7 @@ const useStyles = makeStyles(({ C, F, isTabloid, type }) => ({
   rating: { paddingBottom: 14 },
   total: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: isTabloid ? 0 : 14 },
   headline: isTabloid ? { ...type.head, fontSize: 74, lineHeight: 76 } : { ...type.head, fontSize: 22, lineHeight: 30 },
-  confidence: { textAlign: isTabloid ? 'left' : 'right' },
+  ratingNote: { textAlign: isTabloid ? 'left' : 'right' },
   summary: { marginTop: 10 },
   note: { marginTop: 10 },
 

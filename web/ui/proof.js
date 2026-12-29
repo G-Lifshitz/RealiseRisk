@@ -2,7 +2,7 @@
 import { checksSummary, checkStatus, findingAmount, ratingAfter, worthChecking } from './checks.js';
 import { articlePieces, linkPieces, picturePieces, withoutSite } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
-import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
+import { buildDoc, factsFor, headline, levelLabel, missingFrom, ratingNote, typeLabel } from './marks.js';
 import { Page } from './page.js';
 import { rng, strokesFor } from './pen.js';
 import { Pile } from './pile.js';
@@ -69,7 +69,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('status', el('p', { class: 'status', role: 'status' })),
     grow('rating', 'grow rating',
       named('headline', el('h1', { tabIndex: -1 })),
-      named('confidence', el('p', { class: 'conf' })),
+      named('ratingNote', el('p', { class: 'rating-note' })),
       named('summary', el('p', { class: 'sum' }))),
     named('tally', el('ol', { class: 'tally' })),
     named('looked', el('p', { class: 'looked', role: 'status' })),
@@ -457,7 +457,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   function showRating() {
     $.headline.textContent = headline(doc.risk);
     $.headline.className = doc.risk.level;
-    $.confidence.textContent = confidence(doc.risk);
+    $.ratingNote.textContent = ratingNote(doc.risk);
   }
 
   // ── Results ──

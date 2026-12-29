@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { buildDoc, factsFor, missingFrom } from '../../web/ui/marks.js';
+import { buildDoc, factsFor, missingFrom, ratingNote } from '../../web/ui/marks.js';
 import { hash, rng, strokesFor } from '../../web/ui/pen.js';
 
 const samples = JSON.parse(readFileSync(new URL('../../web/samples.json', import.meta.url)));
@@ -64,6 +64,15 @@ test('marks cover whole words and numbers only', () => {
   const cue = text => buildDoc(text, { ...result, claims: [], manipulation_signals: { language_cues: ['Fear: "war"'] } });
   assert.deepEqual(cue('We walk toward the coast.').marks, []);
   assert.deepEqual(cue('We walk toward war.').marks.map(m => m.start), [15]);
+});
+
+test('readers see no percentages, because confidence is not the chance of being right', () => {
+  for (const { text, result } of samples) {
+    assert.equal(ratingNote(result.overall_risk), '');
+    assert.doesNotMatch(factsFor(buildDoc(text, result)).map(fact => fact.answer).join(), /%|confident/);
+  }
+  assert.equal(ratingNote({ level: 'high', raised: true }), 'Raised after sources disputed a claim');
+  assert.equal(ratingNote({ level: 'unknown' }), 'Not enough to go on');
 });
 
 test('notes use the numbers shown on screen', () => {

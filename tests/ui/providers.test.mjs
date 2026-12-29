@@ -124,6 +124,116 @@ for (const id of Object.keys(ANSWERS)) {
   });
 }
 
+// ── Answers in pieces ──
+
+/** The events of an answer that says { "risk": "low" }, as each provider's documentation shows them. */
+const PIECES = {
+  openrouter: [
+    { model: 'model-that-answered', choices: [{ delta: { role: 'assistant', content: '{"risk": ' }, finish_reason: null }] },
+    { model: 'model-that-answered', choices: [{ delta: { content: '"low"}' }, finish_reason: null }] },
+    { model: 'model-that-answered', choices: [{ delta: { content: '' }, finish_reason: 'stop' }] },
+    { model: 'model-that-answered', choices: [], usage: ANSWERS.openrouter('').usage },
+  ],
+  openai: [
+    { type: 'response.created', response: { status: 'in_progress', output: [] } },
+    { type: 'response.output_text.delta', delta: '{"risk": "low"}' },
+    { type: 'response.completed', response: ANSWERS.openai('{"risk": "low"}') },
+  ],
+  anthropic: [
+    { type: 'message_start', message: { model: 'model-that-answered', content: [], usage: { ...ANSWERS.anthropic('').usage, output_tokens: 1 } } },
+    { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } },
+    { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'abc' } },
+    { type: 'content_block_stop', index: 0 },
+    { type: 'ping' },
+    { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
+    { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '{"risk": ' } },
+    { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '"low"}' } },
+    { type: 'content_block_stop', index: 1 },
+    { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 7 } },
+    { type: 'message_stop' },
+  ],
+};
+const replyInPieces = events => reply(
+  `: still working\n\n${events.map(event => `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`).join('')}data: [DONE]\n\n`,
+  { headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } },
+);
+
+for (const [id, events] of Object.entries(PIECES)) {
+  test(`${id}: an answer in pieces is the same as a whole one`, async () => {
+    reply(ANSWERS[id]('{"risk": "low"}'));
+    const whole = await run(id);
+    replyInPieces(events);
+    const inPieces = await run(id);
+    assert.equal(bodyOf(1).stream, true);
+    assert.deepEqual(inPieces, whole);
+  });
+
+  test(`${id}: an answer that breaks off is an error, and may have cost something`, async () => {
+    for (const some of [events.slice(0, 2), [], [{ type: 'content_block_delta', index: 3, delta: { type: 'text_delta' } }]]) {
+      replyInPieces(some);
+      const error = await failure(run(id));
+      assert.equal(error.code, 'provider_unavailable');
+      assert.match(error.message, /stopped before its answer was complete/);
+      assert.deepEqual([error.usage.calls, error.usage.cost_usd], [1, null]);
+    }
+  });
+}
+
+test('an answer in pieces can end in an error, be cut off or be refused', async () => {
+  const [start] = PIECES.anthropic;
+  const claudeEnds = reason => [start, { type: 'message_delta', delta: { stop_reason: reason }, usage: {} }, { type: 'message_stop' }];
+  for (const [id, events, code] of [
+    ['openrouter', [{ error: { code: 429, message: 'echo' }, choices: [{ delta: { content: '' }, finish_reason: 'error' }] }], 'rate_limited'],
+    ['openrouter', [{ choices: [{ delta: { content: '{' }, finish_reason: 'length' }] }], 'truncated'],
+    ['openai', [{ type: 'error', code: 'server_error', message: 'echo' }], 'provider_unavailable'],
+    ['openai', [{ type: 'response.failed', response: { status: 'failed', error: { message: 'echo' } } }], 'provider_unavailable'],
+    ['openai', [{ type: 'response.incomplete', response: { incomplete_details: { reason: 'max_output_tokens' } } }], 'truncated'],
+    ['anthropic', [start, { type: 'error', error: { type: 'overloaded_error', message: 'echo' } }], 'provider_unavailable'],
+    ['anthropic', [start, { type: 'error', error: { type: 'rate_limit_error', message: 'echo' } }], 'rate_limited'],
+    ['anthropic', claudeEnds('max_tokens'), 'truncated'],
+    ['anthropic', claudeEnds('refusal'), 'refused'],
+  ]) {
+    replyInPieces(events);
+    assert.equal((await failure(run(id))).code, code, `${id}, ${JSON.stringify(events.at(-1))}`);
+  }
+});
+
+test('says which Claude model took over', async () => {
+  const [start, ...rest] = PIECES.anthropic;
+  const handover = { type: 'fallback', from: { model: 'model-that-answered' }, to: { model: 'other-model' } };
+  replyInPieces([start, { type: 'content_block_start', index: 0, content_block: handover }, ...rest.slice(3)]);
+  const { model, answer } = await run('anthropic');
+  assert.deepEqual([model, answer], ['other-model', { risk: 'low' }]);
+});
+
+test('an OpenAI account that gets no answers in pieces is asked for a whole one', async () => {
+  reply({ error: { message: 'Your organization must be verified to stream this model.', param: 'stream' } }, { status: 400 });
+  reply(ANSWERS.openai('{"risk": "low"}'));
+  const { answer, usage } = await run('openai');
+  assert.deepEqual([answer, usage.calls], [{ risk: 'low' }, 1]);
+  const { stream, ...body } = bodyOf(0);
+  assert.deepEqual(bodyOf(1), body);
+});
+
+test('a stopped call is only cut off once the answer has begun, because Chrome doesn\'t hang up before that', async () => {
+  let begin;
+  let connection;
+  globalThis.fetch = (url, { signal }) => {
+    connection = signal;
+    return new Promise(done => { begin = done; });
+  };
+  const stop = new AbortController();
+  const stopped = assert.rejects(run('openrouter', { signal: stop.signal }), { name: 'AbortError' });
+  stop.abort();
+  await stopped;
+  assert.equal(connection.aborted, false);
+  begin(new Response(''));
+  await new Promise(done => { setTimeout(done); });
+  assert.equal(connection.aborted, true);
+});
+
+// ── Requests ──
+
 test('OpenAI request', async () => {
   reply(ANSWERS.openai('{}'));
   await run('openai', { image: new Blob([PIXELS]) });

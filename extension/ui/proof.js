@@ -38,7 +38,7 @@ const siteOf = url => new URL(url).hostname.replace(/^www\./, '');
  * analyze({ kind, value, sourceUrl, signal, onText }): runs a check and returns the API's result. `value` is a string or an
  *   image File. It calls onText with the text and title of a link once they are known.
  * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
- * settings: the RealiseRiskSettings object.
+ * settings: the RealiseRiskSettings object. In the extension it also says isDirect, when checks run without the backend.
  * samples: [{ label, about, text, result, checks }] that work without a backend.
  * current: { url, title, isClosed } of the page the reader is on, to check it with one click. Without a url we don't have
  *   access to it, and with isClosed we can't get it. Leave it out where there is no such page.
@@ -113,7 +113,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('url', el('input', {
       class: 'linkfield', type: 'url', 'aria-label': 'Link to check', placeholder: 'Paste a link', spellcheck: false,
     })),
-    el('p', { class: 'pane-note', textContent: 'Articles, posts and videos.' })));
+    named('linkNote', el('p', { class: 'pane-note' }))));
 
   const removeImage = link('Remove image', () => {
     setPicture(null);
@@ -223,11 +223,16 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.textPane.hidden = kind !== 'text';
     $.urlPane.hidden = kind !== 'url';
     $.imagePane.hidden = kind !== 'image';
+    showLinkNote();
     $.go.textContent = kind === 'page' && settings.look.now === 'receipts' ? 'Get the receipts' : KINDS[kind].go;
     hint('');
     if (focus) ({ page: $.go, image: $.pick }[kind] || $[kind]).focus({ preventScroll: true });
     fitText();
     fitTitle();
+  }
+
+  function showLinkNote() {
+    $.linkNote.textContent = settings.isDirect ? 'Only the page in this tab. To check another one, open it first.' : 'Articles, posts and videos.';
   }
 
   function fill(name, value, from) {
@@ -314,7 +319,9 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   async function mayGo() {
     const receiver = receiverOf(await settings.providers({ fresh: true }), await settings.load());
     if (!receiver || settings.agreed.to === receiverKey(receiver)) return true; // without a provider, the check says what to do
-    const { title, lines, yes } = noticeFor(receiver, { lookUp: settings.lookUp.on, readsPages: Boolean(current) });
+    const { title, lines, yes } = noticeFor(receiver, {
+      lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect,
+    });
     const isYes = await new Promise(answer => {
       answerNotice = answer;
       $.notice.replaceChildren(
@@ -715,6 +722,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       scrollTo({ top: 0, behavior: prefersStill() ? 'auto' : 'smooth' });
     } else if ($.settings.contains(document.activeElement)) $.settingsButton.focus({ preventScroll: true });
     $.settings.classList.toggle('on', open);
+    showLinkNote();
     if (open) setTimeout(() => $.settings.querySelector('input:checked')?.focus({ preventScroll: true }), 30);
   }
 

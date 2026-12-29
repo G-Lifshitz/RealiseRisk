@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
-  checkedLine, checksSummary, findingAmount, findingLabel, quoteLink, ratingAfter, shortDate, sortedEvidence, worthChecking,
+  checkedLine, checksSummary, findingAmount, findingLabel, lookUpNote, quoteLink, ratingAfter, shortDate, sortedEvidence, worthChecking,
 } from '../../web/ui/checks.js';
 
 const samples = JSON.parse(readFileSync(new URL('../../web/samples.json', import.meta.url)));
@@ -70,4 +70,11 @@ test('a finding can be listed as a word and an amount', () => {
   assert.deepEqual(findingAmount({ finding: 'mixed', evidence: [...evidence, from('c', 'supports')] }), ['Sources disagree', '3 sources']);
   assert.deepEqual(findingAmount({ finding: 'unsettled', evidence }), ['Not settled', '2 sources']);
   assert.deepEqual(findingAmount({ finding: 'nothing_found', evidence: [] }), ['No source found', '0 sources']);
+});
+
+test('says what look-ups cost and who gets the search words', () => {
+  const openAi = { name: 'OpenAI', capabilities: { web_search: true } };
+  assert.match(lookUpNote(openAi), /two more AI requests, and OpenAI may charge for web searches/);
+  assert.match(lookUpNote({ name: 'Mistral', capabilities: { web_search: false } }), /one more AI request each\. Mistral has no web search/);
+  assert.match(lookUpNote(openAi, { isDirect: true }), /one more AI request each\. Search words go to Wikipedia and.*Only the backend/);
 });

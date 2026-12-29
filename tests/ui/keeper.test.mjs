@@ -7,7 +7,7 @@ const used = (cost, more) => ({ calls: 2, cost_usd: cost, ...more });
 const CLAIM = { claim_id: 'C1', claim_text: 'It cures everything.' };
 const INPUT = { kind: 'text', value: 'It cures everything.', sourceUrl: 'https://news.example/a' };
 
-/** A keeper with answers that arrive when the test says so. `store` outlives it, like Chrome's outlives a worker. */
+/** A keeper with answers that arrive when the test says so. `store` outlives it, like Chrome's outlives the page. */
 function setUp(store = new Map()) {
   const asked = [];
   const later = what => request => new Promise((done, fail) => asked.push({ what, request, done, fail }));
@@ -26,14 +26,17 @@ const settle = () => new Promise(done => { setTimeout(done); });
 
 test('keeps the result, the look-ups and what they cost', async () => {
   const { keeper, asked, kept } = setUp();
-  await keeper.start(1, { id: 'a', input: INPUT, html: '<p>private</p>' });
+  const route = { ai: { key: 'private key' } };
+  await keeper.start(1, { id: 'a', input: INPUT, html: '<p>private</p>', route });
   assert.equal(asked[0].request.html, '<p>private</p>');
+  assert.equal(asked[0].request.route, route);
   asked[0].request.onText('The text', 'The title');
   await settle();
   assert.deepEqual(kept().page, { text: 'The text', title: 'The title' });
   asked[0].done({ claims: [CLAIM], usage: used(0.05) });
   await settle();
-  assert.equal(await keeper.check(1, { id: 'a', claim: CLAIM }), 1);
+  assert.equal(await keeper.check(1, { id: 'a', claim: CLAIM, route }), 1);
+  assert.equal(asked[1].request.route, route);
   assert.equal(kept().checks.C1.state, 'busy');
   asked[1].done({ finding: 'disputed', usage: used(0.02) });
   await settle();
@@ -95,7 +98,7 @@ test('a new check takes the place of the old one, and every window has its own',
   assert.equal(await keeper.check(1, { id: 'a', claim: CLAIM }), null); // about a result that is gone
 });
 
-test('says so when Chrome ended the worker in the middle of a check', async () => {
+test('says so when Chrome ended the hidden page in the middle of a check', async () => {
   const before = setUp();
   await before.keeper.start(1, { id: 'a', input: INPUT });
   await before.keeper.start(2, { id: 'b', input: INPUT });

@@ -234,6 +234,7 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 .set-check{display:flex;gap:10px;align-items:center;cursor:pointer}
 .set-check input{appearance:none;width:18px;height:18px;border:1.5px solid var(--edge);background:var(--paper);flex:none;cursor:pointer}
 .set-check input:checked{border-color:var(--accent);background:linear-gradient(var(--accent),var(--accent)) center/10px 10px no-repeat var(--paper)}
+.set-backend{display:grid;gap:8px;margin-top:24px}
 .set-status:empty{display:none}
 .set-status.good{color:var(--low)}
 .set-status.bad{color:var(--high)}

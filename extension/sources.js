@@ -9,7 +9,7 @@
 // Europe PMC: at most 10 calls per second.
 //   https://europepmc.org/RestfulWebService
 //   https://groups.google.com/a/ebi.ac.uk/g/epmc-webservices/c/x3PLL09mels
-import { pause } from './providers.js';
+import { pause, untilAborted } from './providers.js';
 import { firstChars, lengthOf, SPACE, strip } from './text.js';
 
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
@@ -40,14 +40,6 @@ async function readText(res) {
     text += decoder.decode(value, { stream: true });
   }
 }
-
-/** What `promise` gives, or an error as soon as `signal` says to stop. */
-export const untilAborted = (promise, signal) => new Promise((resolve, reject) => {
-  const stop = () => reject(signal.reason);
-  if (signal.aborted) stop();
-  signal.addEventListener('abort', stop, { once: true });
-  promise.then(resolve, reject);
-});
 
 /** Every problem is an error: what is slow, broken or not JSON counts as not found. */
 async function getJson(address, params, { signal, timeoutMs, headers, onRefusal }) {

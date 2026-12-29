@@ -2,21 +2,21 @@
 
 Last updated: 30 December 2026
 
-RealiseRisk checks an article, a text or an image when you ask it to. This page covers the Chrome extension, the web app, the mobile app and the backend they share.
+RealiseRisk checks an article, a text or an image when you ask it to. This page covers the Chrome extension, the web app, the mobile app, and the backend that you can run on your own computer. The extension works without the backend. The other two need it.
 
 **In short**
 
-- You run the backend yourself. The apps talk to it, and it talks to the AI provider you choose. We have no server in between.
+- The extension talks to the AI provider you choose directly. If you run the backend, the apps talk to it, and it talks to the provider. We have no server in between.
 - We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
 - There are no accounts, no ads and no tracking. The apps send us no usage data.
-- To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches the web. Both are described below.
-- Before the first check, the extension and the web app say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider.
+- To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches other sources. Both are described below.
+- Before the first check, the extension and the web app say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, or turn on the backend in the extension.
 
 ## When the extension looks at a page
 
 - **When you click the RealiseRisk button or use its right-click menu,** the side panel opens. It reads the address and title of the tab you are on, to show you what it would check. The panel stays open while you browse, and Chrome lets it see that tab until the tab goes to another site.
 - **When you switch to another tab,** it can't read anything there, not even the address, until you click RealiseRisk on that tab too.
-- **When you press "Check this story" or "Get the receipts", or "Check this link" with the address of that same tab,** it reads the page as you see it, including on sites where you are signed in. It leaves out scripts, embedded frames and anything typed into form fields. If the page is over 5 million characters, it sends only the address.
+- **When you press "Check this story" or "Get the receipts", or "Check this link" with the address of that same tab,** it reads the page as you see it, including on sites where you are signed in. It leaves out embedded frames, anything typed into form fields, and scripts, except for the data in which a page names its author and date. The extension finds the article in it, and only that text goes to the AI provider. If you use the backend, the page goes there first. If the page is over 5 million characters, the backend gets only the address, and without a backend it can't be checked.
 - **When you press "Use selected text" or use the right-click menu,** it takes the text, image or page you picked.
 
 It does not run on pages by itself, does not read tabs you didn't click it on and does not keep a list of the pages you visit.
@@ -25,9 +25,10 @@ It does not run on pages by itself, does not read tabs you didn't click it on an
 
 | Where | What | Until |
 | --- | --- | --- |
-| Chrome extension | The provider you chose, and for each provider your API key, model and base URL | You remove the key in Settings or remove the extension. If you turn off "Remember on this device", Chrome forgets all of it when it closes |
+| Chrome extension | The provider you chose, whether you use the backend, and for each provider your API key, model and base URL | You remove the key in Settings or remove the extension. If you turn off "Remember on this device", Chrome forgets all of it when it closes |
 | Chrome extension | What you picked in the right-click menu | The side panel opens, or Chrome closes |
 | Chrome extension, in memory only | The last check of each window: what was checked, with the page's text or the image, the result and what the look-ups found. It is there so that closing the panel loses nothing | You press "New check" or "Stop", start another check, close the window or close Chrome |
+| Chrome extension without the backend, in memory only | The last 20 answers, so the same check is not paid for twice: analyses, descriptions of images, and what look-ups found, with the quotes in them | Newer ones take their place, or you close Chrome |
 | Web app | The same provider settings | You close the tab. If you turn on "Remember on this device", they stay until you remove them |
 | Mobile app | The same provider settings, in the iOS Keychain or Android's encrypted storage | You remove the key in Settings. iOS can keep the other settings after you delete the app |
 | Chrome extension and web app | The AI provider you agreed to send things to | You agree to another one, clear the app's data or remove the extension |
@@ -41,11 +42,11 @@ The backend keeps nothing on disk. It uses temporary files in two cases and dele
 
 ## What is sent, and to whom
 
-**The backend on your computer.** The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
+**The backend on your computer,** if you use it. The extension contacts it only after you turn it on in Settings. The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
 
 **The AI provider you choose.** Over HTTPS, unless you set up a model or server of your own without it. It receives:
 
-- your API key
+- your API key, in a request header
 - the text you check, or the text of the page, up to about 24,000 characters. It is usually sent twice, because a second request reviews the first answer
 - the address and title of the page, if there is one, and which app you use
 - an image you check, with its file name, or the sound of a video
@@ -55,16 +56,16 @@ If you choose OpenRouter, it passes requests on to the company that runs the mod
 
 What a provider does with this, and how long it keeps it, is set by its own terms and your account settings. Some use what you send to train their models, most often on free plans. Read your provider's terms before you check anything private.
 
-**Search services and websites.** Up to three claims per check are looked up. You can turn this off in Settings, and still look up a claim yourself by pressing its button. The backend then sends:
+**Search services and websites.** Up to three claims per check are looked up. You can turn this off in Settings, and still look up a claim yourself by pressing its button. Then these are sent, by the backend or, without it, by the extension:
 
 - search words taken from the claim to Wikipedia
 - the same words to Europe PMC, for claims about health, science or climate
-- the same words to SerpApi, only if you set a SerpApi key on the backend
-- requests to the pages that were found, up to 12 per claim, plus the sources that Wikipedia cites when no wider web search is available
+- with the backend, the same words to SerpApi, only if you set a SerpApi key there
+- with the backend, requests to the pages that were found, up to 12 per claim, plus the sources that Wikipedia cites when no wider web search is available
 
 These services see your IP address, as with any visit. They do not receive your API key or cookies, and we do not send them your page's address.
 
-**The site you check.** If you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it, without your cookies.
+**The site you check.** Without the backend, the extension only reads the page you have open, and doesn't open links. With it, if you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it if you use one, without your cookies.
 
 **Nobody else.** All apps have their typefaces and scripts built in, so opening them contacts no other site.
 

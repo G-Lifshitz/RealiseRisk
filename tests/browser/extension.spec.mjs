@@ -1,6 +1,6 @@
 // What only the extension does: working with the page it is opened on.
 import { expect, test, workerOf } from './fixtures.mjs';
-import { button, expectResult, headlineOf, hintOf, KEYS, POSTER, saveKey, start, STORY } from './steps.mjs';
+import { button, checkText, expectResult, headlineOf, hintOf, KEYS, openSettings, POSTER, saveKey, settingsOf, start, STORY } from './steps.mjs';
 
 test('checks the open page as the reader sees it, without what they typed', async ({ open, context }) => {
   const sent = [];
@@ -70,4 +70,34 @@ test('says what to do when an image from the right-click menu is out of reach', 
   const panel = await open();
   await rightClick(context, { menuItemId: 'image', srcUrl: 'blob:http://news.example/3f1c' });
   await expect(hintOf(panel)).toContainText('Copy it and paste it here, or save it and choose the file.');
+});
+
+/** Settings of the extension, as they are stored. */
+const keep = async (context, settings) => (await workerOf(context)).evaluate(
+  value => chrome.storage.local.set({ 'realiserisk-ai': value }), settings,
+);
+
+test('the backend can be turned on in Settings, which brings back every provider', async ({ open, context }) => {
+  await keep(context, { backend: false });
+  const panel = await open();
+  await openSettings(panel);
+  const settings = settingsOf(panel);
+  await expect(settings.locator('.set-provs label')).toHaveCount(3);
+  await settings.getByLabel('Use the RealiseRisk backend on this computer').check();
+  await expect(settings.getByRole('radio', { name: 'Mistral' })).toBeVisible();
+  await expect(settings.getByLabel('Use the RealiseRisk backend on this computer')).toBeFocused();
+  await settings.getByRole('radio', { name: 'OpenAI', exact: true }).check();
+  await expect(settings.getByText('It goes to the RealiseRisk backend on this computer, which sends it only to OpenAI.')).toBeVisible();
+  await settings.getByRole('radio', { name: 'Mistral' }).check();
+  await settings.getByLabel('Use the RealiseRisk backend on this computer').uncheck();
+  await expect(settings.locator('.set-provs label')).toHaveCount(3);
+  await expect(settings.getByRole('radio', { name: 'OpenRouter' })).toBeChecked();
+});
+
+test('settings from before the extension worked alone keep using the backend', async ({ open, context, backend }) => {
+  await keep(context, { provider: 'openai', saved: { openai: { key: KEYS.works } } });
+  const panel = await open();
+  await checkText(panel);
+  await expectResult(panel, STORY, 'high');
+  expect((await backend.seen()).sent.length).toBeGreaterThan(0);
 });

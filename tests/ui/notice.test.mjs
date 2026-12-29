@@ -40,6 +40,13 @@ test('even a local model leads to searches, unless they are turned off', () => {
   assert.doesNotMatch(words(receiver('ollama'), { lookUp: false }), /Wikipedia/);
 });
 
+test('without the backend, it names what can be checked and searched then', () => {
+  const direct = words(receiver('openai'), { lookUp: true, readsPages: true, isDirect: true });
+  assert.match(direct, /the text of a page, text you paste, or an image\./);
+  assert.match(direct, /Search words from its claims go to Wikipedia and, for health and science, to Europe PMC\./);
+  assert.doesNotMatch(direct, /video|link/);
+});
+
 test('another receiver has another key, another model does not', () => {
   const key = (...of) => receiverKey(receiver(...of));
   assert.equal(key('openai'), key('openai', { model: 'gpt-x' }));

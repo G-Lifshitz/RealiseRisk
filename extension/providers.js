@@ -28,6 +28,7 @@ export class ProviderError extends Error {
 
 const list = value => (Array.isArray(value) ? value : []);
 const join = blocks => blocks.map(block => (typeof block.text === 'string' ? block.text : '')).join('');
+const last = (events, find) => events.reduce((found, event) => find(event) ?? found, undefined);
 const dataUrl = ({ type, data }) => `data:${type};base64,${data}`;
 
 /**
@@ -65,9 +66,13 @@ const OPENAI = {
       ...(takesMarks(model) ? ONLY_MARKED : { prompt_cache_key: 'realiserisk' }),
       max_output_tokens: MAX_TOKENS,
       store: false,
+      stream: true,
       ...(schema && { text: { format: { type: 'json_schema', name: 'result', schema, strict: true } } }),
     },
   }),
+  /** The last event has the whole answer. */
+  gather: events => last(events, ({ type, response }) => (type === 'error' ? { status: 'failed' }
+    : ['response.completed', 'response.incomplete', 'response.failed'].includes(type) ? response : undefined)),
   read(data) {
     const blocks = list(data.output).filter(item => item?.type === 'message').flatMap(item => list(item.content));
     const reason = data.incomplete_details?.reason;
@@ -86,6 +91,8 @@ const WITH_FALLBACK = [
   'claude-opus-5-6', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-6', 'claude-sonnet-5-5',
 ];
 
+const ANTHROPIC_ERRORS = { overloaded_error: 529, rate_limit_error: 429, billing_error: 402, timeout_error: 504 };
+
 const ANTHROPIC = {
   name: 'Claude (Anthropic)',
   url: 'https://api.anthropic.com/v1',
@@ -102,6 +109,7 @@ const ANTHROPIC = {
     body: {
       model,
       max_tokens: MAX_TOKENS,
+      stream: true,
       system: [{ type: 'text', text: instructions, ...(isWorthKeeping(instructions) && { cache_control: { type: 'ephemeral' } }) }],
       messages: [{ role: 'user', content: [
         ...(image ? [{ type: 'image', source: { type: 'base64', media_type: image.type, data: image.data } }] : []),
@@ -111,10 +119,31 @@ const ANTHROPIC = {
       ...(WITH_FALLBACK.includes(model) && { fallbacks: 'default' }),
     },
   }),
+  gather(events) {
+    const { error } = events.find(({ type }) => type === 'error') ?? {};
+    if (error) return { error };
+    const message = { content: [] };
+    let isWhole = false;
+    for (const { type, message: start, index, content_block: block, delta, usage } of events) {
+      if (type === 'message_start') Object.assign(message, { model: start.model, usage: start.usage });
+      if (type === 'content_block_start') {
+        message.content[index] = { ...block };
+        if (block.type === 'fallback') message.model = block.to.model;
+      }
+      if (type === 'content_block_delta' && delta.type === 'text_delta') message.content[index].text += delta.text;
+      if (type === 'message_delta') {
+        message.stop_reason = delta.stop_reason;
+        message.usage = { ...message.usage, ...usage }; // totals, not what was added
+      }
+      if (type === 'message_stop') isWhole = true;
+    }
+    return isWhole ? message : undefined;
+  },
   read(data) {
     const stop = data.stop_reason;
     return {
       text: join(list(data.content).filter(block => block?.type === 'text').slice(-1)),
+      error: data.error && { status: ANTHROPIC_ERRORS[data.error.type] ?? 500, body: data.error },
       isCut: stop === 'max_tokens',
       isRefused: stop === 'refusal',
       isBroken: stop === 'schema_enforcement_failed',
@@ -143,9 +172,22 @@ const OPENROUTER = {
         ...(takesMarks(model) && ONLY_MARKED),
         session_id: 'realiserisk', // sends every check to the same company, which has the instructions already
         max_tokens: MAX_TOKENS,
+        stream: true,
         ...(schema && { response_format: { type: 'json_schema', json_schema: { name: 'result', schema, strict: true } } }),
       },
     };
+  },
+  gather(events) {
+    const choices = events.map(({ choices: [choice] = [] }) => choice).filter(Boolean);
+    const written = name => choices.map(({ delta }) => delta?.[name] ?? '').join('');
+    const error = last(events, event => event.error);
+    const reason = last(choices, choice => choice.finish_reason ?? undefined);
+    return error || reason ? {
+      error,
+      model: last(events, event => event.model),
+      usage: last(events, event => event.usage ?? undefined),
+      choices: [{ finish_reason: reason, message: { content: written('content'), refusal: written('refusal') } }],
+    } : undefined;
   },
   read(data) {
     const choice = list(data.choices)[0] ?? {};
@@ -161,6 +203,11 @@ const OPENROUTER = {
   },
 };
 
+/**
+ * Answers come in pieces, because that is what lets Stop end them: OpenRouter only stops, and stops charging, when it can
+ * see that nobody is reading any more. `gather` puts the pieces together to what `read` takes, or gives nothing when the
+ * end is missing.
+ */
 const PROVIDERS = { openrouter: OPENROUTER, openai: OPENAI, anthropic: ANTHROPIC };
 
 // ── Errors ──
@@ -236,39 +283,77 @@ export const pause = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', stop, { once: true });
 });
 
+/** What `promise` gives, or an error as soon as `signal` says to stop. */
+export const untilAborted = (promise, signal) => new Promise((resolve, reject) => {
+  const stop = () => reject(signal.reason);
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop, { once: true });
+  promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop));
+});
+
+const parse = text => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+/** The events of an answer that came in pieces. Other lines only keep the connection open. */
+const eventsIn = text => text.split('\n').filter(line => line.startsWith('data:')).map(line => parse(line.slice(5)))
+  .filter(event => event && typeof event === 'object');
+
 async function fetchJson(provider, key, { path, headers, body }, { signal, timeoutMs = TIMEOUT_MS }) {
   const timer = AbortSignal.timeout(timeoutMs);
+  const stopping = signal ? AbortSignal.any([signal, timer]) : timer;
+  stopping.throwIfAborted();
+  const connection = new AbortController();
   let res;
   let text;
   try {
-    res = await fetch(provider.url + path, {
+    const response = fetch(provider.url + path, {
       method: body ? 'POST' : 'GET',
       headers: { ...provider.headers(key), ...headers, ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
-      signal: signal ? AbortSignal.any([signal, timer]) : timer,
+      signal: connection.signal,
       redirect: 'error', // so a key only ever goes to the host it was meant for
       credentials: 'omit',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
     });
-    text = await res.text();
+    // For an extension, Chrome only hangs up on an answer that has begun. Before that it lets the request go on unseen,
+    // and the provider would write and charge for all of it.
+    stopping.addEventListener('abort', () => response.then(() => connection.abort(), () => {}), { once: true });
+    res = await untilAborted(response, stopping);
+    text = await untilAborted(res.text(), stopping);
   } catch {
     signal?.throwIfAborted();
     throw timer.aborted ? timedOut(provider.name) : new ProviderError(
       'provider_unavailable', `Could not connect to ${provider.name}. Check your internet connection, then try again.`,
     );
   }
+  if (!res.headers.get('content-type')?.startsWith('text/event-stream')) return { res, data: parse(text) };
   try {
-    return { res, data: JSON.parse(text) };
+    const data = provider.gather(eventsIn(text));
+    if (data) return { res, data };
   } catch {
-    return { res, data: null };
+    // events that don't fit together
   }
+  throw new ProviderError('provider_unavailable', `${provider.name} stopped before its answer was complete. Try again.`, res.status);
 }
+
+/** OpenAI only sends pieces of its newest models' answers to organizations that showed who they are. */
+const mayNotStream = data => data?.error?.param === 'stream' || /verified to stream/i.test(data?.error?.message);
 
 /** Send a request and return the JSON object. Tries once more when the provider is busy. */
 async function send(provider, key, request, options) {
   for (let isRetry = false; ; isRetry = true) {
-    const { res, data } = await fetchJson(provider, key, request, options);
+    let { res, data } = await fetchJson(provider, key, request, options);
+    if (res.status === 400 && request.body?.stream && mayNotStream(data)) {
+      const { stream, ...body } = request.body;
+      request = { ...request, body };
+      ({ res, data } = await fetchJson(provider, key, request, options));
+    }
     if (res.ok) {
       if (data && typeof data === 'object') return data;
       throw new ProviderError('provider_unavailable',
@@ -303,13 +388,7 @@ function providerFor(id, key) {
 // ── Answers ──
 
 /** The JSON object in a reply, or null. Text around it is ignored, because another try costs money. */
-function readJson(text) {
-  try {
-    return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-  } catch {
-    return null;
-  }
-}
+const readJson = text => parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 
 function readAnswer(provider, data, hasImage, keepText) {
   const { name } = provider;
@@ -381,7 +460,8 @@ async function readImage(blob) {
  * no extra ones, no $ref. The answer still has to be checked, since not every model follows it.
  * inWords: describe the format in the instructions from the start, for a model that did not keep to it before.
  * keepText: when the answer is not JSON, give it back as { answer: null, text } instead of asking once more.
- * signal: stops the call, with an AbortError. The provider may still finish the answer and charge for it.
+ * signal: stops the call, with an AbortError. The provider sees that too, but may charge for what it had written, or for all
+ * of it: https://openrouter.ai/docs/api/reference/streaming.md lists the companies that go on anyway.
  *
  * Call this from a page of the extension: Chrome stops the background worker when an answer takes over 30 seconds.
  *
@@ -415,7 +495,8 @@ export async function ask({
     return await attempt({ instructions: withSchema(instructions, schema) });
   } catch (e) {
     if (e instanceof ProviderError) {
-      if (e.code === 'timeout') count.add(); // the provider may have finished the answer and charged for it
+      // The provider may have finished the answer, or a part of it, and charged for that.
+      if (e.code === 'timeout' || e.status === 200) count.add();
       e.usage = count.used;
     }
     throw e;

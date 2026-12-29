@@ -1,0 +1,235 @@
+[
+{
+ "name": "no sign of either",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{"name": "an empty page", "given": "", "gives": {"bylinePresent": false, "datePresent": false}},
+{
+ "name": "author in the metadata",
+ "given": "<!doctype html><html><head><title>Bridge</title><meta name=\"author\" content=\"Jane Doe\"></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": false
+ }
+},
+{
+ "name": "metadata by property, in capitals",
+ "given": "<!doctype html><html><head><title>Bridge</title><meta property=\"Article:Author\" content=\"Jane Doe\"><meta property=\"article:published_time\" content=\"2031-05-03T08:00:00Z\"></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": true
+ }
+},
+{
+ "name": "a link to a Facebook page is no author",
+ "given": "<!doctype html><html><head><title>Bridge</title><meta property=\"article:author\" content=\"https://www.facebook.com/thenote\"></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "the name of an account is no author",
+ "given": "<!doctype html><html><head><title>Bridge</title><meta name=\"author\" content=\" Admin \"></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "a date without a number is none",
+ "given": "<!doctype html><html><head><title>Bridge</title><meta name=\"date\" content=\"today\"></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "structured data",
+ "given": "<!doctype html><html><head><title>Bridge</title><script type=\"application/ld+json\">{\"@type\": \"NewsArticle\", \"author\": {\"@type\": \"Person\", \"name\": \"Jane Doe\"}, \"datePublished\": \"2031-05-03\"}</script></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": true
+ }
+},
+{
+ "name": "structured data, several authors as text",
+ "given": "<!doctype html><html><head><title>Bridge</title><script type=\"application/ld+json\">{\"@type\": [\"Thing\", \"BlogPosting\"], \"author\": [\"admin\", \"ישראל ישראלי\"]}</script></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": false
+ }
+},
+{
+ "name": "structured data in a graph",
+ "given": "<!doctype html><html><head><title>Bridge</title><script type=\"application/ld+json\">[{\"@graph\": [{\"@type\": \"WebSite\", \"author\": \"Jane Doe\"}, {\"@type\": \"Report\", \"author\": [{\"name\": \"José Ñandú\"}], \"datePublished\": \"\"}]}]</script></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": false
+ }
+},
+{
+ "name": "structured data about something else",
+ "given": "<!doctype html><html><head><title>Bridge</title><script type=\"application/ld+json\">{\"@type\": \"Product\", \"author\": {\"name\": \"Jane Doe\"}, \"datePublished\": \"2031-05-03\"}</script></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "broken structured data",
+ "given": "<!doctype html><html><head><title>Bridge</title><script type=\"application/ld+json\">{broken</script></head><body><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html><script type=\"application/ld+json\">{\"@type\": \"NewsArticle\", \"author\": null}</script>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "a byline in the text",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>By Jane Doe, May 3, 2031</p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": true
+ }
+},
+{
+ "name": "the name is a link of its own",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><div class=\"meta\">\n By \n<a href=\"/jane\">Jane  van der Berg</a> | 3 May 2031</div><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": true
+ }
+},
+{
+ "name": "a Hebrew byline",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>מאת: דנה כהן, 3.5.2031</p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": true
+ }
+},
+{
+ "name": "a link to the author",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><a rel=\"author nofollow\" href=\"/jane\">Jane Doe</a><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": false
+ }
+},
+{
+ "name": "a link to the author without a name",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><a rel=\"author\" href=\"/jane\">7</a><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": null,
+  "datePresent": false
+ }
+},
+{
+ "name": "microdata",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><span itemprop=\"author\" content=\"Jane Doe\"></span><span itemprop=\"datePublished\" content=\"2031-05-03\"></span><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": true
+ }
+},
+{
+ "name": "the time of an article",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><article><time datetime=\"2031-05-03\">Tuesday</time></article><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": true
+ }
+},
+{
+ "name": "the time in the text of an article",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><main><time>3 May</time></main><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": true
+ }
+},
+{
+ "name": "a time that may be today's",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><header><time datetime=\"2031-05-03\">Today</time></header><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": null
+ }
+},
+{
+ "name": "a date somewhere in the text",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>Published on 3 May 2031</p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": null
+ }
+},
+{
+ "name": "something called a byline",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><div class=\"article-byline\">The Note team</div><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": null,
+  "datePresent": false
+ }
+},
+{
+ "name": "words that may be a byline",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>Photos by Jane Doe for the Note</p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": null,
+  "datePresent": false
+ }
+},
+{
+ "name": "words that only look like one",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>It was a rise caused by the new road.</p><p>Powered by wordpress</p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "By The Numbers",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>By The Numbers</p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": null,
+  "datePresent": false
+ }
+},
+{
+ "name": "what is in a footer, a menu or beside the article does not count",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><nav>By Jane Doe</nav><aside><time>2031</time></aside><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p><footer class=\"author\">By Jane Doe, May 3, 2031</footer></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "what is in a script or a template does not count",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><script>By Jane Doe</script><template><p>By Jane Doe</p></template><noscript><p>By Jane Doe</p></noscript><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+},
+{
+ "name": "a comment in the code",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><!-- By Jane Doe --><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p></body></html>",
+ "gives": {
+  "bylinePresent": true,
+  "datePresent": false
+ }
+},
+{
+ "name": "further down it belongs to something else",
+ "given": "<!doctype html><html><head><title>Bridge</title></head><body><p>Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. Tea is old. </p><p>The council voted on Tuesday to close the bridge for two years while it is repaired. The council voted on Tuesday to close the bridge for two years while it is repaired. </p><p>By Jane Doe, May 3, 2031</p></body></html>",
+ "gives": {
+  "bylinePresent": false,
+  "datePresent": false
+ }
+}
+]

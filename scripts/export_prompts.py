@@ -1,9 +1,9 @@
 """
 Copy what the extension needs to know from the backend: the instructions, the wording of messages, the formats of
-answers, the prices, the words that show whether a quote was cut off from what changes its meaning, and what kind of source
-a site is. Python is the original. Run this after changing any of them:
+answers, the prices, the providers it can call itself, the words that show whether a quote was cut off from what changes
+its meaning, and what kind of source a site is. Python is the original. Run this after changing any of them:
 
-    python scripts/export_prompts.py            # writes the four files that exported() names, in extension/
+    python scripts/export_prompts.py            # writes the files that exported() names, in extension/
     python scripts/export_prompts.py --check    # changes nothing, and fails if a copy is out of date
 """
 from __future__ import annotations
@@ -22,8 +22,10 @@ from backend.models import ImageDescription, ModelAnalysis, Review, SourceReadin
 from backend.prompts.definitions import SOURCE_TYPE  # noqa: E402
 from backend.prompts.wording import WORDING  # noqa: E402
 from backend.providers import usage  # noqa: E402
+from backend.providers.registry import PROVIDERS  # noqa: E402
 from backend.providers.schema import portable_schema  # noqa: E402
 
+_DIRECT = ("openrouter", "openai", "anthropic")  # as in extension/providers.js, in the order that Settings shows them
 _FORMATS = {"analysis": ModelAnalysis, "review": Review, "image": ImageDescription, "sources": SourceReading}
 
 
@@ -41,7 +43,7 @@ def _image_wording() -> Dict[str, str]:
     }
 
 
-def exported() -> Dict[str, Dict[str, Any]]:
+def exported() -> Dict[str, Any]:
     """What belongs in each file."""
     return {
         "prompts.json": {
@@ -62,6 +64,7 @@ def exported() -> Dict[str, Dict[str, Any]]:
             },
         },
         "prices.json": {"tokens": usage.PRICES, "long": usage.LONG_PRICES, "search": usage.SEARCH_PRICE},
+        "providers.json": [{**PROVIDERS[name].public(server_key=False), "server_address": None} for name in _DIRECT],
         "cutoff_words.json": {"words": WORDS, "others": OTHERS},
         "sites.json": {
             "posts": crosscheck._POSTS,

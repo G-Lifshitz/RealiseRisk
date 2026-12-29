@@ -1,7 +1,6 @@
-// The background worker: opens the panel, and runs the checks so that they go on when the panel is closed.
+// The background worker: opens the panel, and passes what it asks for on to the hidden page that runs the checks.
 import './settings.js';
-import { Keeper } from './keeper.js';
-import { analyzeWith, checkWith } from './ui/api.js';
+import { keyOf } from './keeper.js';
 
 const MENU = {
   text: { title: 'Check selection with RealiseRisk', contexts: ['selection'], value: info => info.selectionText },
@@ -30,43 +29,58 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (value) return open(tab, { kind, value });
 });
 
-/** Chrome ends a worker after 30 quiet seconds, even while it waits for an answer. Asking Chrome anything counts as noise. */
-async function awake(promise) {
-  const noise = setInterval(() => chrome.runtime.getPlatformInfo(), 20_000);
-  try {
-    return await promise;
-  } finally {
-    clearInterval(noise);
-  }
+// ── The hidden page, see offscreen.js ──
+
+const HIDDEN = chrome.runtime.getURL('offscreen.html');
+const isHiddenOpen = async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
+let opening = null;
+
+async function openHidden() {
+  if (!opening && await isHiddenOpen()) return;
+  opening ??= chrome.offscreen.createDocument({
+    url: HIDDEN,
+    reasons: ['DOM_PARSER'],
+    justification: 'Finds the article on the page you check, and waits for the AI\u2019s answer about it, which can take minutes.',
+  }).finally(() => { opening = null; });
+  await opening;
 }
 
+async function askHidden(message) {
+  for (let tries = 0; tries < 2; tries++) { // it may have been closing just then
+    await openHidden();
+    const answer = await chrome.runtime.sendMessage({ ...message, to: 'offscreen' }).catch(() => null);
+    if (answer) return answer;
+  }
+  throw new Error('Chrome could not start the check. Try again.');
+}
+
+// ── Messages ──
+
 const { session } = chrome.storage;
-const keeper = new Keeper({
-  awake,
-  store: {
-    get: async key => (await session.get(key))[key],
-    set: (key, value) => session.set({ [key]: value }),
-    remove: key => session.remove(key),
-  },
-  lookUp: checkWith(RealiseRiskSettings),
-  async analyze({ html, ...input }) {
-    if (input.kind === 'image') {
-      const blob = await (await fetch(input.value)).blob();
-      input.value = new File([blob], input.name, { type: blob.type });
-    }
-    return analyzeWith(RealiseRiskSettings, 'extension', { pageHtml: () => html })(input);
-  },
-});
+const STORE = {
+  get: async key => (await session.get(key))[key],
+  set: (key, value) => session.set({ [key]: value }),
+  remove: key => session.remove(key),
+};
 
 /** The panel asks for { do: 'open' | 'start' | 'check' | 'stop', windowId, ... } and then watches what is kept. */
+async function pass({ do: what, windowId, ...rest }) {
+  const isWork = ['start', 'check'].includes(what);
+  if (!isWork && !await isHiddenOpen() && !await STORE.get(keyOf(windowId))) return { value: null }; // nothing runs or is kept
+  const route = isWork ? await RealiseRiskSettings.route() : undefined;
+  return askHidden({ do: what, windowId, ...rest, route });
+}
+
 chrome.runtime.onMessage.addListener((message, sender, answer) => {
-  const { do: what, windowId, ...rest } = message;
-  if (sender.id !== chrome.runtime.id || !['open', 'start', 'check', 'stop'].includes(what)) return false;
-  keeper[what](windowId, rest).then(value => answer({ value }), e => answer({ error: e.message }));
+  if (sender.id !== chrome.runtime.id) return false;
+  const isStore = Object.hasOwn(STORE, message.store ?? '') && sender.url === HIDDEN;
+  if (!isStore && !['open', 'start', 'check', 'stop'].includes(message.do)) return false;
+  const work = isStore ? STORE[message.store](message.key, message.value).then(value => ({ value })) : pass(message);
+  work.then(answer, e => answer({ error: e.message }));
   return true; // the answer comes later
 });
 
 chrome.windows.onRemoved.addListener(async windowId => {
-  await keeper.stop(windowId);
-  await session.remove(`clicked:${windowId}`);
+  if (await isHiddenOpen()) await askHidden({ do: 'stop', windowId });
+  await session.remove([keyOf(windowId), `clicked:${windowId}`]);
 });

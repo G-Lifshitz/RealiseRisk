@@ -1,6 +1,6 @@
 """
 Examples in tests/shared/ that the backend and the extension must answer in exactly the same way. tests/ui/shared.test.mjs
-runs the same files. Each example has what is `given` and what it `gives`.
+runs the same files, except pages.json: tests/browser/reader.spec.mjs runs that one, in Chrome. Each example has what is `given` and what it `gives`.
 
 After a rule or the wording changed on purpose, write what the backend gives now, and read the difference before committing:
 
@@ -122,9 +122,9 @@ def review(given: Dict[str, Any]) -> Dict[str, Any]:
     return {**{name: after[name] for name in result}, "claims": claims}
 
 
-def byline(given: str) -> Dict[str, Any]:
-    found = bylines.in_text(given)
-    return {"bylinePresent": found[0], "datePresent": found[1]}
+def byline(given: str, find: Callable[[str], Any] = bylines.in_text) -> Dict[str, Any]:
+    author, date = find(given)
+    return {"bylinePresent": author, "datePresent": date}
 
 
 def cost(given: Dict[str, Any]) -> Any:
@@ -232,6 +232,7 @@ EXAMPLES: Dict[str, Callable[[Any], Any]] = {
     "review": review,
     "style": lambda given: run_heuristics(given)[1],
     "bylines": byline,
+    "pages": lambda given: byline(given, bylines.in_page),
     "cuts": lambda given: cut_at_sentence(given["text"], given["limit"]),
     "costs": cost,
     "checks": check,

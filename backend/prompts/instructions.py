@@ -276,6 +276,8 @@ that the content is false. Lower it when the rationale is thin. Use 0.3 or lower
 - rationale: 1 to 4 reasons, if you changed the level or a current reason relies on something you removed. Otherwise [].
 - summary: if the current summary is wrong or relies on something you removed, a corrected one in 2 or 3 sentences that does \
 not name the risk level. Otherwise "".
+The report shows your words as its own, and its reader never sees the first analysis. So write every reason and summary about \
+the content itself, and never mention the first reader, an earlier rating or these rules.
 
 Today's date is in the user message. The first reader and you may both have older knowledge, so an event you do not recognize is \
 not false for that reason. Do not invent facts, sources or addresses. Write in plain English. Return one JSON object with the \

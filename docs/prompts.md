@@ -55,7 +55,7 @@ python -m backend.evals.costs            # add --calls to list every AI call
 
 **Quotes.** Each claim has a `quote`. Code finds it in the source, ignoring case, spacing, accents and quote-mark style, and replaces it with the exact source text. Claims that can't be found are left out, and the result says so. If none can be found, the analysis is retried once. Image claims are kept with an empty quote when the text isn't in the picture, because a picture can make a claim without words.
 
-**Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
+**Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. The reasons are shown as the report's own, so they may not mention the first pass, and code removes it if they do. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
 
 **Sources.** The model reads passages from up to 8 pages, and readers can check its work:
 

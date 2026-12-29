@@ -84,5 +84,5 @@ const useStyles = makeStyles(({ C, F, type }) => ({
   from: { ...type.soft, fontSize: 13, marginBottom: 3 },
   title: { fontFamily: F.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: C.ink },
   text: type.body,
-  line: { height: 1, marginVertical: 9, borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: C.edge },
+  line: { height: 12, marginBottom: 5, borderBottomWidth: 1.5, borderStyle: 'dashed', borderColor: C.edge },
 }));

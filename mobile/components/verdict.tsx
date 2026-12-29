@@ -146,6 +146,6 @@ const useStyles = makeStyles(({ C, F, isTabloid, type }) => ({
   small: { fontSize: 13.5, lineHeight: 19, flexShrink: 1 },
   key: { width: 34, height: 10 },
   listed: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, marginTop: 4 },
-  dots: { flex: 1, height: 1, marginBottom: 6, borderTopWidth: 1.5, borderStyle: 'dotted', borderColor: '#888' },
+  dots: { flex: 1, height: 8, marginBottom: 6, borderBottomWidth: 1.5, borderStyle: 'dotted', borderColor: '#888' },
   stands: { backgroundColor: '#ffd84a' },
 }));

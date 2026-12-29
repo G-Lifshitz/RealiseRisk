@@ -2,6 +2,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { LOOKS, LookId } from './looks';
+
 export const API = Platform.OS === 'android' ? 'http://10.0.2.2:8000' : 'http://localhost:8000';
 
 /** On phones keys always go to the system's secure storage. In a browser the user chooses. */
@@ -106,6 +108,18 @@ export async function looksUp(): Promise<boolean> {
 export async function setLooksUp(on: boolean): Promise<void> {
   if (CAN_FORGET) localStorage.setItem(LOOK_UP_ENTRY, on ? 'on' : 'off');
   else await SecureStore.setItemAsync(LOOK_UP_ENTRY, on ? 'on' : 'off');
+}
+
+const LOOK_ENTRY = 'realiserisk-look';
+
+export async function savedLook(): Promise<LookId> {
+  const saved = CAN_FORGET ? localStorage.getItem(LOOK_ENTRY) : await SecureStore.getItemAsync(LOOK_ENTRY);
+  return LOOKS.find(id => id === saved) ?? LOOKS[0];
+}
+
+export async function saveLook(id: LookId): Promise<void> {
+  if (CAN_FORGET) localStorage.setItem(LOOK_ENTRY, id);
+  else await SecureStore.setItemAsync(LOOK_ENTRY, id);
 }
 
 // ── Backend ──

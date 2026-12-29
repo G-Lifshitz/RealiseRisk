@@ -2,7 +2,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  BackHandler, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View,
+  BackHandler, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,9 +12,11 @@ import { Kinds } from '@/components/kinds';
 import { Link } from '@/components/link';
 import { Logo } from '@/components/logo';
 import { MarkedText, Phase } from '@/components/marked-text';
+import { Paper } from '@/components/paper';
 import { Pile } from '@/components/pile';
+import { Printer } from '@/components/printer';
 import { SettingsPanel } from '@/components/settings-panel';
-import { COLORS, FONTS, PAD, type, useTextSize } from '@/components/theme';
+import { makeStyles, useLook, useTextSize } from '@/components/theme';
 import { Verdict } from '@/components/verdict';
 import { analyze, checkClaim, Doc, findSample, Kind, LookUp, Mark, Picture, Sample, SAMPLES } from '@/lib/analyze';
 import { ApiError, looksUp } from '@/lib/settings';
@@ -31,6 +33,8 @@ const AT_ONCE = 2; // look-ups running at the same time
 interface Check { doc: Doc; phase: Phase; sample?: Sample; sourceUrl?: string }
 
 export default function Screen() {
+  const s = useStyles();
+  const { C, isTabloid, type } = useLook();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const textSize = useTextSize();
@@ -219,13 +223,15 @@ export default function Screen() {
   const isRunning = Boolean(check || pieces);
   const missing: string[] = isDone ? missingFrom(doc!, kind) as string[] : [];
 
+  const isRed = isWaiting && isTabloid; // the tabloid's wait is a red page
+
   return (
-    <KeyboardAvoidingView style={[s.table, { paddingTop: insets.top }]} behavior="padding">
-      <View style={s.header}>
+    <KeyboardAvoidingView style={[s.table, isRed && s.red]} behavior="padding">
+      <View style={[s.header, { paddingTop: insets.top + 12 }]}>
         <Logo />
         <View style={s.tools}>
-          {isDone && <Link text="New check" onPress={back} />}
-          <Link text="Settings" expanded={settingsOpen} onPress={() => toggleSettings(!settingsOpen)} />
+          {isDone && <Link onBar text="New check" onPress={back} />}
+          <Link onBar text="Settings" expanded={settingsOpen} onPress={() => toggleSettings(!settingsOpen)} />
         </View>
       </View>
 
@@ -234,133 +240,153 @@ export default function Screen() {
         automaticallyAdjustKeyboardInsets={false} scrollEventThrottle={32}
         onScroll={e => { scrolled.current = e.nativeEvent.contentOffset.y; }}
       >
-        {isRunning ? (
+        <Grow open={settingsOpen}><SettingsPanel onClose={() => toggleSettings(false)} /></Grow>
+        {isRunning && (
           <Verdict
             status={found.length ? `Marking. ${found.length} ${found.length === 1 ? 'claim' : 'claims'} so far` : status}
-            result={isDone ? doc!.result : null} isSample={Boolean(check?.sample)} claims={found} lookUps={lookUps}
+            isWaiting={isWaiting} result={isDone ? doc!.result : null} isSample={Boolean(check?.sample)} claims={found} lookUps={lookUps}
             openKey={openKey} isChecked={isChecked} onToggle={toggle}
           />
-        ) : <Kinds kind={kind} onChange={changeKind} />}
+        )}
 
-        <Grow open={settingsOpen}><SettingsPanel onClose={() => toggleSettings(false)} /></Grow>
-
-        <View style={[s.strip, !isRunning && s.input]}>
-          {isRunning && kind !== 'text' && (
-            <View style={s.source}>
-              {kind === 'image' && picture && <Image source={{ uri: picture.uri }} style={s.thumb} resizeMode="contain" />}
-              <Text style={[type.soft, s.fill]}>{kind === 'url' ? url.trim() : 'Text found in this image'}</Text>
-            </View>
-          )}
-          {pieces ? <Pile pieces={pieces} /> : check && doc ? (
-            <>
-              <Grow open={missing.length > 0}><Missing items={missing} /></Grow>
-              <MarkedText
-                doc={doc} phase={check.phase} openKey={openKey} ticked={ticked} lookUps={lookUps}
-                onLookUp={claim => request.current && lookUpClaim(claim, request.current, check.sample, check.sourceUrl)}
-                onToggle={toggle} onTick={tick} onOpened={showPassage}
-                onMark={claim => setFound(old => [...old, claim])} onMarked={finish}
-              />
-              {isDone && <Facts doc={doc} />}
-              {isDone && <View style={s.end}><Link text="Check something else" onPress={back} /></View>}
-            </>
-          ) : (
-            <>
-              {kind === 'text' && (
-                <TextInput
-                  style={[s.text, textSize, { minHeight: textSize.lineHeight * 5 }]} value={text} onChangeText={value => { setText(value); setWarning(null); }}
-                  placeholder="Paste the text you want to check" placeholderTextColor={COLORS.unread} selectionColor={COLORS.amber}
-                  accessibilityLabel="Text to check" multiline scrollEnabled={false} allowFontScaling={false} textAlignVertical="top"
+        <View style={isRunning && !isWaiting && s.second}>
+          <Paper style={[isWaiting && s.waiting, isRed && s.red]}>
+            {isRunning && kind !== 'text' && (
+              <View style={s.source}>
+                {kind === 'image' && picture && <Image source={{ uri: picture.uri }} style={s.thumb} resizeMode="contain" />}
+                <Text style={[type.soft, s.fill, isRed && s.onRed]} numberOfLines={isWaiting ? 1 : undefined}>
+                  {kind === 'url' ? url.trim() : 'Text found in this image'}
+                </Text>
+              </View>
+            )}
+            {pieces ? (isTabloid ? <Pile pieces={pieces} /> : <Printer pieces={pieces} />) : check && doc ? (
+              <>
+                <Grow open={missing.length > 0}><Missing items={missing} /></Grow>
+                <MarkedText
+                  key={isTabloid ? 'tabloid' : 'receipts'} // the lines break elsewhere in another font
+                  doc={doc} phase={check.phase} openKey={openKey} ticked={ticked} lookUps={lookUps}
+                  onLookUp={claim => request.current && lookUpClaim(claim, request.current, check.sample, check.sourceUrl)}
+                  onToggle={toggle} onTick={tick} onOpened={showPassage}
+                  onMark={claim => setFound(old => (old.some(({ key }) => key === claim.key) ? old : [...old, claim]))} onMarked={finish}
                 />
-              )}
-              {kind === 'url' && (
-                <>
-                  <TextInput
-                    style={[s.text, s.linkField, { fontSize: textSize.fontSize }]} value={url}
-                    onChangeText={value => { setUrl(value); setWarning(null); }} onSubmitEditing={start}
-                    placeholder="Paste a link" placeholderTextColor={COLORS.unread} selectionColor={COLORS.amber}
-                    accessibilityLabel="Link to check" autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go"
-                    allowFontScaling={false}
-                  />
-                  <Text style={type.soft}>Articles, posts and videos.</Text>
-                </>
-              )}
-              {kind === 'image' && (picture ? (
-                <View style={s.picked}>
-                  <Image source={{ uri: picture.uri }} style={s.picture} resizeMode="contain" accessibilityLabel="Image to check" />
-                  <Link text="Remove image" onPress={() => setPicture(null)} />
-                </View>
-              ) : (
-                <Pressable style={s.pick} onPress={pickImage} accessibilityRole="button">
-                  <Text style={[s.text, { fontSize: textSize.fontSize }]}>Choose an image</Text>
-                  <Text style={type.soft}>From your photo library</Text>
-                </Pressable>
-              ))}
-            </>
-          )}
+                {isDone && <Facts doc={doc} />}
+                {isDone && <View style={s.end}><Link text="Check something else" onPress={back} /></View>}
+              </>
+            ) : (
+              <>
+                {kind === 'text' && (
+                  <View>
+                    {!text && <Text style={[s.ask, s.under]} aria-hidden>Paste the text you want to check</Text>}
+                    <TextInput
+                      style={[s.text, textSize, { minHeight: textSize.lineHeight * 5 }]} value={text}
+                      onChangeText={value => { setText(value); setWarning(null); }} selectionColor={C.accent}
+                      accessibilityLabel="Text to check" multiline scrollEnabled={false} allowFontScaling={false} textAlignVertical="top"
+                    />
+                  </View>
+                )}
+                {kind === 'url' && (
+                  <>
+                    <View style={s.linkField}>
+                      {!url && <Text style={[s.ask, s.under]} aria-hidden>Paste a link</Text>}
+                      <TextInput
+                        style={[s.text, s.fill, { fontSize: textSize.fontSize }]} value={url}
+                        onChangeText={value => { setUrl(value); setWarning(null); }} onSubmitEditing={start} selectionColor={C.accent}
+                        accessibilityLabel="Link to check" autoCapitalize="none" autoCorrect={false} keyboardType="url" returnKeyType="go"
+                        allowFontScaling={false}
+                      />
+                    </View>
+                    <Text style={type.soft}>Articles, posts and videos.</Text>
+                  </>
+                )}
+                {kind === 'image' && (picture ? (
+                  <View style={s.picked}>
+                    <Image source={{ uri: picture.uri }} style={s.picture} resizeMode="contain" accessibilityLabel="Image to check" />
+                    <Link text="Remove image" onPress={() => setPicture(null)} />
+                  </View>
+                ) : (
+                  <Pressable style={s.pick} onPress={pickImage} accessibilityRole="button">
+                    <Text style={s.ask}>Choose an image</Text>
+                    <Text style={type.soft}>From your photo library</Text>
+                  </Pressable>
+                ))}
+              </>
+            )}
+          </Paper>
         </View>
 
         {!isRunning && !settingsOpen && (
-          <View style={s.samples}>
-            <Text style={type.soft}>Or try a sample</Text>
-            {SAMPLES.map(sample => (
-              <Pressable key={sample.label} style={s.sample} accessibilityRole="button"
-                onPress={() => { changeKind('text'); setText(sample.text); toTop(); }}>
-                <Text style={[type.title, s.sampleTitle]}>{sample.label}</Text>
-                <Text style={type.soft}>{sample.about}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <>
+            <Kinds kind={kind} onChange={changeKind} />
+            <View style={s.samples}>
+              <Text style={s.samplesTitle}>Or try a sample</Text>
+              {SAMPLES.map((sample, i) => (
+                <Pressable key={sample.label} style={[s.sample, i > 0 && s.nextSample]} accessibilityRole="button"
+                  onPress={() => { changeKind('text'); setText(sample.text); toTop(); }}>
+                  <Text style={isTabloid ? type.head : type.bold}>{sample.label}</Text>
+                  <Text style={[type.soft, s.about]}>{sample.about}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
         )}
       </ScrollView>
 
       {!isDone && !settingsOpen && (
-        <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-          <Pressable style={({ pressed }) => [s.go, pressed && s.pressed]} onPress={start} accessibilityRole="button">
-            <Text style={s.goText}>{isRunning ? 'Stop' : GO[kind]}</Text>
-          </Pressable>
+        <View style={[s.actions, isRed && s.red, { paddingBottom: Math.max(insets.bottom, 14) }]}>
           {warning && !isRunning && (
-            <View style={s.fill}>
-              <Text style={[type.body, s.warning]} accessibilityLiveRegion="assertive">{warning.text}</Text>
+            <View>
+              <Text style={s.warning} accessibilityLiveRegion="assertive">{warning.text}</Text>
               {warning.settings && <Link text="Open settings" onPress={() => toggleSettings(true)} />}
             </View>
           )}
+          <Pressable style={({ pressed }) => [s.go, pressed && s.pressed]} onPress={start} accessibilityRole="button">
+            <Text style={s.goText}>{isRunning ? 'Stop' : GO[kind]}</Text>
+          </Pressable>
         </View>
       )}
     </KeyboardAvoidingView>
   );
 }
 
-const s = StyleSheet.create({
-  table: { flex: 1, backgroundColor: COLORS.table },
+const useStyles = makeStyles(({ C, F, isTabloid, pad, type }) => ({
+  table: { flex: 1, backgroundColor: C.table },
+  red: { backgroundColor: C.accent, borderColor: C.accent },
+  onRed: { color: '#fff' },
   fill: { flex: 1 },
   content: { flexGrow: 1 },
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: PAD, paddingTop: 12, paddingBottom: 14,
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.bar,
+    paddingHorizontal: pad, paddingBottom: 12, ...(!isTabloid && { borderBottomWidth: 5, borderColor: '#a87c0a' }),
   },
   tools: { flexDirection: 'row', gap: 22 },
 
-  strip: { flexGrow: 1, backgroundColor: COLORS.paper, paddingHorizontal: PAD, paddingTop: 20, paddingBottom: 36 },
-  input: { flexGrow: 0, paddingBottom: 24 },
-  text: { fontFamily: FONTS.text, color: COLORS.ink, padding: 0, minHeight: 34, ...Platform.select({ web: { outlineWidth: 0 } }) },
-  linkField: { height: 48, borderBottomWidth: 1, borderColor: COLORS.edge, marginBottom: 14 },
-  pick: { borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.edge, paddingVertical: 26, paddingHorizontal: 18 },
+  second: isTabloid ? { borderTopWidth: 3, borderColor: C.ink } : { marginTop: 22, marginBottom: 30 },
+  waiting: { paddingTop: 0 },
+  text: { fontFamily: F.text, color: C.ink, padding: 0, minHeight: 34, ...Platform.select({ web: { outlineWidth: 0 } }) },
+  ask: isTabloid ? { ...type.head, fontSize: 44, lineHeight: 47 } : { ...type.body, fontSize: 15.5, lineHeight: 31, color: C.unread },
+  under: { position: 'absolute', left: 0, right: 0, top: 0 },
+  linkField: { height: isTabloid ? 62 : 48, borderBottomWidth: 2, borderColor: C.edge, marginBottom: 14 },
+  pick: { borderWidth: 2, borderStyle: 'dashed', borderColor: C.edge, paddingVertical: 26, paddingHorizontal: 18 },
   picked: { gap: 14, alignItems: 'flex-start' },
   picture: { width: '100%', height: 300 },
-  source: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 18 },
-  thumb: { width: 84, height: 84 },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 14 },
+  thumb: { width: 84, height: 60 },
   end: { flexDirection: 'row', marginTop: 28 },
 
-  samples: { paddingHorizontal: PAD, paddingTop: 18, paddingBottom: 28, gap: 6 },
-  sample: { paddingVertical: 5 },
-  sampleTitle: { fontSize: 17 },
-
-  actions: {
-    flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: COLORS.paper,
-    borderTopWidth: StyleSheet.hairlineWidth, borderColor: COLORS.rule, paddingHorizontal: PAD, paddingTop: 14,
+  samples: { paddingHorizontal: pad, paddingTop: 16, paddingBottom: 28 },
+  samplesTitle: {
+    ...type.body, fontFamily: F.medium, borderColor: C.ink, marginBottom: 4,
+    ...(isTabloid ? { borderTopWidth: 3, paddingTop: 12 } : { borderBottomWidth: 1.5, borderStyle: 'dashed', paddingBottom: 10 }),
   },
-  go: { backgroundColor: COLORS.amber, paddingHorizontal: 24, paddingVertical: 14 },
-  pressed: { backgroundColor: '#f4b342' },
-  goText: { fontFamily: FONTS.uiBold, fontSize: 17, color: '#14100a' },
-  warning: { color: COLORS.amber },
-});
+  sample: { paddingVertical: isTabloid ? 11 : 8 },
+  nextSample: isTabloid ? { borderTopWidth: 1, borderColor: C.rule } : {},
+  about: { color: isTabloid ? C.soft : '#3b2f0c' },
+
+  actions: { gap: 10, backgroundColor: C.table, paddingHorizontal: pad, paddingTop: 12 },
+  go: { backgroundColor: C.button, alignItems: 'center', paddingVertical: isTabloid ? 11 : 15 },
+  pressed: { backgroundColor: isTabloid ? '#333' : C.pressed },
+  goText: isTabloid
+    ? { fontFamily: F.head, fontSize: 33, lineHeight: 37, color: '#fff', textTransform: 'uppercase' }
+    : { fontFamily: F.bold, fontSize: 16.5, lineHeight: 23, color: '#fff' },
+  warning: { ...type.body, fontFamily: F.medium, color: isTabloid ? C.high : C.ink },
+}));

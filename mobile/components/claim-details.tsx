@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { LookUp, Mark } from '@/lib/analyze';
 import { checkLine, typeLabel } from '@/lib/ui/marks';
@@ -6,7 +6,7 @@ import { checkLine, typeLabel } from '@/lib/ui/marks';
 import { Link } from './link';
 import { Sources } from './sources';
 import { Drawn, Strokes } from './strokes';
-import { COLORS, colorOf, PAD, type } from './theme';
+import { makeStyles, useLook } from './theme';
 
 const TICK = ['M2 9C4 11 6 13 7.500 16 10 9 13 4 18 -1'];
 const NOTE = {
@@ -25,6 +25,8 @@ interface Props {
 
 /** What lies between the two pieces of paper when a passage is opened. */
 export function Details({ mark, lookUp, onLookUp, ticked, onTick, onClose }: Props) {
+  const s = useStyles();
+  const { colorOf, type } = useLook();
   if (mark.kind !== 'claim') {
     return (
       <View style={[s.part, s.header]}>
@@ -62,34 +64,37 @@ export function Details({ mark, lookUp, onLookUp, ticked, onTick, onClose }: Pro
 }
 
 function List({ title, items }: { title: string; items: string[] }) {
+  const s = useStyles();
+  const { type } = useLook();
   if (!items.length) return null;
   return (
     <View style={s.section}>
       <Text style={type.bold}>{title}</Text>
-      {items.map((item, i) => <Text key={i} style={[type.body, s.item]}>{item}</Text>)}
+      {items.map((item, i) => <Text key={i} style={type.body}>{item}</Text>)}
     </View>
   );
 }
 
 function Step({ text, done, onPress }: { text: string; done: boolean; onPress: () => void }) {
+  const s = useStyles();
+  const { C, type } = useLook();
   return (
     <Pressable style={s.step} onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: done }}>
       <View style={s.box}>
         <Drawn on={done} duration={240} width={20} height={20}>
-          <Strokes paths={TICK} width={20} height={20} color={COLORS.amber} thickness={3} />
+          <Strokes paths={TICK} width={20} height={20} color={C.accent} thickness={3} />
         </Drawn>
       </View>
-      <Text style={[type.body, s.fill, done && { color: COLORS.soft }]}>{text}</Text>
+      <Text style={[type.body, s.fill, done && { color: C.soft }]}>{text}</Text>
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
-  part: { backgroundColor: COLORS.table, paddingHorizontal: PAD, paddingTop: 22, paddingBottom: 26, gap: 14 },
+const useStyles = makeStyles(({ C, pad }) => ({
+  part: { backgroundColor: C.between, paddingHorizontal: pad, paddingTop: 22, paddingBottom: 26, gap: 14 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 16 },
   fill: { flex: 1 },
   section: { gap: 6 },
-  item: { color: '#d8d1c5' },
   step: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
-  box: { width: 20, height: 20, marginTop: 2, borderWidth: 1.5, borderColor: COLORS.unread },
-});
+  box: { width: 20, height: 20, marginTop: 2, borderWidth: 1.5, borderColor: C.edge, backgroundColor: C.paper },
+}));

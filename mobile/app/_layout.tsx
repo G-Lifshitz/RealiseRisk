@@ -1,25 +1,32 @@
-import { AlegreyaSans_400Regular } from '@expo-google-fonts/alegreya-sans/400Regular';
-import { AlegreyaSans_500Medium } from '@expo-google-fonts/alegreya-sans/500Medium';
-import { AlegreyaSans_700Bold } from '@expo-google-fonts/alegreya-sans/700Bold';
-import { Literata_400Regular } from '@expo-google-fonts/literata/400Regular';
-import { Literata_500Medium } from '@expo-google-fonts/literata/500Medium';
-import { Literata_600SemiBold } from '@expo-google-fonts/literata/600SemiBold';
+import { LeagueGothic_400Regular } from '@expo-google-fonts/league-gothic/400Regular';
+import { LibreFranklin_400Regular } from '@expo-google-fonts/libre-franklin/400Regular';
+import { LibreFranklin_600SemiBold } from '@expo-google-fonts/libre-franklin/600SemiBold';
+import { LibreFranklin_700Bold } from '@expo-google-fonts/libre-franklin/700Bold';
+import { SplineSansMono_400Regular } from '@expo-google-fonts/spline-sans-mono/400Regular';
+import { SplineSansMono_500Medium } from '@expo-google-fonts/spline-sans-mono/500Medium';
+import { SplineSansMono_700Bold } from '@expo-google-fonts/spline-sans-mono/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { LookProvider } from '@/components/theme';
+import { LOOKS, LookId } from '@/lib/looks';
+import { savedLook } from '@/lib/settings';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    AlegreyaSans_400Regular, AlegreyaSans_500Medium, AlegreyaSans_700Bold,
-    Literata_400Regular, Literata_500Medium, Literata_600SemiBold,
+    LeagueGothic_400Regular, LibreFranklin_400Regular, LibreFranklin_600SemiBold, LibreFranklin_700Bold,
+    SplineSansMono_400Regular, SplineSansMono_500Medium, SplineSansMono_700Bold,
   });
-  const isReady = loaded || error !== null; // without the fonts, the system's are used
+  const [look, setLook] = useState<LookId | null>(null);
+  useEffect(() => { savedLook().catch(() => LOOKS[0]).then(setLook); }, []);
+  const isReady = look !== null && (loaded || error !== null); // without the fonts, the system's are used
   useEffect(() => {
     if (isReady) SplashScreen.hideAsync();
   }, [isReady]);
@@ -27,9 +34,11 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" options={{ title: 'RealiseRisk' }} />
-      </Stack>
+      <LookProvider first={look}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" options={{ title: 'RealiseRisk' }} />
+        </Stack>
+      </LookProvider>
       <StatusBar style="light" />
     </SafeAreaProvider>
   );

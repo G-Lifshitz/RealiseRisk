@@ -1,6 +1,6 @@
 // The checked text, one row per line, so the paper can part between lines. The marks are drawn on the rows.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation, Easing, SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming,
 } from 'react-native-reanimated';
@@ -12,7 +12,7 @@ import { Details } from './claim-details';
 import { Grow } from './grow';
 import { LineMeasurer, Range } from './line-measurer';
 import { Strokes } from './strokes';
-import { COLORS, colorOf, FONTS, PAD, type, useTextSize } from './theme';
+import { makeStyles, useLook, useTextSize } from './theme';
 
 const RTL = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
 const ROOM = 12; // marks reach a little outside their line
@@ -38,8 +38,10 @@ interface TextProps {
 
 export function MarkedText(props: TextProps) {
   const { doc, phase, openKey, onToggle, onMark, onMarked, onOpened } = props;
+  const s = useStyles();
+  const { F, colorOf, type } = useLook();
   const { fontSize, lineHeight } = useTextSize();
-  const style = useMemo(() => ({ fontFamily: FONTS.text, fontSize, lineHeight }), [fontSize, lineHeight]);
+  const style = useMemo(() => ({ fontFamily: F.text, fontSize, lineHeight }), [F, fontSize, lineHeight]);
   const rtl = RTL.test(doc.text);
   const [ranges, setRanges] = useState<Range[] | null>(null);
   const [lengths, setLengths] = useState<number[] | null>(null);
@@ -208,6 +210,8 @@ interface LineProps {
 }
 
 function Line({ pieces, index, style, rtl, phase, at, offset, length, openKey, onLength, onToggle, register }: LineProps) {
+  const s = useStyles();
+  const { C } = useLook();
   const isDone = phase === 'done';
   const row = [s.row, { height: style.lineHeight }, rtl && s.rtl];
   const direction = rtl ? 'rtl' : 'ltr';
@@ -222,7 +226,7 @@ function Line({ pieces, index, style, rtl, phase, at, offset, length, openKey, o
     return (
       <Passage key={i} piece={piece} line={index} height={style.lineHeight} openKey={openKey}
         onToggle={isDone ? onToggle : undefined} register={register}>
-        {words(piece.text, openKey === piece.mark.key ? COLORS.ink : color)}
+        {words(piece.text, openKey === piece.mark.key ? C.ink : color)}
       </Passage>
     );
   });
@@ -240,16 +244,16 @@ function Line({ pieces, index, style, rtl, phase, at, offset, length, openKey, o
   });
 
   if (!pieces.length) return <View style={{ height: style.lineHeight }} />;
-  if (isDone) return <View style={row}>{content(openKey ? COLORS.soft : COLORS.ink)}</View>;
+  if (isDone) return <View style={row}>{content(openKey ? C.soft : C.ink)}</View>;
   // While reading, the read half lies over the unread one and is uncovered from the side reading starts on.
   const side = rtl ? 'right' : 'left';
   return (
     <View style={row}>
       <View style={[s.row, rtl && s.rtl]} onLayout={e => onLength(index, e.nativeEvent.layout.width)}>
-        {words(pieces.map(piece => piece.text).join(''), COLORS.unread)}
+        {words(pieces.map(piece => piece.text).join(''), C.unread)}
       </View>
       <Animated.View style={[s.read, { [side]: -ROOM }, read]} aria-hidden>
-        <View style={[s.row, rtl && s.rtl, s.readRow, { [side]: ROOM }]}>{content(COLORS.ink)}</View>
+        <View style={[s.row, rtl && s.rtl, s.readRow, { [side]: ROOM }]}>{content(C.ink)}</View>
       </Animated.View>
       <Animated.View style={[s.caret, { [side]: 0, top: style.lineHeight * 0.14, height: style.lineHeight * 0.72 }, caret]} />
     </View>
@@ -260,6 +264,8 @@ function Passage({ piece, line, height, openKey, onToggle, register, children }:
   piece: Piece; line: number; height: number; openKey: string | null;
   onToggle?: (key: string) => void; register: (key: string, node: View | null) => void; children: React.ReactNode;
 }) {
+  const s = useStyles();
+  const { colorOf } = useLook();
   const mark = piece.mark!;
   const [width, setWidth] = useState(0);
   const paths = useMemo(
@@ -287,19 +293,19 @@ function Passage({ piece, line, height, openKey, onToggle, register, children }:
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles(({ C, F, pad, type }) => ({
   empty: { minHeight: 34 },
   row: { flexDirection: 'row', alignSelf: 'flex-start' },
   rtl: { flexDirection: 'row-reverse', alignSelf: 'flex-end' },
   words: { flexShrink: 0 },
   read: { position: 'absolute', top: -8, bottom: -8, overflow: 'hidden' },
   readRow: { position: 'absolute', top: 8 },
-  caret: { position: 'absolute', width: 2, backgroundColor: COLORS.amber },
-  lit: { position: 'absolute', left: -4, right: -4, top: 3, bottom: 2, backgroundColor: COLORS.lit },
-  number: { fontFamily: FONTS.uiBold, fontSize: 13, lineHeight: 14 },
+  caret: { position: 'absolute', width: 3, backgroundColor: C.accent },
+  lit: { position: 'absolute', left: -4, right: -4, top: 3, bottom: 2, backgroundColor: C.lit },
+  number: { fontFamily: F.bold, fontSize: 13, lineHeight: 14 },
   above: { position: 'absolute', left: 0, top: -5 },
-  part: { marginHorizontal: -PAD, backgroundColor: COLORS.table },
+  part: { marginHorizontal: -pad, backgroundColor: C.between },
   looseTitle: { marginTop: 18 },
   loose: { flexDirection: 'row', gap: 8, alignItems: 'baseline', paddingVertical: 9 },
-  looseText: { flex: 1, fontFamily: FONTS.text, fontSize: 17, lineHeight: 26, color: COLORS.ink, textDecorationLine: 'underline' },
-});
+  looseText: { ...type.body, flex: 1, lineHeight: 26, textDecorationLine: 'underline' },
+}));

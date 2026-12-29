@@ -11,18 +11,18 @@ import {
 import { hash, rng } from '@/lib/ui/pen';
 
 import { Link } from './link';
-import { COLORS, colorOf, FONTS, type } from './theme';
+import { makeStyles, useLook } from './theme';
 
-export const PAPER = '#ebe3d2';
-const LINE = { contradicts: '#c4382b', supports: '#1f7f4c', context: '#8a7b60' };
-const STANCE = { contradicts: COLORS.high, supports: COLORS.low, context: COLORS.soft };
+const STANCE = { contradicts: 'high', supports: 'low', context: 'soft' };
 
 export function Sources({ claim, lookUp, onLookUp }: { claim: Mark; lookUp?: LookUp; onLookUp: (claim: Mark) => void }) {
+  const s = useStyles();
+  const { colorOf, type } = useLook();
   if (!lookUp) {
     return canCheck(claim) ? <Link text="Look this up in other sources" onPress={() => onLookUp(claim)} /> : null;
   }
   const { text, tone } = checkStatus(lookUp)!;
-  const title = <Text style={[type.title, tone !== 'soft' && { color: colorOf(tone) }]} accessibilityLiveRegion="polite">{text}</Text>;
+  const title = <Text style={[type.head, tone !== 'soft' && { color: colorOf(tone) }]} accessibilityLiveRegion="polite">{text}</Text>;
   if (lookUp.state === 'busy') return title;
   if (lookUp.state === 'failed') {
     return (
@@ -47,6 +47,8 @@ export function Sources({ claim, lookUp, onLookUp }: { claim: Mark; lookUp?: Loo
 
 /** A quote, cut out of its page. */
 function Clip({ evidence, index }: { evidence: Evidence; index: number }) {
+  const s = useStyles();
+  const { C, colorOf, isTabloid, type } = useLook();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const still = useReducedMotion();
   const laid = useSharedValue(still ? 1 : 0);
@@ -63,8 +65,8 @@ function Clip({ evidence, index }: { evidence: Evidence; index: number }) {
   return (
     <Animated.View style={[s.clip, slide]}>
       <View style={s.paper} onLayout={e => setSize(e.nativeEvent.layout)}>
-        <Svg style={StyleSheet.absoluteFill} width={size.width} height={size.height}><Path d={edge} fill={PAPER} /></Svg>
-        <Text style={[s.quote, { textDecorationColor: LINE[evidence.stance] }]}>{evidence.quote}</Text>
+        {isTabloid && <Svg style={StyleSheet.absoluteFill} width={size.width} height={size.height}><Path d={edge} fill={C.paper} /></Svg>}
+        <Text style={[s.quote, { textDecorationColor: colorOf(STANCE[evidence.stance]) }]}>{evidence.quote}</Text>
         <Text style={s.from}>
           <Text style={s.site} accessibilityRole={href ? 'link' : undefined} onPress={href ? () => Linking.openURL(href) : undefined}>
             {evidence.site}
@@ -73,7 +75,7 @@ function Clip({ evidence, index }: { evidence: Evidence; index: number }) {
         </Text>
       </View>
       <Text style={type.body}>
-        <Text style={[type.bold, { color: STANCE[evidence.stance] }]}>{stanceLabel(evidence)}. </Text>{evidence.note}
+        <Text style={[type.bold, { color: colorOf(STANCE[evidence.stance]) }]}>{stanceLabel(evidence)}. </Text>{evidence.note}
       </Text>
     </Animated.View>
   );
@@ -89,11 +91,11 @@ export function cutPath(width: number, height: number, random: () => number): st
   return `M${points.map(point => point.join(' ')).join('L')}Z`;
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles(({ C, F, isTabloid, type }) => ({
   section: { gap: 10 },
   clip: { gap: 8, marginTop: 4 },
-  paper: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 13, gap: 8, minHeight: 60 },
-  quote: { fontFamily: FONTS.text, fontSize: 17, lineHeight: 26, color: '#1d1914', textDecorationLine: 'underline' },
-  from: { fontFamily: FONTS.ui, fontSize: 16, lineHeight: 22, color: '#5a5142' },
-  site: { fontFamily: FONTS.uiBold, color: '#1d1914', textDecorationLine: 'underline' },
-});
+  paper: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 13, gap: 8, minHeight: 60, backgroundColor: isTabloid ? undefined : C.paper },
+  quote: { ...type.body, lineHeight: 25, textDecorationLine: 'underline' },
+  from: { ...type.soft, fontSize: 14 },
+  site: { fontFamily: F.bold, color: C.ink, textDecorationLine: 'underline' },
+}));

@@ -9,17 +9,18 @@ import Svg, { Path } from 'react-native-svg';
 import { pauseAfter, spotFor } from '@/lib/ui/cuttings';
 import { hash, rng } from '@/lib/ui/pen';
 
-import { cutPath, PAPER } from './sources';
-import { FONTS } from './theme';
+import { cutPath } from './sources';
+import { makeStyles } from './theme';
 
 const ROOM = 5; // cuttings on the pile at the same time
 const HEIGHT = 330;
 
 /** Made by lib/ui/cuttings.js. `lines` stands for text that can't be read yet, `part` for the place in a picture. */
-interface Piece { from?: string; title?: string; text?: string; lines?: number; picture?: string; part?: number[] }
+export interface Piece { from?: string; title?: string; text?: string; lines?: number; picture?: string; part?: number[] }
 interface Item { id: number; piece: Piece }
 
 export function Pile({ pieces }: { pieces: Piece[] }) {
+  const s = useStyles();
   const [items, setItems] = useState<Item[]>([]);
   const [width, setWidth] = useState(0);
   const count = useRef(0);
@@ -54,6 +55,7 @@ export function Pile({ pieces }: { pieces: Piece[] }) {
 }
 
 function Cutting({ id, piece, age, room, still }: { id: number; piece: Piece; age: number; room: number; still: boolean }) {
+  const s = useStyles();
   const { from, title, text, lines = 0, picture, part = [0, 0] } = piece;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const landed = useSharedValue(still ? 1 : 0);
@@ -84,8 +86,8 @@ function Cutting({ id, piece, age, room, still }: { id: number; piece: Piece; ag
     <Animated.View style={s.place} exiting={still ? undefined : (spot.side < 0 ? SlideOutLeft : SlideOutRight).duration(380)}>
       <Animated.View style={[s.cutting, fly]} onLayout={e => setSize(e.nativeEvent.layout)}>
         <Svg style={s.paper} width={size.width + 6} height={size.height + 10}>
-          <Path d={edge} fill="#000" fillOpacity={0.35} transform="translate(2 5)" />
-          <Path d={edge} fill={PAPER} />
+          <Path d={edge} fill="#000" fillOpacity={0.28} transform="translate(2 5)" />
+          <Path d={edge} fill="#fff" />
         </Svg>
         <View style={picture ? s.around : s.inside}>
           {!!picture && (
@@ -101,13 +103,13 @@ function Cutting({ id, piece, age, room, still }: { id: number; piece: Piece; ag
           {!!text && <Text style={s.text}>{text}</Text>}
           {Array.from({ length: lines }, (_, i) => <View key={i} style={[s.line, i === lines - 1 && s.end]} />)}
         </View>
-        <Svg style={s.paper} width={size.width} height={size.height}><Path d={edge} fill="#000" fillOpacity={age * 0.11} /></Svg>
+        <Svg style={s.paper} width={size.width} height={size.height}><Path d={edge} fill="#000" fillOpacity={age * 0.07} /></Svg>
       </Animated.View>
     </Animated.View>
   );
 }
 
-const s = StyleSheet.create({
+const useStyles = makeStyles(({ F }) => ({
   pile: { height: HEIGHT },
   place: { ...StyleSheet.absoluteFillObject },
   cutting: { position: 'absolute', left: 0, top: 0, width: '68%', maxWidth: 230 },
@@ -115,9 +117,9 @@ const s = StyleSheet.create({
   inside: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16 },
   around: { padding: 8 },
   photo: { overflow: 'hidden' },
-  from: { fontFamily: FONTS.ui, fontSize: 14, lineHeight: 17, color: '#5a5142', marginBottom: 6 },
-  title: { fontFamily: FONTS.headline, fontSize: 19, lineHeight: 25, color: '#1d1914' },
-  text: { fontFamily: FONTS.text, fontSize: 15, lineHeight: 22, color: '#1d1914' },
-  line: { height: 5, marginTop: 11, backgroundColor: '#b9ae99' },
+  from: { fontFamily: F.text, fontSize: 13, lineHeight: 17, color: '#555', marginBottom: 6 },
+  title: { fontFamily: F.head, fontSize: 27, lineHeight: 29, color: '#111', textTransform: 'uppercase' },
+  text: { fontFamily: F.text, fontSize: 14, lineHeight: 20, color: '#111' },
+  line: { height: 5, marginTop: 11, backgroundColor: '#c4c4c4' },
   end: { width: '58%' },
-});
+}));

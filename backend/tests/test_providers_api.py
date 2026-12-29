@@ -46,6 +46,20 @@ def test_providers_lists_everything_but_keys(client, monkeypatch):
     assert SERVER_KEY not in r.text
 
 
+@pytest.mark.parametrize("env, address", [
+    ({}, None),
+    ({"OLLAMA_BASE_URL": "http://localhost:11434"}, "this_computer"),
+    ({"OLLAMA_BASE_URL": "http://10.0.0.5:11434"}, "elsewhere"),
+    ({"OLLAMA_MODEL": "gpt-oss:120b-cloud"}, "elsewhere"),
+])
+def test_apps_learn_if_the_servers_own_ai_is_on_its_computer(client, monkeypatch, env, address):
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    r = client.get("/providers")
+    assert {p["id"]: p for p in r.json()["providers"]}["ollama"]["server_address"] == address
+    assert "10.0.0.5" not in r.text
+
+
 def test_key_test_returns_models_and_uses_the_users_key(client, provider):
     provider.reply({"data": [{"id": "claude-x", "display_name": "Claude X"}]})
     r = client.post("/providers/test", headers={"X-AI-Provider": "anthropic", "X-AI-Key": KEY})

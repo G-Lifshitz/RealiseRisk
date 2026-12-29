@@ -96,6 +96,12 @@ class PageResponse(BaseModel):
     text: Optional[str] = None
 
 
+class ImageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: StrictStr = Field(..., min_length=5, max_length=8192)
+
+
 class AnalyzeImageBytesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

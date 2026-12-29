@@ -9,9 +9,10 @@ import re
 from dataclasses import asdict
 from typing import Any, Dict, Optional
 
+import httpx
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from .ai_detect import run_heuristics
 from .analysis import analyze_with_llm
@@ -21,9 +22,10 @@ from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_
 from .middleware import AnswerErrors, StopWhenGone
 from .models import (
     AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
-    PageRequest, PageResponse,
+    ImageRequest, PageRequest, PageResponse,
 )
 from .origins import OriginGuard, allowed_origins
+from .pages import IMAGE_HEADERS, MAX_IMAGE_BYTES, PrivateAddress, TooLarge, download
 from .providers import HEADERS, ProviderError, client_from_request, describe_providers, is_local
 from .providers.client import ProviderClient
 from .ratelimit import TokenBucketLimiter
@@ -265,6 +267,27 @@ async def read_page(request: Request, body: PageRequest) -> Any:
         return PageResponse()
     ex = await _read_link(request, url, body.html)
     return PageResponse(title=ex.title, text=ex.text) if ex.ok else _unreadable(url, ex)
+
+
+@app.post("/image")
+async def read_image(request: Request, body: ImageRequest) -> Response:
+    """The image behind a link. The extension asks for it when an image's own site doesn't let extensions load it."""
+    rl = _rate_limit_or_429(request)
+    if rl:
+        return rl
+    try:
+        found = await download(body.url.strip(), kinds=("image/",), headers=IMAGE_HEADERS, max_bytes=MAX_IMAGE_BYTES)
+    except TooLarge:
+        message = "This image is too large to open."
+    except (PrivateAddress, httpx.HTTPError, httpx.InvalidURL, TimeoutError, ValueError):
+        message = "This image could not be opened."
+    else:
+        if found.content:
+            # Only ever read by our own code. A browser that is sent here by a link must not run an SVG's scripts.
+            headers = {"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"}
+            return Response(found.content, media_type=found.headers["content-type"], headers=headers)
+        message = "This image could not be opened."
+    return JSONResponse(status_code=422, content=error_envelope(code="image_failed", message=message))
 
 
 @app.post("/analyze/url", response_model=AnalyzeResponse)

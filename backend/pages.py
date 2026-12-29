@@ -25,6 +25,8 @@ MAX_REDIRECTS = 5
 MAX_SECONDS = 30  # for all of it, so a slow drip can't keep us waiting
 TIMEOUT = httpx.Timeout(8.0, connect=5.0)
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; source-checker/1.0)", "Accept": "text/html"}
+MAX_IMAGE_BYTES = 20_000_000
+IMAGE_HEADERS = {**HEADERS, "Accept": "image/jpeg,image/png,image/webp,image/gif,image/*;q=0.8"}
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 _articles = LRUCache(max_items=16)  # claims in one text often lead to the same Wikipedia article
@@ -74,7 +76,7 @@ class TooLarge(Exception):
 
 async def download(
     url: str, *, kinds: Tuple[str, ...] = ("html",), headers: Dict[str, str] = HEADERS, max_bytes: int = MAX_PAGE_BYTES,
-    timeout: httpx.Timeout = TIMEOUT, may_be_private: bool = False, transport: Optional[httpx.AsyncBaseTransport] = None,
+    timeout: httpx.Timeout = TIMEOUT, may_be_private: bool = False,
 ) -> httpx.Response:
     """
     Open a link that someone else may have written. The body is only read when that works and the content type
@@ -124,7 +126,7 @@ async def read_page(url: str) -> Optional[Page]:
     if saved:
         return saved
     try:
-        response = await download(url, transport=transport)
+        response = await download(url)
         found = await asyncio.to_thread(_extract, response.text) if response.content else None
     except Exception:
         return None  # one broken page should not stop a check

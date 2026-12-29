@@ -207,9 +207,6 @@ def extract_html(html: str) -> ExtractResult:
     )
 
 
-transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
-
-
 def _failed(message: str, **details: Any) -> ExtractResult:
     return ExtractResult(ok=False, text="", error=message, details=details or None)
 
@@ -225,7 +222,7 @@ async def fetch_and_extract(url: str, timeout_s: float = 15.0, *, public_only: b
         for headers in (_FETCH_HEADERS, HEADERS):
             page = await download(
                 url, kinds=_PAGE_KINDS, headers=headers, max_bytes=MAX_LINK_BYTES,
-                timeout=httpx.Timeout(timeout_s), may_be_private=not public_only, transport=transport,
+                timeout=httpx.Timeout(timeout_s), may_be_private=not public_only,
             )
             if page.status_code < 400 or page.status_code in (404, 410, 429):
                 break

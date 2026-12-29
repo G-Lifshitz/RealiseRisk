@@ -31,7 +31,7 @@ def site(monkeypatch):
     async def addresses(host, port):
         return [ipaddress.ip_address("192.168.1.1" if host == "router.example" else "93.184.215.14")]
 
-    monkeypatch.setattr(extract, "transport", httpx.MockTransport(handle))
+    monkeypatch.setattr(pages, "transport", httpx.MockTransport(handle))
     monkeypatch.setattr(pages, "find_addresses", addresses)
     replies[URL] = httpx.Response(200, html=PAGE)
     return replies, requests
@@ -153,7 +153,7 @@ def test_a_site_that_refuses_browsers_is_asked_again_plainly(client, site):
         site[1].append(request)
         return httpx.Response(403) if "Chrome" in request.headers["user-agent"] else httpx.Response(200, html=PAGE)
 
-    extract.transport.handler = picky
+    pages.transport.handler = picky
     assert STORY.strip() in client.post("/page", json={"url": URL}).json()["text"]
     assert len(site[1]) == 2
 
@@ -177,3 +177,29 @@ def test_the_same_article_is_analyzed_once_however_its_html_changes(client, site
     check(PAGE.replace("Bridge to close", "Bridge closes"))
     check(PAGE, "https://other.example/story")
     assert len(analyzed) == 5
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"pixels"
+PICTURE = "https://images.example/a.png"
+
+
+def test_an_image_on_another_site_is_fetched_for_the_extension(client, site):
+    site[0][PICTURE] = httpx.Response(200, content=PNG, headers={"content-type": "image/png"})
+    r = client.post("/image", json={"url": PICTURE})
+    assert (r.status_code, r.content, r.headers["content-type"]) == (200, PNG, "image/png")
+    assert r.headers["content-disposition"] == "attachment"
+
+
+@pytest.mark.parametrize("url, reply", [
+    (PICTURE, httpx.Response(200, html=PAGE)),
+    (PICTURE, httpx.Response(404)),
+    (PICTURE, httpx.Response(302, headers={"location": INSIDE})),
+    (INSIDE, httpx.Response(200, content=PNG, headers={"content-type": "image/png"})),  # no page may lead us there
+    ("file:///etc/passwd", None),
+])
+def test_only_public_images_are_fetched(client, site, url, reply):
+    site[0][url] = reply
+    r = client.post("/image", json={"url": url})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "image_failed"
+    assert INSIDE not in [str(request.url) for request in site[1]]

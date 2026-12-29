@@ -69,4 +69,11 @@ Upload them in this order. All are 1280 x 800, the size the store prefers, and f
 | `screenshots/4-receipts-result.png` | The same result in the Receipts look |
 | `screenshots/5-receipts-marks.png` | The marks on the text |
 
-The article, the newspaper and the sources are invented, and the AI's answers were written for the pictures. The popup and the backend are the real ones. Take new pictures when the popup changes.
+The article, the newspaper and the sources are invented, and the AI's answers were written for the pictures. The popup and the backend are the real ones. Take new pictures when the popup changes. This takes about 15 seconds, opens no window and needs no API key:
+
+```bash
+npm install --no-save playwright && npx playwright install --no-shell chromium
+PYTHON=.venv/bin/python node scripts/store_screenshots/shoot.mjs
+```
+
+Look at every picture before you commit it. The script stops if the look-ups don't find what they should, but it can't tell if something looks wrong.

@@ -61,6 +61,13 @@ def test_empty_text_is_rejected(client):
     assert client.post("/analyze/text", json={"text": ""}).status_code == 422
 
 
+def test_a_text_that_is_too_long_says_so_without_repeating_it(client, llm_calls):
+    r = client.post("/analyze/text", json={"text": "secret " * 30_000})
+    assert r.status_code == 422
+    assert r.json()["error"]["message"] == "The text is too long. The most is 200,000 characters."
+    assert "secret" not in r.text and llm_calls == []
+
+
 def test_rate_limit_returns_retry_after(client, llm_calls):
     codes = [client.post("/analyze/text", json={"text": "hi"}) for _ in range(11)]
     assert codes[9].status_code == 200

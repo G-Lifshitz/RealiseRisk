@@ -2,7 +2,7 @@
 import { checksSummary, checkStatus, findingAmount, ratingAfter, worthChecking } from './checks.js';
 import { articlePieces, linkPieces, picturePieces, withoutSite } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
-import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
+import { buildDoc, confidence, cutNote, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
 import { Page } from './page.js';
 import { rng, strokesFor } from './pen.js';
 import { readyPicture } from './picture.js';
@@ -17,7 +17,9 @@ const KINDS = {
   image: { label: 'Add image', go: 'Check this image' },
 };
 const FIRST = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
+const MAX_READ = 24_000; // the part of it that is analyzed, as in backend/analysis.py
 const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
+const MAX_TEXT = 200_000; // characters, as in backend/models.py
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
 const TITLE_ROOM = 236; // pixels
@@ -71,7 +73,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     grow('rating', 'grow rating',
       named('headline', el('h1', { tabIndex: -1 })),
       named('confidence', el('p', { class: 'conf' })),
-      named('summary', el('p', { class: 'sum' }))),
+      named('summary', el('p', { class: 'sum' })),
+      named('cut', el('p', { class: 'cut' }))),
     named('tally', el('ol', { class: 'tally' })),
     named('looked', el('p', { class: 'looked', role: 'status' })),
     grow('footnote', 'grow', el('p', { class: 'sample-note', textContent: 'This is a sample result, written in advance.' }))));
@@ -230,6 +233,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     if (kind === 'page') return current.url;
     if (kind === 'text') {
       const value = $.text.value.trim();
+      if (value.length > MAX_TEXT) return warn(`This text is too long. The most is ${MAX_TEXT.toLocaleString('en')} characters, and it has ${value.length.toLocaleString('en')}.`, $.text);
       return value || warn('Paste some text first.', $.text);
     }
     if (kind === 'url') {
@@ -277,6 +281,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
     const selectedOn = kind === 'text' && excerpt?.text === value ? excerpt.from : undefined;
     const sourceUrl = isLink ? value : selectedOn;
+    let whole = 0; // characters on the page behind a link
     let result = sample?.result;
     if (!result) {
       let isOpen = !isLink;
@@ -288,6 +293,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
         const onText = (text, title) => {
           if (!isCurrent() || state !== 'waiting') return;
           isOpen = true;
+          whole = text.length;
           $.status.textContent = 'Reading';
           pieces = articlePieces(text, title, sourceUrl);
           show.use(pieces);
@@ -308,7 +314,9 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
     setState('marking');
     $.status.textContent = 'Marking';
-    const text = kind === 'text' ? value : result.source_text || '';
+    // What was analyzed. That is only the start of a long text, and nothing at all when there was no usable answer.
+    const text = result.source_text ?? (kind === 'text' ? value.slice(0, MAX_READ) : '');
+    $.cut.textContent = cutNote(text.length, kind === 'text' ? value.length : whole);
     doc = { ...buildDoc(text, result), sample, kind, sourceUrl, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
     layPage(doc);
     $.lines.classList.add('reading');

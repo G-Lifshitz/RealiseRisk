@@ -165,7 +165,7 @@ export default function Screen() {
     }
     setStatus('Marking');
     setPieces(null);
-    const doc = buildDoc(source || (result.source_text ?? ''), result) as unknown as Doc;
+    const doc = buildDoc(result.source_text ?? source, result) as unknown as Doc;
     setCheck({ doc, phase: 'marking', sample, sourceUrl: kind === 'url' ? (value as string) : undefined });
   }
 

@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 
 import httpx
 from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
@@ -57,6 +58,17 @@ _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
 @app.exception_handler(ProviderError)
 async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
     return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message))
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Say what is wrong. FastAPI's own answer has no message for the apps, and repeats what was sent."""
+    first = exc.errors()[0]
+    name = ".".join(str(part) for part in first["loc"] if part != "body")
+    message = f"The request has a problem with {name or 'its body'}: {first['msg']}."
+    if first["type"] == "string_too_long":
+        message = f"The {name} is too long. The most is {first['ctx']['max_length']:,} characters."
+    return JSONResponse(status_code=422, content=error_envelope(code="bad_request", message=message))
 
 
 def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:

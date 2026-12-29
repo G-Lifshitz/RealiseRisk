@@ -1,0 +1,1466 @@
+[
+{
+ "name": "disputed by an encyclopedia and a review",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": [
+    {
+     "id": "1",
+     "source": "MED",
+     "title": "A &lt;i&gt;wall&lt;/i&gt; review",
+     "abstractText": "<h4>Results</h4>The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say. Vision was tested &lt; 5 times &amp;amp; measured. Builders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.",
+     "firstPublicationDate": "2020-05-01"
+    },
+    {
+     "id": "2",
+     "source": "MED",
+     "title": "Short",
+     "abstractText": "Too short."
+    }
+   ]
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"the great wall of china cannot be seen from the moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}, {\"source\": \"S2\", \"quote\": \"Vision was tested < 5 times & measured.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": [\"Nothing says what a telescope shows.\"]}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: A wall review\nSite: europepmc.org\nDate: 2020-05-01\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say. Vision was tested < 5 times & measured. Builders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\n</data_ID>\n\nS3:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "disputed",
+   "summary": "Astronauts say it can't be seen.",
+   "evidence": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+     "title": "Great Wall of China",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    },
+    {
+     "url": "https://europepmc.org/article/MED/1",
+     "title": "A wall review",
+     "site": "europepmc.org",
+     "kind": "research",
+     "date": "2020-05-01",
+     "quote": "Vision was tested < 5 times & measured.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    }
+   ],
+   "pages_read": 3,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing.",
+    "Nothing says what a telescope shows."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": "medium",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "two articles, of which one can't be opened",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": null
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "disputed",
+   "summary": "Astronauts say it can't be seen.",
+   "evidence": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+     "title": "Great Wall of China",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    }
+   ],
+   "pages_read": 1,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing.",
+    "1 of the 2 pages found could not be opened."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a quote cut from a sentence that calls it a myth, and an invented one",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"the Great Wall of China is visible from the Moon\", \"note\": \"About the Moon.\", \"stance\": \"supports\"}, {\"source\": \"S1\", \"quote\": \"NASA has confirmed that the wall is visible.\", \"note\": \"About the Moon.\", \"stance\": \"supports\"}, {\"source\": \"S9\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "unsettled",
+   "summary": "The sources touch on this subject but don't settle the claim.",
+   "evidence": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+     "title": "Great Wall of China",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "the Great Wall of China is visible from the Moon",
+     "before": "There is a popular myth that ",
+     "after": ".",
+     "stance": "context",
+     "note": "Not counted: the rest of its sentence may deny this, leave it open or only report it."
+    }
+   ],
+   "pages_read": 2,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing.",
+    "Some quotes were left out because they are not on the page they were said to come from."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "only a cut-off quote",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"the Great Wall of China is visible from the Moon\", \"note\": \"About the Moon.\", \"stance\": \"supports\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "unsettled",
+   "summary": "The sources touch on this subject but don't settle the claim.",
+   "evidence": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+     "title": "Great Wall of China",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "the Great Wall of China is visible from the Moon",
+     "before": "There is a popular myth that ",
+     "after": ".",
+     "stance": "context",
+     "note": "Not counted: the rest of its sentence may deny this, leave it open or only report it."
+    }
+   ],
+   "pages_read": 2,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a review that disputes it raises the rating",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {},
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": [
+    {
+     "id": "1",
+     "source": "MED",
+     "title": "A &lt;i&gt;wall&lt;/i&gt; review",
+     "abstractText": "<h4>Results</h4>The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say. Vision was tested &lt; 5 times &amp;amp; measured. Builders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.",
+     "firstPublicationDate": "2020-05-01"
+    },
+    {
+     "id": "2",
+     "source": "MED",
+     "title": "Short",
+     "abstractText": "Too short."
+    }
+   ]
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: A wall review\nSite: europepmc.org\nDate: 2020-05-01\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say. Vision was tested < 5 times & measured. Builders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "disputed",
+   "summary": "Astronauts say it can't be seen.",
+   "evidence": [
+    {
+     "url": "https://europepmc.org/article/MED/1",
+     "title": "A wall review",
+     "site": "europepmc.org",
+     "kind": "research",
+     "date": "2020-05-01",
+     "quote": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    }
+   ],
+   "pages_read": 1,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": "medium",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "pages that repeat the claim word for word",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "THE GREAT WALL OF CHINA CAN BE SEEN FROM THE MOON WITHOUT A TELESCOPE!",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China can be seen from the Moon without a telescope.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.",
+   "Moon": null
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"The Great Wall of China can be seen from the Moon without a telescope.\", \"note\": \"About the Moon.\", \"stance\": \"supports\"}], \"summary\": \"An article confirms it.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China can be seen from the Moon without a telescope.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "nothing_found",
+   "summary": "The pages that say this repeat it word for word, so they may be where it was copied from. That does not confirm it.",
+   "evidence": [],
+   "pages_read": 1,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing.",
+    "1 of the 2 pages found could not be opened.",
+    "1 page repeats this claim word for word and may be where it was copied from, so that does not count as support."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the claim comes from Wikipedia itself",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "sourceUrl": "https://en.m.wikipedia.org/wiki/Great_Wall_of_China",
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "claim_id": "C1",
+   "finding": "nothing_found",
+   "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+   "evidence": [],
+   "pages_read": 0,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "reused_tokens": 0,
+    "output_tokens": 0,
+    "searches": 0,
+    "cost_usd": 0.0,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "nothing found",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {},
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "claim_id": "C1",
+   "finding": "nothing_found",
+   "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+   "evidence": [],
+   "pages_read": 0,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "reused_tokens": 0,
+    "output_tokens": 0,
+    "searches": 0,
+    "cost_usd": 0.0,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "every search fails",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": null,
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": null,
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "claim_id": "C1",
+   "finding": "nothing_found",
+   "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+   "evidence": [],
+   "pages_read": 0,
+   "searched": [],
+   "limits": [
+    "This search failed: Wikipedia.",
+    "This search failed: Medical research (Europe PMC).",
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "reused_tokens": 0,
+    "output_tokens": 0,
+    "searches": 0,
+    "cost_usd": 0.0,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "Wikipedia fails, Europe PMC works",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": null,
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": [
+    {
+     "id": "1",
+     "source": "MED",
+     "title": "A &lt;i&gt;wall&lt;/i&gt; review",
+     "abstractText": "<h4>Results</h4>The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say. Vision was tested &lt; 5 times &amp;amp; measured. Builders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.",
+     "firstPublicationDate": "2020-05-01"
+    },
+    {
+     "id": "2",
+     "source": "MED",
+     "title": "Short",
+     "abstractText": "Too short."
+    }
+   ]
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"supports\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: A wall review\nSite: europepmc.org\nDate: 2020-05-01\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say. Vision was tested < 5 times & measured. Builders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "backed",
+   "summary": "Astronauts say it can't be seen.",
+   "evidence": [
+    {
+     "url": "https://europepmc.org/article/MED/1",
+     "title": "A wall review",
+     "site": "europepmc.org",
+     "kind": "research",
+     "date": "2020-05-01",
+     "quote": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.",
+     "before": "",
+     "after": "",
+     "stance": "supports",
+     "note": "About the Moon."
+    }
+   ],
+   "pages_read": 1,
+   "searched": [
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "This search failed: Wikipedia.",
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a claim that is no matter for research, without search words",
+ "given": {
+  "claim": {
+   "claim_id": "",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "other",
+   "potential_harm": "medium",
+   "search_queries": [
+    " "
+   ]
+  },
+  "titles": {
+   "The Great Wall of China is visible from the Moon.": [
+    "Great Wall of China"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": null,
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "",
+   "finding": "nothing_found",
+   "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+   "evidence": [],
+   "pages_read": 1,
+   "searched": [
+    "Wikipedia"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "two searches, whose results take turns",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "high",
+   "search_queries": [
+    "wall moon",
+    "astronauts wall",
+    "never used"
+   ]
+  },
+  "titles": {
+   "wall moon": [
+    "Moon",
+    "Great Wall of China"
+   ],
+   "astronauts wall": [
+    "O'Neill (wall)",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.",
+   "O'Neill (wall)": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S2\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}, {\"source\": \"S1\", \"quote\": \"No wall is visible from the Moon, and the Great Wall of China is much too narrow.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}, {\"source\": \"S3\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: O'Neill (wall)\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS3:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "disputed",
+   "summary": "Astronauts say it can't be seen.",
+   "evidence": [
+    {
+     "url": "https://en.wikipedia.org/wiki/O%27Neill_%28wall%29",
+     "title": "O'Neill (wall)",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Moon",
+     "title": "Moon",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "No wall is visible from the Moon, and the Great Wall of China is much too narrow.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    }
+   ],
+   "pages_read": 3,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "articles about something else",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "Tickets cost ten euros and are sold at the gate. Tickets cost ten euros and are sold at the gate. Tickets cost ten euros and are sold at the gate. Tickets cost ten euros and are sold at the gate. ",
+   "Moon": "Hi"
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "claim_id": "C1",
+   "finding": "nothing_found",
+   "summary": "No page we could open says anything about this claim. That does not make it true or false.",
+   "evidence": [],
+   "pages_read": 0,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing.",
+    "1 of the 2 pages found could not be opened."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "reused_tokens": 0,
+    "output_tokens": 0,
+    "searches": 0,
+    "cost_usd": 0.0,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "an unusable answer, and then a good one",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\"}], \"summary\": 3, \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"quotes\": [{\"source\": \"S1\", \"quote\": \"The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\", \"note\": \"About the Moon.\", \"stance\": \"contradicts\"}], \"summary\": \"Astronauts say it can't be seen.\", \"gaps\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   },
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: quotes.0.quote: Field required; quotes.0.note: Field required; quotes.0.stance: Field required; summary: Input should be a valid string\nReturn the complete JSON object again with this fixed."
+   }
+  ],
+  "result": {
+   "claim_id": "C1",
+   "finding": "disputed",
+   "summary": "Astronauts say it can't be seen.",
+   "evidence": [
+    {
+     "url": "https://en.wikipedia.org/wiki/Great_Wall_of_China",
+     "title": "Great Wall of China",
+     "site": "wikipedia.org",
+     "kind": "reference",
+     "date": null,
+     "quote": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.",
+     "before": "",
+     "after": "",
+     "stance": "contradicts",
+     "note": "About the Moon."
+    }
+   ],
+   "pages_read": 2,
+   "searched": [
+    "Wikipedia",
+    "Medical research (Europe PMC)"
+   ],
+   "limits": [
+    "The wider web was not searched, so news and official pages may be missing."
+   ],
+   "checked_on": "TODAY",
+   "minimum_risk": null,
+   "usage": {
+    "calls": 2,
+    "input_tokens": 6000,
+    "reused_tokens": 0,
+    "output_tokens": 400,
+    "searches": 0,
+    "cost_usd": 0.032,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "no usable answer at all",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"summary\": \"?\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "still none"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   },
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: quotes: Field required; gaps: Field required\nReturn the complete JSON object again with this fixed."
+   }
+  ],
+  "result": {
+   "error": "empty",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 6000,
+    "reused_tokens": 0,
+    "output_tokens": 400,
+    "searches": 0,
+    "cost_usd": 0.032,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the provider fails after a first answer",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"summary\": \"?\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 3000,
+      "output_tokens": 200
+     }
+    }
+   },
+   {
+    "status": 401,
+    "body": {
+     "error": {
+      "type": "authentication_error"
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   },
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: quotes: Field required; gaps: Field required\nReturn the complete JSON object again with this fixed."
+   }
+  ],
+  "result": {
+   "error": "invalid_key",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 3000,
+    "reused_tokens": 0,
+    "output_tokens": 200,
+    "searches": 0,
+    "cost_usd": 0.016,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the provider is out of credit",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "The Great Wall of China is visible from the Moon.",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": [
+   {
+    "status": 400,
+    "body": {
+     "error": {
+      "type": "invalid_request_error",
+      "message": "Your credit balance is too low"
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "sources",
+    "message": "Data block ID: ID\nToday's date: TODAY\n\nClaim:\n<data_ID>\nThe Great Wall of China is visible from the Moon.\n</data_ID>\n\nS1:\n<data_ID>\nTitle: Great Wall of China\nSite: wikipedia.org\nDate: unknown\n\nThe Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.\n</data_ID>\n\nS2:\n<data_ID>\nTitle: Moon\nSite: wikipedia.org\nDate: unknown\n\nThe Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow.\n</data_ID>\n\nThe data ends here. Compare the claim with the sources by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "error": "no_credit",
+   "usage": null
+  }
+ }
+},
+{
+ "name": "a claim that is too long",
+ "given": {
+  "claim": {
+   "claim_id": "C1",
+   "quote": "",
+   "claim_text": "wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall wall ",
+   "claim_type": "verifiable_fact",
+   "topic": "science",
+   "potential_harm": "medium",
+   "search_queries": [
+    "Great Wall visible from the Moon"
+   ]
+  },
+  "titles": {
+   "Great Wall visible from the Moon": [
+    "Great Wall of China",
+    "Moon"
+   ]
+  },
+  "articles": {
+   "Great Wall of China": "The Great Wall of China cannot be seen from the Moon with the naked eye, astronauts say.\nBuilders worked on the wall in China for many centuries, using stone, brick, wood and packed earth.\nThere is a popular myth that the Great Wall of China is visible from the Moon. It was already told in 1754.",
+   "Moon": "The Moon is far away from China. People often ask what can be seen from there.\nNo wall is visible from the Moon, and the Great Wall of China is much too narrow."
+  },
+  "reviews": {
+   "found": []
+  },
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "error": "bad_request",
+   "usage": null
+  }
+ }
+}
+]

@@ -33,7 +33,7 @@ function cleanMetadata(value) {
 }
 
 /** The reader's own date, not the one in Greenwich. */
-function dateToday() {
+export function dateToday() {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }

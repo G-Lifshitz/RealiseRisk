@@ -222,7 +222,8 @@ function errorFor(name, status, body, hasImage) {
 
 // ── Requests ──
 
-const pause = (ms, signal) => new Promise((resolve, reject) => {
+/** Waits, and fails at once when `signal` says to stop. */
+export const pause = (ms, signal) => new Promise((resolve, reject) => {
   signal?.throwIfAborted();
   const stop = () => {
     clearTimeout(timer);

@@ -12,7 +12,7 @@ from functools import lru_cache
 from typing import List, Optional, Tuple
 
 from .cutoff_words import OTHERS, WORDS
-from .grounding import normalize
+from .grounding import WORD_CHAR, normalize
 
 # How many of the words on a page are in the list for its language: at least 20% in ordinary writing. Fewer in Russian,
 # and in Hebrew and Arabic, where short words are written onto the next one.
@@ -24,6 +24,7 @@ _ALWAYS_COMMA = ("de", "ru")  # a comma before "that" says nothing here
 _PREFIX = {"he": "[משהוכלב]{0,3}", "ar": "[وفبلك]{0,2}(?:ال|لل)?"}
 # "and" and "or", after which a sentence goes on with something else.
 _AND = re.compile(r"\s*(?:(?:and|or|y|e|o|u|et|ou|und|oder|ed|и|или)(?!\w)|[ו\u0648]\w|和|并|並|且|而且|以及|或)")
+_LETTERS = re.compile(rf"(?:(?![\d_]){WORD_CHAR})+")
 _EDGE = " \"'([-*\u2022"
 _NEAR = 8  # words. Further on in a sentence, words are about something else.
 
@@ -81,7 +82,7 @@ def language_of(text: str) -> Optional[str]:
     chinese = len(re.findall(r"[\u3400-\u4dbf\u4e00-\u9fff]", text))
     if chinese * 3 > letters:
         return None if len(re.findall(r"[\u3040-\u30ff\uac00-\ud7a3]", text)) * 10 > chinese else "zh"
-    words = re.findall(r"[^\W\d_]+", text)
+    words = _LETTERS.findall(text)
     if not words:
         return None
     share, best = 0.0, None

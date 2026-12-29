@@ -346,7 +346,8 @@ def test_check_endpoint_accepts_a_claim_from_analyze_and_caches(client, provider
     assert first.status_code == 200, first.text
     assert first.json()["finding"] == "disputed" and first.json()["minimum_risk"] == "high"
     again = client.post("/check", json={"claim": {**claim, "claim_id": "C7"}})
-    assert again.json() == {**first.json(), "claim_id": "C7"}
+    assert first.json()["usage"]["calls"] == 2 and again.json()["usage"]["from_earlier"] is True
+    assert again.json() == {**first.json(), "claim_id": "C7", "usage": again.json()["usage"]}
     assert len(provider.requests) == 2
 
 

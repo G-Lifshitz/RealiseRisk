@@ -192,6 +192,11 @@ class AnalyzeResponse(BaseModel):
     source_text: Optional[StrictStr] = None
 
 
+# What the API sends. analysis.py doesn't know about costs, and training/ uses its answers without them.
+class AnalyzeReply(AnalyzeResponse):
+    usage: Optional[Usage] = None
+
+
 # --- Checking one claim against other sources (POST /check) ---
 
 
@@ -239,6 +244,7 @@ class CheckResponse(BaseModel):
     checked_on: StrictStr
     # A strongly disputed claim should not sit under a lower rating than this.
     minimum_risk: Optional[Literal["medium", "high"]] = None
+    usage: Optional[Usage] = None
 
 
 # --- What we ask the AI model for. The JSON schemas are made from these, and docstrings would end up in them. ---

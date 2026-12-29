@@ -15,6 +15,8 @@ from backend.providers.client import _runs_locally
 from backend.providers.registry import PROVIDERS
 from backend.providers.usage import Meter
 
+CLAUDE = {"X-AI-Provider": "anthropic", "X-AI-Key": "KEY123"}
+
 
 def claude() -> AnthropicClient:
     return AnthropicClient(PROVIDERS["anthropic"], model="claude-opus-5-6", key="KEY123", base_url="https://x.example/v1")
@@ -23,6 +25,14 @@ def claude() -> AnthropicClient:
 def answer(value, **used) -> dict:
     text = value if isinstance(value, str) else json.dumps(value)
     return {"stop_reason": "end_turn", "content": [{"type": "text", "text": text}], "usage": used}
+
+
+def model_answer(analysis: dict) -> dict:
+    analysis["transparency"] = {"primary_sources_cited": "none", "evidence_quality_notes": []}
+    return {**analysis, "ai_generated": {"verdict": "unclear", "confidence": 0.3, "signals": []}}
+
+
+REVIEW = {"corrections": [], "risk_level": "high", "confidence": 0.9, "rationale": [], "summary": ""}
 
 
 # --- Prices ---
@@ -130,3 +140,34 @@ def test_a_local_model_costs_nothing():
     meter = Meter(is_free=True)
     meter.add("gemma4:31b", {"usage": {"prompt_tokens": 10, "completion_tokens": 5}})
     assert meter.used.cost_usd == 0 and meter.used.input_tokens == 10
+
+
+# --- What the API sends ---
+
+
+def test_a_check_says_what_all_its_calls_used(client, provider, analysis):
+    provider.reply(answer(model_answer(analysis), input_tokens=1000, output_tokens=100, cache_creation_input_tokens=1000))
+    provider.reply(answer(REVIEW, input_tokens=2000, output_tokens=50))
+    body = {"text": "A supplement cures diabetes in 7 days"}
+    first = client.post("/analyze/text", json=body, headers=CLAUDE)
+    assert first.json()["usage"] == {
+        "calls": 2, "input_tokens": 4000, "reused_tokens": 0, "output_tokens": 150, "searches": 0,
+        "cost_usd": pytest.approx((3000 * 4 + 1000 * 5 + 150 * 20) / 1_000_000), "from_earlier": False,
+    }
+    assert "KEY123" not in first.text
+
+    again = client.post("/analyze/text", json=body, headers=CLAUDE).json()
+    assert again["usage"]["from_earlier"] is True and again["usage"]["calls"] == 0 and again["usage"]["cost_usd"] == 0
+    assert again["claims"] == first.json()["claims"] and len(provider.requests) == 2
+
+
+def test_a_check_that_fails_says_what_it_used_until_then(client, provider):
+    provider.reply({**answer("", input_tokens=1000), "stop_reason": "max_tokens"})
+    error = client.post("/analyze/text", json={"text": "Some text"}, headers=CLAUDE).json()["error"]
+    assert error["code"] == "truncated" and error["details"]["usage"]["cost_usd"] == pytest.approx(0.004)
+
+
+def test_a_failure_before_the_first_call_has_no_usage(client, provider):
+    provider.reply({}, status=401)
+    error = client.post("/analyze/text", json={"text": "Some text"}, headers=CLAUDE).json()["error"]
+    assert error["code"] == "invalid_key" and error["details"] == {}

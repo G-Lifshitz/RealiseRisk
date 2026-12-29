@@ -20,8 +20,8 @@ from .cache import LRUCache
 from .crosscheck import cross_check
 from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
 from .models import (
-    AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
-    PageRequest, PageResponse,
+    AnalyzeImageBytesRequest, AnalyzeReply, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
+    PageRequest, PageResponse, Usage,
 )
 from .origins import OriginGuard, allowed_origins
 from .providers import HEADERS, ProviderError, client_from_request, describe_providers, is_local
@@ -54,7 +54,10 @@ _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
 
 @app.exception_handler(ProviderError)
 async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message))
+    # A request can fail after some of its AI calls were paid for.
+    llm: Optional[ProviderClient] = getattr(request.state, "llm", None)
+    details = {"usage": llm.meter.used.model_dump()} if llm and llm.meter.used.calls else None
+    return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message, details=details))
 
 
 def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:
@@ -79,9 +82,19 @@ def _cache_key(mode: str, llm: ProviderClient, payload: Dict[str, Any]) -> str:
     return sha256_hex(f"{mode}:{stable_json_dumps([source, payload])}".encode("utf-8"))
 
 
-async def _analyze(key: str, **kwargs: Any) -> JSONResponse:
+async def _client(request: Request) -> ProviderClient:
+    request.state.llm = await client_from_request(request)
+    return request.state.llm
+
+
+def _save(key: str, payload: Dict[str, Any]) -> None:
+    """Keep an answer. Showing it again uses no AI, so it doesn't keep what it cost."""
+    cache.set(key, {**payload, "usage": Usage(cost_usd=0.0, from_earlier=True).model_dump()})
+
+
+async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse:
     try:
-        resp = await analyze_with_llm(**kwargs)
+        resp = await analyze_with_llm(llm=llm, **kwargs)
     except ProviderError:
         raise
     except Exception as e:
@@ -90,9 +103,9 @@ async def _analyze(key: str, **kwargs: Any) -> JSONResponse:
         return JSONResponse(
             status_code=500, content=error_envelope(code="llm_error", message="The analysis failed. Try again.")
         )
-    payload = resp.model_dump()
+    payload = {**resp.model_dump(), "usage": llm.meter.used.model_dump()}
     if resp.overall_risk.level != "unknown":  # a failed analysis should be possible to retry
-        cache.set(key, payload)
+        _save(key, payload)
     return JSONResponse(content=payload)
 
 
@@ -118,7 +131,7 @@ async def test_provider(request: Request) -> JSONResponse:
     return JSONResponse(content={"provider": llm.provider, "default_model": llm.info.default_model, "models": models})
 
 
-@app.post("/analyze/text", response_model=AnalyzeResponse)
+@app.post("/analyze/text", response_model=AnalyzeReply)
 async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONResponse:
     rl = _rate_limit_or_429(request)
     if rl:
@@ -127,7 +140,7 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
     meta = body.metadata.model_dump() if body.metadata else {}
     byline_present = bool(re.search(r"\bby\s+[a-z][a-z .'\\-]{2,40}\b", body.text[:3000].lower()))
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     key = _cache_key("text", llm, {"text": body.text, "metadata": meta})
     cached = cache.get(key)
     if cached is not None:
@@ -153,18 +166,19 @@ async def check_claim(request: Request, body: CheckRequest) -> JSONResponse:
     if rl:
         return rl
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     key = _cache_key("check", llm, body.model_dump(exclude={"claim": {"claim_id"}}))
     result = cache.get(key)
     if result is None:
         checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
+        checked.usage = llm.meter.used
         result = checked.model_dump()
         if checked.evidence:  # finding nothing may be a passing problem, so it should be possible to retry
-            cache.set(key, result)
+            _save(key, result)
     return JSONResponse(content={**result, "claim_id": body.claim.claim_id})
 
 
-@app.post("/analyze/image", response_model=AnalyzeResponse)
+@app.post("/analyze/image", response_model=AnalyzeReply)
 async def analyze_image(
     request: Request,
     file: UploadFile = File(...),
@@ -184,11 +198,11 @@ async def analyze_image(
             content=error_envelope(code="bad_request", message="Invalid metadata JSON.", details={"exception": str(e)}),
         )
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     return await _analyze_image(llm, await file.read(), file.filename, meta)
 
 
-@app.post("/analyze/image/bytes", response_model=AnalyzeResponse)
+@app.post("/analyze/image/bytes", response_model=AnalyzeReply)
 async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) -> JSONResponse:
     """Same as /analyze/image, for clients that send base64 JSON instead of a multipart form."""
     rl = _rate_limit_or_429(request)
@@ -203,7 +217,7 @@ async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) 
             content=error_envelope(code="bad_request", message="Image is not valid base64."),
         )
     meta = body.metadata.model_dump() if body.metadata else {}
-    llm = await client_from_request(request)
+    llm = await _client(request)
     return await _analyze_image(llm, image_bytes, body.filename, meta)
 
 
@@ -276,7 +290,7 @@ async def read_page(request: Request, body: PageRequest) -> Any:
     return PageResponse(title=ex.title, text=ex.text) if ex.ok else _unreadable(url, ex)
 
 
-@app.post("/analyze/url", response_model=AnalyzeResponse)
+@app.post("/analyze/url", response_model=AnalyzeReply)
 async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse:
     rl = _rate_limit_or_429(request)
     if rl:
@@ -285,7 +299,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
     meta = body.metadata.model_dump() if body.metadata else {}
     url = body.url.strip()
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     # The page behind a URL can change, but results are only kept in memory.
     key = _cache_key("url", llm, {"url": url, "html": body.html, "metadata": meta})
     cached = cache.get(key)

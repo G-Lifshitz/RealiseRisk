@@ -482,9 +482,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       : settings.lookUp.on ? worthChecking(doc.claims) : [];
     if (!waiting.length) return;
     request = new AbortController();
+    const id = run;
     waiting.forEach(claim => setCheck(claim, { state: 'busy' }));
     const next = async () => {
-      while (waiting.length) await lookUpClaim(waiting.shift());
+      while (waiting.length && id === run) await lookUpClaim(waiting.shift());
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
   }
@@ -503,6 +504,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     try {
       if (saved) await wait(prefersStill() ? 0 : 1100 + 250 * claim.number);
       if (!saved && !await isAgreed()) throw new Error('You changed the AI provider. Start a new check to use it.');
+      if (id !== run) return; // stopped in the meantime, and a new look-up would cost
       request ??= new AbortController();
       const result = saved || await lookUp({ claim, sourceUrl: doc.sourceUrl, signal: request.signal });
       check = { state: 'done', result };

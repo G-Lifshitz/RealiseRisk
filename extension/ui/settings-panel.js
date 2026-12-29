@@ -6,7 +6,7 @@ export async function renderSettings(root, settings) {
   const message = text => root.replaceChildren(el('p', { textContent: text }));
   if (settings.HOSTED) {
     message('This online demo has no backend, so it does not take API keys. Never paste a key into a hosted copy. '
-      + 'To use your own key, run RiskLens on your computer.');
+      + 'To use your own key, run RealiseRisk on your computer.');
     return;
   }
 

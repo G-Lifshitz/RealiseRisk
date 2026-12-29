@@ -1,9 +1,16 @@
 // AI provider settings for the web app: storage and API calls, no UI.
-const RiskLensSettings = (() => {
+const RealiseRiskSettings = (() => {
   const API = 'http://127.0.0.1:8000';
   // Hosted copies (GitHub Pages) have no backend, so they must not take keys.
   const HOSTED = !['', 'localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  const STORAGE_KEY = 'risklens-ai';
+  const STORAGE_KEY = 'realiserisk-ai';
+
+  // Settings saved before the project was renamed from RiskLens.
+  for (const area of [localStorage, sessionStorage]) {
+    const old = area.getItem('risklens-ai');
+    if (old !== null && area.getItem(STORAGE_KEY) === null) area.setItem(STORAGE_KEY, old);
+    area.removeItem('risklens-ai');
+  }
 
   // Kept for this tab only, unless the user asks to be remembered on this device.
   const storage = {
@@ -32,15 +39,16 @@ const RiskLensSettings = (() => {
     const where = remember
       ? 'Your key is saved in this browser until you remove it.'
       : 'Your key is kept in this tab and forgotten when you close it.';
-    return `${where} It goes to the RiskLens backend on this computer, which sends it only to ${providerName}.`;
+    return `${where} It goes to the RealiseRisk backend on this computer, which sends it only to ${providerName}.`;
   }
 
   // ── Same in web/settings.js and extension/settings.js ──
 
   // Not a secret, so it is always remembered.
-  const LOOK_UP_KEY = 'risklens-look-up';
+  const LOOK_UP_KEY = 'realiserisk-look-up';
   const lookUp = {
-    get on() { return localStorage.getItem(LOOK_UP_KEY) !== 'off'; },
+    // The second name is from before the project was renamed from RiskLens.
+    get on() { return (localStorage.getItem(LOOK_UP_KEY) ?? localStorage.getItem('risklens-look-up')) !== 'off'; },
     set on(value) { localStorage.setItem(LOOK_UP_KEY, value ? 'on' : 'off'); },
   };
 
@@ -101,7 +109,7 @@ const RiskLensSettings = (() => {
       if (e.name === 'AbortError') throw e;
       throw new Error(location.protocol === 'file:'
         ? 'Open this page through http://localhost:5500 instead of as a file (see the README).'
-        : 'Could not reach the RiskLens backend. Start it, then try again.');
+        : 'Could not reach the RealiseRisk backend. Start it, then try again.');
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

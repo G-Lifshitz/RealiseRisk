@@ -1,4 +1,4 @@
-// Sends what the reader entered to the backend. `settings` is the RiskLensSettings object of the app.
+// Sends what the reader entered to the backend. `settings` is the RealiseRiskSettings object of the app.
 
 export const analyzeWith = (settings, platform) => async ({ kind, value, signal }) => {
   const metadata = { platform };

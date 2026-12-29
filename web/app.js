@@ -2,7 +2,7 @@
 import { analyzeWith, checkWith } from './ui/api.js';
 import { mountProof } from './ui/proof.js';
 
-const settings = RiskLensSettings;
+const settings = RealiseRiskSettings;
 const samples = await fetch('samples.json').then(res => res.json()).catch(() => []);
 
 mountProof(document.getElementById('app'), {

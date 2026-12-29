@@ -61,6 +61,7 @@ export function MarkedText(props: TextProps) {
   const lines = useMemo(() => (ranges ?? []).map(range => (range ? piecesOf(doc, range) : [])), [doc, ranges]);
   const count = lines.filter(pieces => pieces.length).length;
   const takeLength = useCallback((line: number, width: number) => {
+    if (measured.current[line] === width) return; // lines that only moved are reported again
     measured.current[line] = width;
     if (Object.keys(measured.current).length === count) setLengths([...measured.current]);
   }, [count]);

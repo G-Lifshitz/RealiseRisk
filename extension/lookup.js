@@ -1,5 +1,5 @@
 // Compares one claim with what other sources say, without the backend. The same steps, rules and result as
-// backend/crosscheck.py, which explains them. tests/shared/ keeps it that way. Nothing in the interface uses this file yet.
+// backend/crosscheck.py, which explains them. tests/shared/ keeps it that way. direct.js calls it.
 //
 // AI calls per claim, which people pay for: 1 to read the sources, 2 when the first answer is unusable, 0 when no page was found.
 import { readAnswer } from './answers.js';
@@ -7,10 +7,10 @@ import { withUsage } from './calls.js';
 import { languageOf, stands } from './cutoffs.js';
 import { dateToday, readingMessage, retryMessage } from './messages.js';
 import { coverage, excerpt, isAbout, keyTerms } from './pages.js';
-import { ProviderError } from './providers.js';
+import { ProviderError, untilAborted } from './providers.js';
 import { isUnspaced, plainText, quoteFinder } from './quotes.js';
 import { isPost, isWikipedia, kindOf, siteOf } from './sites.js';
-import { OPEN_SOURCES, takeTurns, untilAborted } from './sources.js';
+import { OPEN_SOURCES, takeTurns } from './sources.js';
 import { firstChars, lastChars, lengthOf, strip, stripChars, stripEnd } from './text.js';
 
 const MAX_QUERIES = 2;

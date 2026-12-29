@@ -5,6 +5,7 @@ import { el, link, logo, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
 import { Page } from './page.js';
 import { rng, strokesFor } from './pen.js';
+import { readyPicture } from './picture.js';
 import { Pile } from './pile.js';
 import { Printer } from './printer.js';
 import { renderSettings } from './settings-panel.js';
@@ -107,7 +108,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('pic', el('div', { class: 'pic', hidden: true },
       named('picImage', el('img', { alt: 'Image to check' })),
       el('p', { class: 'pane-note' }, removeImage))),
-    named('file', el('input', { type: 'file', accept: 'image/*', hidden: true }))));
+    named('file', el('input', { type: 'file', accept: 'image/*,.heic,.heif', hidden: true }))));
 
   const strip = named('strip', el('main', { class: 'strip' },
     el('div', { class: 'field' },
@@ -168,7 +169,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   function fill(name, value, from) {
     if (state !== 'input') back();
     setKind(name);
-    if (name === 'image') setPicture(value);
+    if (name === 'image') takePicture(value);
     else $[name].value = value;
     if (name === 'text') excerpt = from ? { text: value.trim(), from } : null;
     fitText();
@@ -184,8 +185,19 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     hint('');
   }
 
+  /** Show an image, in a format the AI can read. */
+  async function takePicture(file) {
+    try {
+      setPicture(file && await readyPicture(file));
+    } catch (e) {
+      setPicture(null);
+      warn(e.message);
+    }
+  }
+
   function takeFile(file) {
-    if (file?.type.startsWith('image/')) setPicture(file);
+    // Some browsers don't know the type of an iPhone photo.
+    if (file?.type.startsWith('image/') || /\.hei[cf]$/i.test(file?.name)) takePicture(file);
     else if (file) warn('This file is not an image.');
   }
 
@@ -559,11 +571,6 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   $.url.addEventListener('input', () => hint(''));
   $.url.addEventListener('keydown', e => {
     if (e.key === 'Enter') check();
-  });
-  $.picImage.addEventListener('error', () => {
-    if (!picture) return;
-    setPicture(null);
-    warn("This image can't be opened. Try another file.");
   });
   $.file.addEventListener('change', () => takeFile($.file.files[0]));
   for (const name of ['dragover', 'dragleave', 'drop']) {

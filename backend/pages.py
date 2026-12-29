@@ -98,7 +98,7 @@ async def download(
             if not addresses or (is_private and not may_be_private):
                 raise PrivateAddress
             async with http.stream("GET", url) as response:
-                if response.is_redirect:
+                if response.has_redirect_location:
                     url = urljoin(url, response.headers["location"])
                     continue
                 kind = response.headers.get("content-type") or "text/html"

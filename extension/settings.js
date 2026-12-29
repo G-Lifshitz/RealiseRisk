@@ -121,7 +121,6 @@ globalThis.RealiseRiskSettings = (() => {
     return headersFor(provider, saved[provider]);
   }
 
-  /** Send a request to the backend. Throws an error with a readable message, and a code if the backend gave one. */
   /** Tell the backend when a request is cancelled. Chrome 161 doesn't: it keeps the connection until the answer is there. */
   function stoppable(options) {
     if (!options?.signal) return options;
@@ -132,6 +131,7 @@ globalThis.RealiseRiskSettings = (() => {
     return { ...options, headers: { ...options.headers, 'X-Request-Id': id } };
   }
 
+  /** Send a request to the backend. Throws an error with a readable message, and a code if the backend gave one. */
   async function call(path, options) {
     let res;
     try {

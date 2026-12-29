@@ -194,6 +194,7 @@ def test_an_image_on_another_site_is_fetched_for_the_extension(client, site):
     (PICTURE, httpx.Response(200, html=PAGE)),
     (PICTURE, httpx.Response(404)),
     (PICTURE, httpx.Response(302, headers={"location": INSIDE})),
+    (PICTURE, httpx.Response(302)),  # a redirect to nowhere
     (INSIDE, httpx.Response(200, content=PNG, headers={"content-type": "image/png"})),  # no page may lead us there
     ("file:///etc/passwd", None),
 ])

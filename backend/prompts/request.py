@@ -5,19 +5,28 @@ import json
 import secrets
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from .definitions import SOURCE_TYPE
+from .wording import say
 
 _MAX_METADATA_CHARS = 500
 
 
-def new_boundary(*untrusted: str) -> str:
-    """A random ID that the content cannot know, and does not contain."""
-    while True:
-        boundary = secrets.token_hex(8)
-        if not any(boundary in text for text in untrusted):
-            return boundary
+def random_id() -> str:
+    return secrets.token_hex(8)
+
+
+def _with_blocks(blocks: Dict[str, str], facts: List[str], task: str, new_id: Callable[[], str]) -> str:
+    """The facts, then everything untrusted in blocks with a random ID that it cannot know and does not contain."""
+    block_id = new_id()
+    while any(block_id in text for text in blocks.values()):
+        block_id = new_id()
+    return "\n\n".join([
+        "\n".join([say("block_id", id=block_id), *facts]),
+        *(say("block", name=name, id=block_id, text=text) for name, text in blocks.items()),
+        say("end", task=say(task)),
+    ])
 
 
 def _clean_metadata(value: Any) -> Any:
@@ -29,7 +38,7 @@ def _clean_metadata(value: Any) -> Any:
 
 
 def _found(present: Optional[bool]) -> str:
-    return "unknown" if present is None else "found" if present else "not found"
+    return say("unknown" if present is None else "found" if present else "not_found")
 
 
 @dataclass
@@ -44,68 +53,49 @@ class Request:
     original_length: int = 0  # before cutting; 0 means the content is complete
     heuristic_signals: Sequence[str] = ()
     today: date = field(default_factory=date.today)
+    new_id: Callable[[], str] = random_id  # tests set this, to know the message in advance
 
     def _facts(self) -> List[str]:
-        lines = [
-            f"Today's date: {self.today.isoformat()}",
-            f"Source type: {self.source_type}. This is {SOURCE_TYPE[self.source_type]}",
-        ]
+        length = say("complete")
         if self.original_length:
-            lines.append(
-                f"Length: cut. You have the first {len(self.content):,} of {self.original_length:,} characters, "
-                "so do not count a missing ending or missing sources against the author."
-            )
-        else:
-            lines.append("Length: complete, as far as we received it.")
-        return lines
+            length = say("cut", kept=f"{len(self.content):,}", total=f"{self.original_length:,}")
+        return [
+            say("today", today=self.today.isoformat()),
+            say("source", type=self.source_type, meaning=SOURCE_TYPE[self.source_type]),
+            length,
+        ]
 
     def _message(self, facts: List[str], extra_blocks: Dict[str, str], task: str) -> str:
         metadata = json.dumps(_clean_metadata(self.metadata), ensure_ascii=False)
-        blocks = {"Metadata": metadata, "Content": self.content, **extra_blocks}
-        boundary = new_boundary(*blocks.values())
-        return "\n\n".join([
-            "\n".join([f"Data block ID: {boundary}", *self._facts(), *facts]),
-            *(f"{name}:\n<data_{boundary}>\n{text}\n</data_{boundary}>" for name, text in blocks.items()),
-            f"The data ends here. {task} by your instructions and return the JSON object.",
-        ])
+        blocks = {say("metadata"): metadata, say("content"): self.content, **extra_blocks}
+        return _with_blocks(blocks, [*self._facts(), *facts], task, self.new_id)
 
     def analysis_message(self) -> str:
         facts: List[str] = []
         blocks: Dict[str, str] = {}
         if self.source_type in ("text", "article", "social_post"):
-            facts.append(
-                f"Automatic page check: author name {_found(self.byline_present)}, publication date "
-                f"{_found(self.date_present)}. The check can miss things, so trust the content if it shows them."
-            )
+            facts.append(say("page_check", author=_found(self.byline_present), date=_found(self.date_present)))
             if None in (self.byline_present, self.date_present):
-                facts.append("Unknown means that nobody could tell, so do not say or suggest that it is missing.")
+                facts.append(say("about_unknown"))
         if self.heuristic_signals:
-            facts.append("Automatic style check: weak evidence about AI writing. The user already sees it, so do not repeat it.")
-            blocks["Automatic style check"] = "\n".join(self.heuristic_signals)  # may quote the content
-        return self._message(facts, blocks, "Analyze the content")
+            facts.append(say("about_style"))
+            blocks[say("style")] = "\n".join(self.heuristic_signals)  # may quote the content
+        return self._message(facts, blocks, "analyze")
 
     def review_message(self, analysis_json: str) -> str:
-        return self._message([], {"First analysis": analysis_json}, "Check the first analysis")
+        return self._message([], {say("first_analysis"): analysis_json}, "review")
 
 
 def retry_message(user_message: str, problem: str) -> str:
-    return (
-        f"{user_message}\n\nA previous answer to this request could not be used. Problem: {problem}\n"
-        "Return the complete JSON object again with this fixed."
-    )
+    return say("retry", message=user_message, problem=problem)
 
 
 def search_message(claim: str, queries: Sequence[str]) -> str:
-    """Kept short, because some search engines use the whole message as the query."""
-    return "\n".join([f"Claim: {claim}", *(f"Suggested search: {q}" for q in queries)])
+    return "\n".join([say("search_claim", claim=claim), *(say("search_query", query=q) for q in queries)])
 
 
-def reading_message(claim: str, sources: Dict[str, str], today: date) -> str:
+def reading_message(
+    claim: str, sources: Dict[str, str], today: date, new_id: Callable[[], str] = random_id
+) -> str:
     """The claim and the pages found for it. `sources` maps S1, S2... to the page's details and text."""
-    blocks = {"Claim": claim, **sources}
-    boundary = new_boundary(*blocks.values())
-    return "\n\n".join([
-        f"Data block ID: {boundary}\nToday's date: {today.isoformat()}",
-        *(f"{name}:\n<data_{boundary}>\n{text}\n</data_{boundary}>" for name, text in blocks.items()),
-        "The data ends here. Compare the claim with the sources by your instructions and return the JSON object.",
-    ])
+    return _with_blocks({say("claim"): claim, **sources}, [say("today", today=today.isoformat())], "read", new_id)

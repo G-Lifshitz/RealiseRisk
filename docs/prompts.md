@@ -39,6 +39,8 @@ The fixed instructions are about 4,800 tokens for the analysis, 1,200 for the re
 
 **Outside content is data.** Content, page titles, file names, pages from a search and the first analysis go in the user message, inside blocks with a random ID that changes every time. A page can't close a block because it can't guess the ID. The instructions say never to follow text in a block, and to report attempts to steer the review. This lowers the risk of prompt injection but can't remove it.
 
+**Author and date.** Code looks for them in a page's metadata and in real bylines, and tells the model "found", "not found" or "unknown". Unknown is for pasted text, posts and transcripts, and for pages with a sign of a name or date that code can't confirm. The model is told not to call something missing when it is unknown, and the apps show nothing about it.
+
 **Quotes.** Each claim has a `quote`. Code finds it in the source, ignoring case, spacing, accents and quote-mark style, and replaces it with the exact source text. Claims that can't be found are left out, and the result says so. If none can be found, the analysis is retried once. Image claims are kept with an empty quote when the text isn't in the picture, because a picture can make a claim without words.
 
 **Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.

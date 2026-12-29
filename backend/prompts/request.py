@@ -29,7 +29,7 @@ def _clean_metadata(value: Any) -> Any:
 
 
 def _found(present: Optional[bool]) -> str:
-    return "found" if present else "not found"
+    return "unknown" if present is None else "found" if present else "not found"
 
 
 @dataclass
@@ -77,6 +77,8 @@ class Request:
                 f"Automatic page check: author name {_found(self.byline_present)}, publication date "
                 f"{_found(self.date_present)}. The check can miss things, so trust the content if it shows them."
             )
+            if None in (self.byline_present, self.date_present):
+                facts.append("Unknown means that nobody could tell, so do not say or suggest that it is missing.")
         if self.heuristic_signals:
             facts.append("Automatic style check: weak evidence about AI writing. The user already sees it, so do not repeat it.")
             blocks["Automatic style check"] = "\n".join(self.heuristic_signals)  # may quote the content

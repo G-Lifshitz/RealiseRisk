@@ -35,5 +35,5 @@ class OriginGuard:
         if all(self.allowed.fullmatch(o) for o in origins):
             await self.app(scope, receive, send)
             return
-        body = error_envelope(code="origin_not_allowed", message="This website is not allowed to use RiskLens.")
+        body = error_envelope(code="origin_not_allowed", message="This website is not allowed to use RealiseRisk.")
         await JSONResponse(body, status_code=403)(scope, receive, send)

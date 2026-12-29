@@ -30,9 +30,9 @@ from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stabl
 from .video import download_and_transcribe, is_video_url, may_be_text_post, platform_from_url
 from .vision import describe_image
 
-log = logging.getLogger("risklens")
+log = logging.getLogger("realiserisk")
 
-app = FastAPI(title="RiskLens API", version="0.1.0")
+app = FastAPI(title="RealiseRisk API", version="0.1.0")
 
 _ORIGINS = allowed_origins()
 app.add_middleware(

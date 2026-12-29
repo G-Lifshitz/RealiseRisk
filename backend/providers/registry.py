@@ -1,4 +1,4 @@
-"""Every AI provider RiskLens can use. To add one that speaks an existing API style, add an entry here."""
+"""Every AI provider RealiseRisk can use. To add one that speaks an existing API style, add an entry here."""
 from __future__ import annotations
 
 from dataclasses import dataclass

@@ -95,7 +95,7 @@ def _reading(message: str) -> Dict[str, Any]:
 
 def _answer(body: Dict[str, Any]) -> Dict[str, Any]:
     """The answer to one kind of request, recognized by the fields it asks for."""
-    message = json.dumps(body["input"], ensure_ascii=False)
+    message = json.dumps(body["input"][-1], ensure_ascii=False)  # the first one has the instructions
     about = next((a for a in (POSTER, HEBREW) if a["claims"][0]["quote"] in message), STORY)
     fields = body["text"]["format"]["schema"]["properties"]
     if "visible_text" in fields and '"input_image"' in message:
@@ -106,7 +106,7 @@ def _answer(body: Dict[str, Any]) -> Dict[str, Any]:
     if "corrections" in fields:
         return {"corrections": [], "risk_level": about["risk"], "confidence": 0.8, "rationale": ["No study is named"], "summary": ""}
     if "quotes" in fields:
-        return _reading(body["input"][0]["content"][0]["text"])
+        return _reading(body["input"][-1]["content"][0]["text"])
     if "claims" in fields:
         return _analysis(about)
     raise AssertionError(f"The stand-in has no answer with the fields {', '.join(fields)}")

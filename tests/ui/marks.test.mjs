@@ -94,8 +94,21 @@ test('notes use the numbers shown on screen', () => {
   assert.deepEqual(notes.items, ['Second check: Claim 2 changed: too strong. A claim removed: not in the text.']);
 });
 
+test('nothing is said about an author or date that nobody can tell', () => {
+  const { text, result } = sample('health-hoax');
+  const about = (byline_present, date_present) => {
+    const doc = buildDoc(text, { ...result, transparency: { ...result.transparency, byline_present, date_present } });
+    return [missingFrom(doc, 'text').join(), factsFor(doc).find(f => f.title === 'Who, when and sources').answer];
+  };
+  assert.deepEqual(about(null, null), ['no source', '']);
+  assert.deepEqual(about(true, null), ['no source', 'Author named']);
+  assert.deepEqual(about(null, false), ['no date,no source', 'No date found']);
+  assert.deepEqual(about(false, true), ['no author,no source', 'No author found, dated']);
+});
+
 test('missing details are not reported for images or unrated content', () => {
   const { text, result } = sample('health-hoax');
+  Object.assign(result.transparency, { byline_present: false, date_present: false });
   const doc = buildDoc(text, result);
   assert.deepEqual(missingFrom(doc, 'text'), ['no author', 'no date', 'no source']);
   assert.deepEqual(missingFrom(doc, 'image'), []);

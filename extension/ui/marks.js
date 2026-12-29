@@ -122,11 +122,19 @@ export function missingFrom(doc, kind) {
   if (result.overall_risk.level === 'unknown' || kind === 'image') return [];
   const facts = result.transparency;
   return [
-    // Part of a page doesn't have to repeat who wrote it and when.
-    !isExcerpt && !facts.byline_present && 'no author',
-    !isExcerpt && !facts.date_present && 'no date',
+    // Part of a page doesn't have to repeat who wrote it and when. null means that nobody can tell.
+    !isExcerpt && facts.byline_present === false && 'no author',
+    !isExcerpt && facts.date_present === false && 'no date',
     facts.primary_sources_cited === 'none' && 'no source',
   ].filter(Boolean);
+}
+
+/** Such as "Author named, no date found". Says nothing about what nobody can tell. */
+function authorAndDate({ byline_present: author, date_present: date }) {
+  const known = [
+    author !== null && (author ? 'author named' : 'no author found'), date !== null && (date ? 'dated' : 'no date found'),
+  ].filter(Boolean).join(', ');
+  return known.charAt(0).toUpperCase() + known.slice(1);
 }
 
 /** The claims that raised the rating after they were looked up. `checks` are the look-ups by the claim's key. */
@@ -158,7 +166,7 @@ export function factsFor(doc, checks = doc.checks) {
     {
       title: 'Who, when and sources',
       answer: doc.isExcerpt ? 'Only the selected text was checked'
-        : `${facts.byline_present ? 'Author named' : 'No author found'}, ${facts.date_present ? 'dated' : 'no date found'}`,
+        : authorAndDate(facts),
       items: [SOURCES[facts.primary_sources_cited], ...facts.evidence_quality_notes, ...signals.source_cues],
     },
     ai && { title: 'Made with AI?', answer: AI_VERDICT[ai.verdict], items: ai.signals },

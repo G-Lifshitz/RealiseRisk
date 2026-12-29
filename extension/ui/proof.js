@@ -412,10 +412,11 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const waiting = saved ? doc.claims.filter(claim => saved[claim.claim_id])
       : settings.lookUp.on ? worthChecking(doc.claims) : [];
     if (!waiting.length) return;
+    const id = run;
     request = new AbortController();
     waiting.forEach(claim => setCheck(claim, { state: 'busy' }));
-    const next = async () => {
-      while (waiting.length) await lookUpClaim(waiting.shift());
+    const next = async () => { // until all are done, or the reader has left this result: each one costs money
+      while (waiting.length && id === run) await lookUpClaim(waiting.shift());
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
   }

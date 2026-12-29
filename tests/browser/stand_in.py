@@ -166,7 +166,13 @@ async def searches(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"query": {"search": []}, "resultList": {"result": []}})
 
 
+_this_computer = httpx.AsyncHTTPTransport()
+
+
 async def sources(request: httpx.Request) -> httpx.Response:
+    """The pages that look-ups find. The page that gets checked is a real one, on the site below."""
+    if request.url.host == "127.0.0.1":
+        return await _this_computer.handle_async_request(request)
     source = next(s for s in SOURCES if s["url"] == str(request.url))
     return httpx.Response(200, html=_page("A source", [source["text"]]))
 

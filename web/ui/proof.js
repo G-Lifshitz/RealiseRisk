@@ -11,18 +11,20 @@ const KINDS = {
   url: { label: 'Link', go: 'Check this link' },
   image: { label: 'Image', go: 'Check this image' },
 };
+const FIRST = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
 const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
 
 /**
  * Build the screen inside `root`.
- * analyze({ kind, value, signal }): runs a check and returns the API's result. `value` is a string or an image File.
+ * analyze({ kind, value, sourceUrl, signal, onText }): runs a check and returns the API's result. `value` is a string or an
+ *   image File. It calls onText with the text of a link once that is known.
  * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
  * settings: the RealiseRiskSettings object.
  * samples: [{ label, about, text, result, checks }] that work without a backend.
- * shortcuts: { text | url: { label, get } } to fill a field from somewhere else, such as the current page.
- * Returns { fill(kind, value), warn(message) }.
+ * shortcuts: { text | url: { label, get, from } } to fill a field from somewhere else, such as the current page.
+ * Returns { fill(kind, value, from), warn(message) }. `from` is the address of the page a text was selected on.
  */
 export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, kind: firstKind = 'text' }) {
   const $ = {};
@@ -30,6 +32,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   let kind = firstKind;
   let state = 'input'; // 'input' | 'waiting' | 'marking' | 'results'
   let picture = null; // { file, url }
+  let excerpt = null; // { text, from }, when the text was selected on a page
   let run = 0; // goes up with every check, so an old one can tell it is no longer wanted
   let request = null;
   let page = null;
@@ -43,7 +46,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   const grow = (name, className, ...children) => named(name, el('div', { class: className }, el('div', {}, children)));
   const shortcut = name => shortcuts[name] && link(shortcuts[name].label, async () => {
     const value = await shortcuts[name].get();
-    if (value) fill(name, value);
+    if (value) fill(name, value, shortcuts[name].from);
     else warn(shortcuts[name].empty);
   });
 
@@ -147,11 +150,12 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     fitText();
   }
 
-  function fill(name, value) {
+  function fill(name, value, from) {
     if (state !== 'input') back();
     setKind(name);
     if (name === 'image') setPicture(value);
     else $[name].value = value;
+    if (name === 'text') excerpt = from ? { text: value.trim(), from } : null;
     fitText();
   }
 
@@ -232,9 +236,12 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     scrollTo({ top: 0 });
     showSource(value, pictureAt);
 
+    const selectedOn = kind === 'text' && excerpt?.text === value ? excerpt.from : undefined;
+    const sourceUrl = kind === 'url' ? value : selectedOn;
+    let isTextShown = kind === 'text';
     let result = sample?.result;
     if (!result) {
-      const text = kind === 'text' ? value : '';
+      let text = kind === 'text' ? value : '';
       let stopReading;
       layWaitingPage = () => {
         stopReading?.();
@@ -243,10 +250,18 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
         if (text) stopReading = page.startReading();
         else page.caret.style.opacity = 1;
       };
-      const slow = tellProgress(isCurrent);
+      const slow = tellProgress(isCurrent, () => (kind === 'url' && isTextShown ? 'Reading' : FIRST[kind]));
       request = new AbortController();
       try {
-        const answer = analyze({ kind, value, signal: request.signal });
+        const onText = async found => {
+          await textFont(found);
+          if (!isCurrent() || state !== 'waiting') return;
+          text = found;
+          isTextShown = true;
+          layWaitingPage();
+          $.status.textContent = 'Reading';
+        };
+        const answer = analyze({ kind, value, sourceUrl, signal: request.signal, onText });
         answer.catch(() => {}); // reported below, even if it comes while the font loads
         await textFont(text);
         if (isCurrent()) layWaitingPage();
@@ -268,10 +283,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     state = 'marking';
     $.status.textContent = 'Marking';
     const text = kind === 'text' ? value : result.source_text || '';
-    doc = { ...buildDoc(text, result), sample, kind, sourceUrl: kind === 'url' ? value : undefined, risk: result.overall_risk };
+    doc = { ...buildDoc(text, result), sample, kind, sourceUrl, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
     layPage(doc);
     $.lines.classList.add('reading');
-    if (kind !== 'text' && !prefersStill()) {
+    if (!isTextShown && !prefersStill()) {
       $.lines.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(-20px -400px -20px -40px)' }],
         { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)' });
       await wait(420);
@@ -323,15 +338,14 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   }
 
   /** Say what is going on, and be honest when it takes long. */
-  function tellProgress(isCurrent) {
-    const first = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' }[kind];
+  function tellProgress(isCurrent, first) {
     const started = Date.now();
-    $.status.textContent = first;
+    $.status.textContent = first();
     return setInterval(() => {
       if (!isCurrent()) return;
       const seconds = (Date.now() - started) / 1000;
       const message = seconds > 45 ? 'Still working. Some models take a few minutes'
-        : seconds > 12 ? 'Checking the claims. This can take a minute' : first;
+        : seconds > 12 ? 'Checking the claims. This can take a minute' : first();
       if ($.status.textContent !== message) $.status.textContent = message;
     }, 1000);
   }

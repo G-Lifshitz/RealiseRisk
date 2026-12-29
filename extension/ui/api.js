@@ -1,20 +1,27 @@
 // Sends what the reader entered to the backend. `settings` is the RealiseRiskSettings object of the app.
 
-export const analyzeWith = (settings, platform) => async ({ kind, value, signal }) => {
-  const metadata = { platform };
+/**
+ * pageHtml(url): the page as the reader's browser shows it, if this app can see it.
+ * The function that comes back runs a check. It calls onText with the text of a link as soon as that is known.
+ */
+export const analyzeWith = (settings, platform, { pageHtml } = {}) => async ({ kind, value, sourceUrl, signal, onText }) => {
+  const metadata = { platform, ...(sourceUrl && { url: sourceUrl }) };
   const headers = await settings.headers();
+  const post = (path, body) => settings.call(path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal,
+  });
   if (kind === 'image') {
     const body = new FormData();
     body.append('file', value, value.name || 'image.png');
     body.append('metadata', JSON.stringify(metadata));
     return settings.call('/analyze/image', { method: 'POST', headers, body, signal });
   }
-  return settings.call(`/analyze/${kind}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
-    body: JSON.stringify({ [kind]: value, metadata }),
-    signal,
-  });
+  if (kind === 'text') return post('/analyze/text', { text: value, metadata });
+  const html = await pageHtml?.(value);
+  const link = { url: value, ...(html && { html }) };
+  const { text } = await post('/page', link); // a page that can't be read stops here, before the AI costs anything
+  if (text) onText?.(text);
+  return post('/analyze/url', { ...link, metadata });
 };
 
 /** Compare one claim with other sources. `sourceUrl` is where the claim was found, which can't back itself up. */

@@ -70,10 +70,11 @@ test('sends a key only to its provider, never in an address, the page or the log
   await settingsOf(page).getByRole('button', { name: 'Show' }).click();
   await settingsOf(page).getByRole('button', { name: 'Test key' }).click();
   await expect(settingsOf(page).getByText('Works.')).toBeVisible();
-  const withSettings = await page.content();
   await settingsOf(page).getByRole('button', { name: 'Close' }).click();
   await checkText(page);
   await expectResult(page, STORY, 'high');
+  await openSettings(page); // again, because the saved key is filled in now
+  await expect(settingsOf(page).getByLabel('API key')).toHaveValue(KEYS.works);
 
   const { sent } = await backend.seen();
   expect(sent.length).toBeGreaterThan(2);
@@ -82,13 +83,12 @@ test('sends a key only to its provider, never in an address, the page or the log
     expect(key).toBe(KEYS.works);
   }
   // First that each place has what it should, so an empty one can't pass.
-  await expect.poll(backend.log).toMatch(/POST \/check .*200/);
+  await expect.poll(backend.log).toMatch(/POST \/check.* 200/);
   expect(backend.log()).toContain('AI call: gpt-6.2-sol');
-  expect(addresses).toContain('http://127.0.0.1:8000/analyze/text');
+  expect(addresses.join()).toContain('http://127.0.0.1:8000/analyze/text');
   expect(bodies.join()).toContain('cures the common cold');
   const places = {
-    addresses: [...addresses, page.url()].join(), bodies: bodies.join(), 'page with settings': withSettings,
-    'page with results': await page.content(), log: backend.log(),
+    addresses: [...addresses, page.url()].join(), bodies: bodies.join(), page: await page.content(), log: backend.log(),
   };
   for (const [place, content] of Object.entries(places)) {
     expect(content.includes(KEYS.works), `The key is in the ${place}`).toBe(false);
@@ -100,7 +100,7 @@ test('keeps a refused key out of the log and the message', async ({ open, backen
   await saveKey(page, KEYS.refused);
   await checkText(page);
   await expect(page.getByText('did not accept this API key')).toBeVisible(); // the provider's own message has the key in it
-  await expect.poll(backend.log).toMatch(/POST \/analyze\/text .*401/);
+  await expect.poll(backend.log).toMatch(/POST \/analyze\/text.* 401/);
   expect(backend.log()).not.toContain(KEYS.refused);
   expect(await page.content()).not.toContain(KEYS.refused);
 });

@@ -50,8 +50,9 @@
 /* the result: the first claim leads, the others share the page below it */
 [data-look=tabloid] .verdict h1{font-size:calc(var(--title)*1.2);line-height:.92}
 [data-look=tabloid] .verdict h1.high{color:var(--accent)}
-[data-look=tabloid] .verdict .conf{margin:4px 0 10px}
-[data-look=tabloid] .verdict :is(.sum,.cut){margin-bottom:16px}
+[data-look=tabloid] .rating-note{margin-top:4px}
+[data-look=tabloid] .verdict .sum{margin:10px 0 16px}
+[data-look=tabloid] .verdict .cut{margin-bottom:16px}
 [data-look=tabloid] [data-state=marking] .status{margin-bottom:14px}
 [data-look=tabloid] .listed{display:none}
 [data-look=tabloid] .tally{display:grid;grid-template-columns:1fr 1fr;row-gap:18px;border-top:3px solid var(--ink);padding-top:14px}

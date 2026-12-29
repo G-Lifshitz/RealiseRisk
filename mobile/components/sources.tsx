@@ -45,7 +45,7 @@ export function Sources({ claim, lookUp, onLookUp }: { claim: Mark; lookUp?: Loo
   );
 }
 
-/** A quote, cut out of its page. */
+/** A quote, cut out of its page with the rest of its sentence, because that can change what it says. */
 function Clip({ evidence, index }: { evidence: Evidence; index: number }) {
   const s = useStyles();
   const { C, colorOf, isTabloid, type } = useLook();
@@ -66,7 +66,11 @@ function Clip({ evidence, index }: { evidence: Evidence; index: number }) {
     <Animated.View style={[s.clip, slide]}>
       <View style={s.paper} onLayout={e => setSize(e.nativeEvent.layout)}>
         {isTabloid && <Svg style={StyleSheet.absoluteFill} width={size.width} height={size.height}><Path d={edge} fill={C.paper} /></Svg>}
-        <Text style={[s.quote, { textDecorationColor: colorOf(STANCE[evidence.stance]) }]}>{evidence.quote}</Text>
+        <Text style={s.sentence}>
+          {evidence.before}
+          <Text style={[s.quote, { textDecorationColor: colorOf(STANCE[evidence.stance]) }]}>{evidence.quote}</Text>
+          {evidence.after}
+        </Text>
         <Text style={s.from}>
           <Text style={s.site} accessibilityRole={href ? 'link' : undefined} onPress={href ? () => Linking.openURL(href) : undefined}>
             {evidence.site}
@@ -95,7 +99,8 @@ const useStyles = makeStyles(({ C, F, isTabloid, type }) => ({
   section: { gap: 10 },
   clip: { gap: 8, marginTop: 4 },
   paper: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 13, gap: 8, minHeight: 60, backgroundColor: isTabloid ? undefined : C.paper },
-  quote: { ...type.body, lineHeight: 25, textDecorationLine: 'underline' },
+  sentence: { ...type.body, lineHeight: 25, color: C.soft },
+  quote: { color: C.ink, textDecorationLine: 'underline' },
   from: { ...type.soft, fontSize: 14 },
   site: { fontFamily: F.bold, color: C.ink, textDecorationLine: 'underline' },
 }));

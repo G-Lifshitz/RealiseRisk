@@ -3,7 +3,7 @@ import { checksSummary, checkStatus, findingAmount, ratingAfter, worthChecking }
 import { costLine } from './cost.js';
 import { articlePieces, linkPieces, picturePieces, withoutSite } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
-import { buildDoc, confidence, cutNote, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
+import { buildDoc, cutNote, factsFor, headline, levelLabel, missingFrom, ratingNote, typeLabel } from './marks.js';
 import { noticeFor, receiverKey, receiverOf } from './notice.js';
 import { Page } from './page.js';
 import { rng, strokesFor } from './pen.js';
@@ -85,7 +85,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('elsewhere', el('p', { class: 'elsewhere', hidden: true })),
     grow('rating', 'grow rating',
       named('headline', el('h1', { tabIndex: -1 })),
-      named('confidence', el('p', { class: 'conf' })),
+      named('ratingNote', el('p', { class: 'rating-note' })),
       named('summary', el('p', { class: 'sum' })),
       named('cut', el('p', { class: 'cut' }))),
     named('tally', el('ol', { class: 'tally' })),
@@ -136,8 +136,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   const strip = named('strip', el('main', { class: 'strip' },
     about,
     el('div', { class: 'field' },
-      grow('source', 'source', named('sourceLine', el('div', { class: 'source-in' }))),
-      grow('missing', 'missing', named('missingList', el('ul'))),
+      grow('source', 'grow source', named('sourceLine', el('div', { class: 'source-in' }))),
+      grow('missing', 'grow missing', named('missingList', el('ul'))),
       el('div', { class: 'cell' }, pagePane, textPane, urlPane, imagePane, named('lines', el('div', { class: 'lines' })),
         named('show', el('div', { class: 'show', hidden: true, 'aria-hidden': 'true' })))),
     named('notice', el('section', { class: 'notice', hidden: true, 'aria-label': 'Before the first check' })),
@@ -604,6 +604,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.looked.textContent = checksSummary(checks);
     showCost();
     const risk = ratingAfter(doc.result.overall_risk, checks);
+    showFacts();
     if (risk.level === doc.risk.level) return;
     doc.risk = risk;
     showRating();
@@ -620,7 +621,15 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   function showRating() {
     $.headline.textContent = headline(doc.risk);
     $.headline.className = doc.risk.level;
-    $.confidence.textContent = confidence(doc.risk);
+    $.ratingNote.textContent = ratingNote(doc.risk);
+  }
+
+  /** What is about the whole text, in front of the button that ends the page. */
+  function showFacts() {
+    $.foot.querySelectorAll('.fact').forEach(fact => fact.remove());
+    $.foot.prepend(...factsFor(doc).map(({ title, answer, items }) => el('div', { class: 'fact' },
+      el('h2', { textContent: title }), answer && el('p', { class: 'a', textContent: answer }),
+      el('ul', {}, items.map(item => el('li', { textContent: item }))))));
   }
 
   // ── Results ──
@@ -645,10 +654,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.missing.classList.toggle('on', missing.length > 0);
     $.actions.hidden = true;
     $.again.hidden = $.foot.hidden = false;
-    $.foot.replaceChildren(
-      ...factsFor(doc).map(({ title, answer, items }) => el('div', {}, el('h2', { textContent: title }),
-        answer && el('p', { class: 'a', textContent: answer }), el('ul', {}, items.map(item => el('li', { textContent: item }))))),
-      el('p', { class: 'end' }, link(isDemo ? 'Try another sample' : 'Check something else', () => back())));
+    $.foot.replaceChildren(el('p', { class: 'end' }, link(isDemo ? 'Try another sample' : 'Check something else', () => back())));
+    showFacts();
     $.headline.focus({ preventScroll: true });
     lookUpClaims();
   }

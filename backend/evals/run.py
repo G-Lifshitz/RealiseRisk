@@ -85,8 +85,8 @@ async def run_case(client: LLMClient, case: Case) -> Tuple[int, int]:
         llm=counter,
         content=text,
         metadata={},
-        byline_present=text.startswith(("By ", "מאת ")),
-        date_present=str(date.today() - timedelta(days=1)) in text,
+        byline_present=text.startswith(("By ", "מאת ")) or None,
+        date_present=str(date.today() - timedelta(days=1)) in text or None,
         source_type=case.source_type,
         heuristic_signals=run_heuristics(text)[1],
     )

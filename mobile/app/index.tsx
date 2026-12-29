@@ -278,7 +278,7 @@ export default function Screen() {
                   onToggle={toggle} onTick={tick} onOpened={showPassage}
                   onMark={claim => setFound(old => (old.some(({ key }) => key === claim.key) ? old : [...old, claim]))} onMarked={finish}
                 />
-                {isDone && <Facts doc={doc} />}
+                {isDone && <Facts doc={doc} lookUps={lookUps} />}
                 {isDone && <View style={s.end}><Link text="Check something else" onPress={back} /></View>}
               </>
             ) : (

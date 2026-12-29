@@ -95,7 +95,7 @@
           "Health claim leads straight into a sales pitch"
         ],
         "source_cues": [
-          "No author, date or named expert"
+          "No doctor or expert is named"
         ],
         "media_cues": [],
         "engagement_cues": [
@@ -104,8 +104,8 @@
         ]
       },
       "transparency": {
-        "byline_present": false,
-        "date_present": false,
+        "byline_present": null,
+        "date_present": null,
         "primary_sources_cited": "none",
         "evidence_quality_notes": [
           "Refers to \"doctors\" and \"a whistleblower\" without naming anyone"
@@ -277,8 +277,8 @@
         ]
       },
       "transparency": {
-        "byline_present": false,
-        "date_present": false,
+        "byline_present": null,
+        "date_present": null,
         "primary_sources_cited": "none",
         "evidence_quality_notes": [
           "No source is named."
@@ -509,8 +509,8 @@
         ]
       },
       "transparency": {
-        "byline_present": false,
-        "date_present": false,
+        "byline_present": null,
+        "date_present": null,
         "primary_sources_cited": "none",
         "evidence_quality_notes": [
           "The performance figure has no reference"

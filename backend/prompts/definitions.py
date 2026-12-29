@@ -109,8 +109,8 @@ AI_VERDICT = {
 
 SOURCE_TYPE = {
     "text": (
-        "text a user pasted. You do not know where it came from or whether it is complete. A missing author, date or link may "
-        "simply not have been copied, so report it as a gap and not as a warning sign."
+        "text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply "
+        "not have been copied, so do not report that one is missing or treat it as a warning sign."
     ),
     "article": (
         "text extracted from a web page. Extraction can drop links, captions, author boxes and tables, and can leave in menu "

@@ -28,11 +28,17 @@ def test_healthz(client):
 
 def test_text_is_analyzed_once_then_cached(client, llm_calls):
     for _ in range(2):
-        r = client.post("/analyze/text", json={"text": "By Jane Doe. A supplement cures diabetes."})
+        r = client.post("/analyze/text", json={"text": "By Jane Doe\n\nA supplement cures diabetes."})
         assert r.status_code == 200
         assert r.json()["overall_risk"]["level"] == "high"
     assert len(llm_calls) == 1
     assert llm_calls[0]["byline_present"] is True
+
+
+@pytest.mark.parametrize("text", ["Deaths rose, a rise caused by the new road.", "Powered by wordpress", "No byline here."])
+def test_a_pasted_text_without_a_byline_leaves_author_and_date_open(client, llm_calls, text):
+    client.post("/analyze/text", json={"text": text})
+    assert (llm_calls[0]["byline_present"], llm_calls[0]["date_present"]) == (None, None)
 
 
 def test_url_passes_extracted_article_to_llm(client, llm_calls, monkeypatch):
@@ -109,6 +115,7 @@ def test_image_endpoints_share_the_same_pipeline(client, llm_calls, monkeypatch,
     assert seen == [b"pixels"]
     assert llm_calls[0]["metadata"]["filename"] == "a.png"
     assert llm_calls[0]["source_type"] == "image"
+    assert (llm_calls[0]["byline_present"], llm_calls[0]["date_present"]) == (None, None)
 
 
 def test_invalid_base64_image_is_rejected(client):
@@ -158,6 +165,7 @@ def test_video_is_transcribed_and_analyzed(client, llm_calls, monkeypatch):
     assert client.post("/analyze/url", json={"url": VIDEO_URL}).status_code == 200
     assert llm_calls[0]["content"] == "Drink this and be cured"
     assert llm_calls[0]["source_type"] == "video_transcript"
+    assert (llm_calls[0]["byline_present"], llm_calls[0]["date_present"]) == (None, None)
 
 
 def test_a_video_is_transcribed_once_even_if_the_analysis_fails(client, monkeypatch, analysis):
@@ -190,13 +198,14 @@ def test_failed_video_on_a_post_falls_back_to_the_page_text(client, llm_calls, m
         raise ProviderError("video_failed", "No video", 422)
 
     async def fake_extract(url, **_):
-        return ExtractResult(ok=True, text="Post text")
+        return ExtractResult(ok=True, text="Post text", byline_present=False, date_present=False)
 
     monkeypatch.setattr(app_module, "download_and_transcribe", no_video)
     monkeypatch.setattr(app_module, "fetch_and_extract", fake_extract)
     assert client.post("/analyze/url", json={"url": "https://www.reddit.com/r/a/1"}).status_code == 200
     assert "not transcribed" in llm_calls[0]["metadata"]["note"]
     assert llm_calls[0]["source_type"] == "social_post"
+    assert (llm_calls[0]["byline_present"], llm_calls[0]["date_present"]) == (None, None)
     assert client.post("/analyze/url", json={"url": VIDEO_URL}).json()["error"]["message"] == "No video"
 
 

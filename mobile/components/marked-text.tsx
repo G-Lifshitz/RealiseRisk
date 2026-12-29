@@ -226,7 +226,7 @@ function Line({ pieces, index, style, rtl, phase, at, offset, length, openKey, o
     if (!piece.mark) return <View key={i}>{words(piece.text, color)}</View>;
     return (
       <Passage key={i} piece={piece} line={index} height={style.lineHeight} openKey={openKey}
-        onToggle={isDone ? onToggle : undefined} register={register}>
+        rtl={rtl} onToggle={isDone ? onToggle : undefined} register={register}>
         {words(piece.text, openKey === piece.mark.key ? C.ink : color)}
       </Passage>
     );
@@ -261,8 +261,8 @@ function Line({ pieces, index, style, rtl, phase, at, offset, length, openKey, o
   );
 }
 
-function Passage({ piece, line, height, openKey, onToggle, register, children }: {
-  piece: Piece; line: number; height: number; openKey: string | null;
+function Passage({ piece, line, height, openKey, rtl, onToggle, register, children }: {
+  piece: Piece; line: number; height: number; openKey: string | null; rtl: boolean;
   onToggle?: (key: string) => void; register: (key: string, node: View | null) => void; children: React.ReactNode;
 }) {
   const s = useStyles();
@@ -289,7 +289,7 @@ function Passage({ piece, line, height, openKey, onToggle, register, children }:
       {width > 0 && (
         <Strokes paths={paths} width={width} height={height} color={colorOf(mark.type)} thickness={mark.kind === 'pressure' ? 1.7 : 2.2} />
       )}
-      {mark.kind === 'claim' && piece.first && <Text style={[s.number, s.above, { color: colorOf(mark.type) }]} allowFontScaling={false}>{mark.number}</Text>}
+      {mark.kind === 'claim' && piece.first && <Text style={[s.number, s.above, rtl ? s.atRight : s.atLeft, { color: colorOf(mark.type) }]} allowFontScaling={false}>{mark.number}</Text>}
     </Pressable>
   );
 }
@@ -304,7 +304,9 @@ const useStyles = makeStyles(({ C, F, pad, type }) => ({
   caret: { position: 'absolute', width: 3, backgroundColor: C.accent },
   lit: { position: 'absolute', left: -4, right: -4, top: 3, bottom: 2, backgroundColor: C.lit },
   number: { fontFamily: F.bold, fontSize: 13, lineHeight: 14 },
-  above: { position: 'absolute', left: 0, top: -5 },
+  above: { position: 'absolute', top: -5 },
+  atLeft: { left: 0 },
+  atRight: { right: 0 },
   part: { marginHorizontal: -pad, backgroundColor: C.between },
   looseTitle: { marginTop: 18 },
   loose: { flexDirection: 'row', gap: 8, alignItems: 'baseline', paddingVertical: 9 },

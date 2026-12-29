@@ -39,7 +39,7 @@ from backend import pages, search  # noqa: E402
 from backend.providers import http as provider_http  # noqa: E402
 
 ANSWERS = json.loads((Path(__file__).parent / "answers.json").read_text("utf-8"))
-STORY, POSTER, SOURCES = ANSWERS["story"], ANSWERS["poster"], ANSWERS["sources"]
+STORY, POSTER, HEBREW, SOURCES = (ANSWERS[name] for name in ("story", "poster", "hebrew", "sources"))
 BEHAVIOR = {key: name for name, key in ANSWERS["keys"].items()}
 
 
@@ -96,7 +96,7 @@ def _reading(message: str) -> Dict[str, Any]:
 def _answer(body: Dict[str, Any]) -> Dict[str, Any]:
     """The answer to one kind of request, recognized by the fields it asks for."""
     message = json.dumps(body["input"], ensure_ascii=False)
-    about = POSTER if POSTER["claims"][0]["quote"] in message else STORY
+    about = next((a for a in (POSTER, HEBREW) if a["claims"][0]["quote"] in message), STORY)
     fields = body["text"]["format"]["schema"]["properties"]
     if "visible_text" in fields and '"input_image"' in message:
         return {

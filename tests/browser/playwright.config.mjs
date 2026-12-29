@@ -18,7 +18,7 @@ export default defineConfig({
   projects: [
     { name: 'extension', use: { app: 'extension' }, testIgnore: ['web.spec.mjs', 'still.spec.mjs'] },
     { name: 'web-390', use: { app: 'web', size: phone }, testIgnore: ['extension.spec.mjs', 'still.spec.mjs'] },
-    { name: 'web-1440', use: { app: 'web', size: desktop }, testMatch: ['checks.spec.mjs', 'web.spec.mjs'] },
+    { name: 'web-1440', use: { app: 'web', size: desktop }, testMatch: ['checks.spec.mjs', 'truth.spec.mjs', 'web.spec.mjs'] },
     { name: 'web-reduced-motion', use: { app: 'web', size: phone, still: true }, testMatch: ['checks.spec.mjs', 'still.spec.mjs'] },
   ],
 });

@@ -33,10 +33,15 @@ ul,ol{list-style:none}
 .pen{position:absolute;overflow:visible;pointer-events:none;left:0;top:0}
 .pen path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 
+/* parts that open and close */
+.grow{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--part)}
+.grow.on{grid-template-rows:1fr}
+/* hidden once closed, so screen readers don't read it out either */
+.grow>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .5s}
+.grow.on>div{visibility:visible}
+.grow.on>div,.grow.on>div *{transition:none} /* visible at once, because the headline gets the focus */
+
 /* what to check */
-.source{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--part)}
-.source>div{overflow:hidden;min-height:0}
-.source.on{grid-template-rows:1fr}
 .source-in{display:flex;gap:16px;align-items:center;padding-bottom:16px;color:var(--soft);overflow-wrap:anywhere}
 .source-in img{width:104px;display:block}
 .field{position:relative}
@@ -89,7 +94,7 @@ textarea::placeholder,.linkfield::placeholder{color:var(--unread);opacity:1}
 .m{position:relative;display:inline-block;height:var(--lead);cursor:default}
 .live .m{cursor:pointer}
 .live .m:hover::before{content:'';position:absolute;inset:4px -4px 3px;background:var(--lit);z-index:-1}
-.m .no{position:absolute;left:0;top:-6px;font:700 13px/1 var(--body);opacity:0;transition:opacity .2s}
+.m .no{position:absolute;inset-inline-start:0;top:-6px;font:700 13px/1 var(--body);opacity:0;transition:opacity .2s}
 .m.done .no{opacity:1}
 .m .pen path{stroke:currentColor;stroke-width:2.6;stroke-dasharray:1 3;stroke-dashoffset:var(--d,1.06)}
 .high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.unknown{color:var(--unknown)}
@@ -154,8 +159,8 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 .clip{transform:translate(70px,14px) rotate(2deg);opacity:0;transition:transform .55s var(--part),opacity .12s;transition-delay:calc(var(--i)*90ms + 120ms)}
 .part.on .laid .clip{transform:none;opacity:1}
 .clip figure{background:var(--paper);padding:16px 18px 14px;--line:var(--edge)}
-.clip blockquote{font:400 16px/1.6 var(--read);overflow-wrap:anywhere}
-.clip blockquote span{background:linear-gradient(var(--line),var(--line)) 0 100%/0 2px no-repeat;transition:background-size .9s cubic-bezier(.4,0,.3,1);transition-delay:calc(var(--i)*90ms + 560ms)}
+.clip blockquote{font:400 16px/1.6 var(--read);color:var(--soft);overflow-wrap:anywhere}
+.clip blockquote span{color:var(--ink);background:linear-gradient(var(--line),var(--line)) 0 100%/0 2px no-repeat;transition:background-size .9s cubic-bezier(.4,0,.3,1);transition-delay:calc(var(--i)*90ms + 560ms)}
 .part.on .laid .clip blockquote span{background-size:100% 2px}
 .clip.contradicts figure{--line:var(--high)}.clip.supports figure{--line:var(--low)}
 .clip figcaption{margin-top:9px;font:400 14px/1.4 var(--body);color:var(--soft)}
@@ -165,9 +170,6 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 .searched{max-width:70ch}
 
 /* things that are missing are inserted with a caret, as an editor would */
-.missing{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--part)}
-.missing.on{grid-template-rows:1fr}
-.missing>div{overflow:hidden;min-height:0}
 .missing ul{display:flex;gap:6px 24px;padding:0 0 14px;color:var(--high);font-weight:600;flex-wrap:wrap}
 .missing svg{width:13px;height:11px;margin-right:7px;overflow:visible}
 .missing path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -175,17 +177,11 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 /* the result */
 .verdict h1{outline-offset:6px}
 .verdict h1:focus{outline:0}
-.verdict .conf,.looked,.cost,.sample-note{color:var(--soft)}
+.rating-note,.looked,.cost,.sample-note{color:var(--soft)}
 .cut{font-weight:600}
+:is(.rating-note,.cut):empty{display:none}
 .elsewhere{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rule);color:var(--soft)}
 .elsewhere .link{margin-left:8px;color:var(--ink)}
-.cut:empty{display:none}
-.verdict .grow{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--part)}
-.verdict .grow.on{grid-template-rows:1fr}
-/* hidden once closed, so screen readers don't read it out either */
-.verdict .grow>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .5s}
-.verdict .grow.on>div{visibility:visible}
-.verdict .grow.on>div,.verdict .grow.on>div *{transition:none} /* visible at once, because the headline gets the focus */
 .tally button{display:block;width:100%}
 .tally .t{display:block;overflow-wrap:anywhere}
 .tally button:hover .t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}

@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { ANSWERS, expect } from './fixtures.mjs';
 
-export const { story: STORY, poster: POSTER, keys: KEYS } = ANSWERS;
+export const { story: STORY, poster: POSTER, hebrew: HEBREW, keys: KEYS } = ANSWERS;
 export const STORY_TEXT = STORY.paragraphs.join('\n\n');
 export const IMAGE = fileURLToPath(new URL('../../extension/icons/icon128.png', import.meta.url));
 

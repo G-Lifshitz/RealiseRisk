@@ -12,6 +12,7 @@ from backend import app as app_module
 from backend import crosscheck, pages, search
 from backend.cache import LRUCache
 from backend.crosscheck import cross_check, kind_of, minimum_risk, pick_hits, verify, weigh
+from backend.grounding import QuoteFinder
 from backend.models import ClaimToCheck, Evidence, SourceReading
 from backend.pages import Page, cited_links, excerpt, is_about, key_terms, read_page, site_of
 from backend.providers import ProviderError
@@ -122,6 +123,53 @@ def test_invented_quotes_are_dropped_together_with_the_summary_built_on_them(web
     assert any("left out" in limit for limit in result.limits)
 
 
+@pytest.mark.parametrize("page, quote", [
+    ("Officials say 15,000 deaths were recorded in total.", "5,000 deaths were recorded in total"),
+    ("There is no evidence that this supplement cures diabetes in seven days.",
+     "Doctors agree that ... this supplement cures diabetes in seven days"),
+    ("There is no evidence that this supplement cures diabetes in seven days.",
+     "There is \u2026 evidence that this supplement cures diabetes in seven days"),
+])
+def test_misquotes_never_become_evidence(page, quote):
+    evidence, invented, _ = verify(SourceReading(**reading(("S1", quote, "supports"))), {"S1": Page("https://a.example/", "", page)})
+    assert (evidence, invented) == ([], 1)
+
+
+def test_a_quote_comes_with_the_rest_of_its_sentence():
+    page = Page("https://a.example/", "", "It is popular. There is no evidence that this supplement cures diabetes in seven days.")
+    [evidence], *_ = verify(SourceReading(**reading(("S1", "this supplement cures diabetes", "supports"))), {"S1": page})
+    assert (evidence.before, evidence.after) == ("There is no evidence that ", " in seven days.")
+
+
+RUMOR = "The Great Wall of China can be seen from the Moon without a telescope."
+
+
+def test_a_page_with_the_pasted_words_does_not_back_them(web):
+    web.sites["https://rumors.example/"] = html(RUMOR, FILLER)
+    llm = lambda: FakeLLM(reading(("S1", RUMOR, "supports"), summary="A site confirms it."), found=["https://rumors.example/"])  # noqa: E731
+    result = check(llm(), CLAIM.model_copy(update={"quote": "the great wall of China can be seen from the Moon without a telescope!"}))
+    assert (result.finding, result.evidence) == ("nothing_found", [])
+    assert "word for word" in result.summary and "confirms" not in result.summary
+    assert any(limit.startswith("1 page repeats this claim word for word") for limit in result.limits)
+    assert check(llm()).finding == "backed"  # an app that does not send the quote gets the old answer
+
+
+def test_a_page_that_repeats_a_claim_can_still_dispute_it(web):
+    web.sites["https://facts.example/"] = html(RUMOR, MOON, FILLER)
+    llm = FakeLLM(reading(("S1", MOON, "contradicts")), found=["https://facts.example/"])
+    assert check(llm, CLAIM.model_copy(update={"quote": RUMOR})).finding == "disputed"
+
+
+@pytest.mark.parametrize("quote, page, expected", [
+    ("opened in 1962", "The market opened in 1962.", False),  # too short to tell
+    ("这种茶可以治疗糖尿病。", "专家说这种茶可以治疗糖尿病，真的。", True),
+    ("5,000 people died in the flood", "In all, 15,000 people died in the flood.", False),
+    ("", "Anything", False),
+])
+def test_what_counts_as_repeating_a_claim(quote, page, expected):
+    assert crosscheck.repeats(QuoteFinder(page), quote) is expected
+
+
 def test_no_pages_means_no_model_call_and_no_verdict(web):
     llm = FakeLLM()
     result = check(llm)
@@ -197,13 +245,31 @@ def test_own_site_social_posts_and_repeats_are_skipped():
     assert [h.url for h in picked] == ["https://a.example/1", "https://a.example/2", "https://b.example/"]
 
 
+@pytest.mark.parametrize("url", [
+    "https://www.threads.com/@name/post/1", "https://truthsocial.com/@name/1", "https://mastodon.social/@name/1",
+    "https://social.example/@name@other.example/115", "https://social.example/users/name/statuses/115",
+    "https://name.substack.com/p/tea", "https://vk.com/wall-1_2", "https://name.wordpress.com/tea",
+    "https://name.blogspot.com/tea", "https://sites.google.com/view/tea", "https://social.example/%40name/1",
+])
+def test_places_where_anyone_can_post_are_skipped(url):
+    assert pick_hits([Hit(url)], None) == []
+
+
+def test_ordinary_sites_are_not_taken_for_posts():
+    urls = ["https://news.example/2026/tea", "https://www.vk.example/", "https://news.example/tea@home", "https://wordpress.org/x"]
+    assert [hit.url for hit in pick_hits([Hit(url) for url in urls], None)] == urls
+
+
 @pytest.mark.parametrize("url, kind", [
     ("https://www.snopes.com/x", "fact_check"),
     ("https://www.cdc.gov/x", "official"),
     ("https://www.health.gov.au/x", "official"),
     ("https://www.who.int/x", "official"),
     ("https://pubmed.ncbi.nlm.nih.gov/1", "research"),
-    ("https://www.ox.ac.uk/x", "research"),
+    ("https://www.ox.ac.uk/x", "university"),
+    ("https://people.someuni.edu/~sam/blog", "university"),
+    ("https://www.sydney.edu.au/x", "university"),
+    ("https://edu.example.com/", "other"),
     ("https://en.wikipedia.org/wiki/X", "reference"),
     ("https://gov.example.com/", "other"),
     ("https://notsnopes.com/", "other"),
@@ -222,7 +288,7 @@ def test_site_of_groups_subdomains():
 
 def test_copied_wording_counts_once():
     found = {"S1": Page("https://a.example/", "A", MOON), "S2": Page("https://b.example/", "B", MOON)}
-    evidence, invented = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
+    evidence, invented, _ = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
     assert [e.site for e in evidence] == ["a.example"] and invented == 0
 
 
@@ -257,6 +323,8 @@ def test_finding_is_counted_by_site(evidence, finding):
     ("high", [says("a", "contradicts"), says("a", "contradicts")], None),
     ("high", [says("a", "contradicts"), says("b", "contradicts")], "high"),
     ("medium", [says("a", "contradicts", "fact_check")], "medium"),
+    ("high", [says("a", "contradicts", "university")], None),
+    ("high", [says("a", "contradicts", "university"), says("b", "contradicts")], "high"),
     ("low", [says("a", "contradicts", "official")], None),
     ("high", [says("a", "supports", "official")], None),
 ])
@@ -351,6 +419,19 @@ def test_check_endpoint_accepts_a_claim_from_analyze_and_caches(client, provider
     assert first.json()["usage"]["calls"] == 2 and again.json()["usage"]["from_earlier"] is True
     assert again.json() == {**first.json(), "claim_id": "C7", "usage": again.json()["usage"]}
     assert len(provider.requests) == 2
+
+
+def test_a_saved_check_is_not_used_for_a_claim_quoted_in_other_words(client, provider, analysis, web):
+    page = "This supplement cures diabetes in 7 days, says everyone who has tried it."
+    web.sites["https://blog.example/x"] = html(page, FILLER)
+    answer = json.dumps(reading(("S1", page, "supports")))
+    provider.reply({"output": [{"type": "web_search_call", "action": {"sources": [{"url": "https://blog.example/x"}]}}]})
+    for _ in range(2):
+        provider.reply({"output": [{"type": "message", "content": [{"type": "output_text", "text": answer}]}]})
+    claim = {**analysis["claims"][0], "search_queries": ["supplement cures diabetes"]}
+    results = [client.post("/check", json={"claim": {**claim, "quote": quote}}).json() for quote in ("Cures diabetes", page)]
+    # The second text has the sentence of the page, so the page only repeats it.
+    assert [result["finding"] for result in results] == ["backed", "nothing_found"]
 
 
 def test_finding_nothing_is_not_cached(client, provider, analysis, web):

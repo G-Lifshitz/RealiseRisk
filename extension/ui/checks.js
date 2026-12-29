@@ -19,10 +19,14 @@ export const kindLabel = evidence => KIND[evidence.kind] || '';
 export const stanceLabel = evidence => STANCE[evidence.stance];
 export const canCheck = claim => !NOT_CHECKABLE.includes(claim.claim_type);
 
-/** The claims worth looking up without being asked: those that could do most harm and that someone can settle. */
+/**
+ * The claims worth looking up without being asked: those that could do most harm and that someone can settle.
+ * If nobody can settle any of them, other sources may still say something about them.
+ */
 export function worthChecking(claims) {
-  return claims
-    .filter(claim => canCheck(claim) && claim.claim_type !== 'prediction' && claim.checkability !== 'low')
+  const open = claims.filter(canCheck);
+  const settled = open.filter(claim => claim.claim_type !== 'prediction' && claim.checkability !== 'low');
+  return (settled.length ? settled : open)
     .sort((a, b) => HARM.indexOf(b.potential_harm) - HARM.indexOf(a.potential_harm))
     .slice(0, AUTO_CHECKS);
 }

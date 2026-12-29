@@ -25,6 +25,8 @@ test('only claims that someone can settle are looked up unasked, the most harmfu
     claim('vague', 'high', { checkability: 'low' }), claim('medium', 'medium'), claim('high', 'high'), claim('low2', 'low'),
   ];
   assert.deepEqual(worthChecking(claims).map(c => c.id), ['high', 'medium', 'low']);
+  // Better to look up a prediction than nothing at all.
+  assert.deepEqual(worthChecking(claims.filter(c => !/^(high|medium|low)/.test(c.id))).map(c => c.id), ['guess', 'vague']);
 });
 
 test('look-ups can raise a rating but never lower it', () => {

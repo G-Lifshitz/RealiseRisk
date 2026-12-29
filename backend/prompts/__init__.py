@@ -1,4 +1,4 @@
-"""The instructions RiskLens gives to AI models. See docs/prompts.md."""
+"""The instructions RealiseRisk gives to AI models. See docs/prompts.md."""
 from .instructions import (
     ANALYSIS_SYSTEM, EXAMPLE_NAMES, READING_SYSTEM, REVIEW_SYSTEM, SEARCH_SYSTEM, VISION_SYSTEM, VISION_USER,
 )

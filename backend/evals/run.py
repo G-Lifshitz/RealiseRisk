@@ -125,7 +125,7 @@ async def run(cases: List[Case]) -> int:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Check the RiskLens instructions against a real model.")
+    parser = argparse.ArgumentParser(description="Check the RealiseRisk instructions against a real model.")
     parser.add_argument("--dry-run", action="store_true", help="show the cases without calling a model")
     parser.add_argument("--only", action="append", metavar="ID", help="run one case; repeat for more")
     parser.add_argument("--yes", action="store_true", help="do not ask before making paid calls")

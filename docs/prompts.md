@@ -1,6 +1,6 @@
 # How the instructions work
 
-RiskLens sends the same instructions to every AI provider. They live in [`backend/prompts/`](../backend/prompts):
+RealiseRisk sends the same instructions to every AI provider. They live in [`backend/prompts/`](../backend/prompts):
 
 | File | What it holds |
 | --- | --- |

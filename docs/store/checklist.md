@@ -15,6 +15,23 @@ The current version is not ready for the store. These changes need to be made fi
 
 Afterwards, update PRIVACY.md, the listing, the privacy answers and the screenshots.
 
+## When the side panel, the consent notice and the packed typefaces land
+
+These lines describe the popup and Google Fonts, and stop being true then.
+
+| File | What to change |
+| --- | --- |
+| `PRIVACY.md`, "When the extension looks at a page" | "When you open the popup" becomes the side panel. It stays open while you move between tabs, so say when it reads the address and title of a new tab. Say that nothing is sent before you agree to the notice. |
+| `PRIVACY.md`, "What is stored, and where" | Change "The popup opens". Add rows for the agreement and for any results that are now kept, with how long they stay and how to delete them. |
+| `PRIVACY.md`, "Google Fonts" and "The online demo" | Remove Google for each app that no longer loads its typefaces from there. |
+| `listing.md` | Say in the description that it opens in the side panel. Change "popup" in the screenshot table. |
+| `privacy-answers.md` | Add a reason for `sidePanel`: "Shows RealiseRisk next to the page, so a result stays open while the user reads." Change "popup" in the reasons for `activeTab` and `storage`. Remove Google Fonts from "Remote code". |
+| `checklist.md` | Tick off consent and typefaces, and remove this section. |
+| `scripts/store_screenshots/shoot.mjs` | It finds the side panel in the manifest by itself. Add a click on the consent notice before the first check, then run it again. |
+| `SECURITY.md` | It says nothing about Google Fonts today. If the web app still uses them, mention it there. |
+
+Before merging that change, press "Check this story" in the side panel after switching tabs. `activeTab` gives access to one tab after a click on the icon, so reading another tab may fail. Asking for access to all websites would fix it, but adds a warning at install.
+
 ## Only the owner can do these
 
 - [ ] **Choose a Google account.** Google suggests a new one just for this. Its address [can't be changed later](https://developer.chrome.com/docs/webstore/register).

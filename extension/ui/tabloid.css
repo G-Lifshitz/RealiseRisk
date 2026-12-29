@@ -4,7 +4,7 @@
   --accent:#d8121f; --high:#c90f1c; --medium:#955c00; --low:#0a7340; --pressure:#955c00; --unknown:#555;
   --go:#111; --on-go:#fff; --go-hover:#d8121f; --on-go-hover:#fff;
   --logo:#fff; --logo-box:#fff; --logo-boxed:#d8121f;
-  --body:'Libre Franklin',system-ui,sans-serif; --read:var(--body); --head:'League Gothic','Oswald','Arial Narrow',sans-serif;
+  --body:'Libre Franklin',system-ui,sans-serif; --read:var(--body); --head:'League Gothic','Arial Narrow',sans-serif;
   --title:63px;
 }
 [data-look=tabloid] .mast{background:var(--accent);color:#fff}

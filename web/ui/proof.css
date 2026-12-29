@@ -81,7 +81,7 @@ textarea::placeholder,.linkfield::placeholder{color:var(--unread);opacity:1}
 .m{position:relative;display:inline-block;height:var(--lead);cursor:default}
 .live .m{cursor:pointer}
 .live .m:hover::before{content:'';position:absolute;inset:4px -4px 3px;background:var(--lit);z-index:-1}
-.m .no{position:absolute;left:0;top:-6px;font:700 13px/1 var(--body);opacity:0;transition:opacity .2s}
+.m .no{position:absolute;inset-inline-start:0;top:-6px;font:700 13px/1 var(--body);opacity:0;transition:opacity .2s}
 .m.done .no{opacity:1}
 .m .pen path{stroke:currentColor;stroke-width:2.6;stroke-dasharray:1 3;stroke-dashoffset:var(--d,1.06)}
 .high{color:var(--high)}.medium{color:var(--medium)}.low{color:var(--low)}.unknown{color:var(--unknown)}

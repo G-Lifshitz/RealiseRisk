@@ -24,6 +24,7 @@ _SERPAPI = "https://serpapi.com/search.json"
 _RESEARCH_TOPICS = ("public_health", "science", "climate")
 
 RETRY_DELAY_S = 1.5
+SEARCH_FAILED = "This search failed: "  # how a limit starts
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 _titles = LRUCache(max_items=256)
@@ -140,7 +141,7 @@ async def find_pages(llm: LLMClient, claim: ClaimToCheck, serpapi_key: Optional[
     return Found(
         hits=_take_turns(*worked.values()),
         searched=list(worked),
-        limits=[f"This search failed: {place}." for place in searches if place not in worked],
+        limits=[f"{SEARCH_FAILED}{place}." for place in searches if place not in worked],
         wider_web=any(place in worked for place in wider),
     )
 

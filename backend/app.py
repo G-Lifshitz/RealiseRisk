@@ -29,6 +29,7 @@ from .origins import OriginGuard, allowed_origins
 from .providers import HEADERS, ProviderError, client_from_request, describe_providers, is_local
 from .providers.client import ProviderClient
 from .ratelimit import TokenBucketLimiter
+from .search import SEARCH_FAILED
 from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stable_json_dumps
 from .video import download_and_transcribe, is_video_url, may_be_text_post, platform_from_url
 from .vision import describe_image
@@ -120,7 +121,8 @@ async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse
             status_code=500, content=error_envelope(code="llm_error", message="The analysis failed. Try again.")
         )
     payload = {**resp.model_dump(), "usage": llm.meter.used.model_dump()}
-    if resp.overall_risk.level != "unknown":  # a failed analysis should be possible to retry
+    # Without a usable answer it should be possible to retry. An answer that says "unknown" would only cost the same again.
+    if resp.overall_risk.level != "unknown" or resp.ai_generated:
         _save(key, payload)
     return JSONResponse(content=payload)
 
@@ -188,7 +190,9 @@ async def _look_up(key: str, llm: ProviderClient, body: CheckRequest) -> Dict[st
     checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
     checked.usage = llm.meter.used
     result = checked.model_dump()
-    if checked.evidence:  # finding nothing may be a passing problem, so it should be possible to retry
+    # Finding nothing may be a passing problem, so it should be possible to retry. If every search worked and the AI
+    # read the pages, asking again would only cost the same again.
+    if checked.evidence or (checked.pages_read and not any(limit.startswith(SEARCH_FAILED) for limit in checked.limits)):
         _save(key, result)
     return result
 

@@ -358,6 +358,18 @@ def test_finding_nothing_is_not_cached(client, provider, analysis, web):
     assert len(provider.requests) == 2
 
 
+def test_a_result_that_reading_again_would_not_change_is_paid_once(client, provider, analysis, web):
+    claim = {**analysis["claims"][0], "search_queries": ["supplement cures diabetes"]}
+    web.sites["https://en.wikipedia.org/w/api.php"] = {"query": {"search": [{"title": "Diabetes"}]}}
+    web.sites["https://en.wikipedia.org/wiki/Diabetes"] = html("A supplement is no cure for diabetes, doctors say. " * 5)
+    provider.reply({"output": []})
+    provider.reply({"output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(reading())}]}]})
+    for _ in range(2):
+        result = client.post("/check", json={"claim": claim}).json()
+        assert (result["finding"], result["pages_read"]) == ("nothing_found", 1)
+    assert len(provider.requests) == 2
+
+
 def test_check_needs_a_claim(client):
     assert client.post("/check", json={"claim": {"claim_text": ""}}).status_code == 422
     assert app_module.cross_check is crosscheck.cross_check

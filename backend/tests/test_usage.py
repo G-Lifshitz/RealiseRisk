@@ -200,3 +200,12 @@ def test_the_same_check_twice_at_once_is_paid_once(client, monkeypatch, analysis
     assert len(asked) == 2  # one analysis and one review
     assert sorted(reply["usage"]["calls"] for reply in replies) == [0, 2]
     assert replies[0]["claims"] == replies[1]["claims"]
+
+
+def test_an_answer_that_nothing_can_be_rated_is_paid_once(client, provider, analysis):
+    analysis["overall_risk"]["level"] = "unknown"
+    analysis["claims"] = []
+    provider.reply(answer(model_answer(analysis)))
+    for _ in range(2):
+        assert client.post("/analyze/text", json={"text": "Hm."}, headers=CLAUDE).json()["overall_risk"]["level"] == "unknown"
+    assert len(provider.requests) == 1

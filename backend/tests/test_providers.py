@@ -116,9 +116,40 @@ def test_openai_request(provider):
     ask(make("openai"), schema=SCHEMA, images=[IMAGE])
     body = provider.body()
     assert str(provider.requests[0].url) == "https://api.openai.com/v1/responses"
-    assert body["instructions"] == "Be exact." and body["store"] is False
+    assert body["store"] is False
     assert body["text"]["format"] == {"type": "json_schema", "name": "result", "schema": PORTABLE, "strict": True}
-    assert body["input"][0]["content"][1] == {"type": "input_image", "image_url": f"data:image/png;base64,{PIXELS}"}
+    # GPT-6.2 and later never reuse what is in the `instructions` field.
+    assert "instructions" not in body and body["prompt_cache_options"] == {"mode": "explicit"}
+    assert body["input"] == [
+        {"role": "developer", "content": [
+            {"type": "input_text", "text": "Be exact.", "prompt_cache_breakpoint": {"mode": "explicit"}},
+        ]},
+        {"role": "user", "content": [
+            {"type": "input_text", "text": "Hello"},
+            {"type": "input_image", "image_url": f"data:image/png;base64,{PIXELS}"},
+        ]},
+    ]
+
+
+@pytest.mark.parametrize("model, takes_marks", [
+    ("gpt-6.2-sol", True), ("gpt-6-luna", True), ("gpt-5.6", True), ("gpt-5.10", True),
+    ("gpt-5.5", False), ("gpt-5", False), ("gpt-4o", False), ("o3", False),
+])
+def test_openai_models_that_reject_cache_marks_do_not_get_them(provider, model, takes_marks):
+    provider.reply(ANSWERS["responses"])
+    ask(make("openai", model))
+    body = provider.body()
+    assert body["input"][0]["content"][0]["text"] == "Be exact."
+    assert ("prompt_cache_breakpoint" in str(body["input"])) == ("prompt_cache_options" in body) == takes_marks
+    assert ("prompt_cache_key" in body) != takes_marks
+
+
+def test_grok_gets_its_instructions_in_their_own_field(provider):
+    provider.reply(ANSWERS["responses"])
+    ask(make("xai"))
+    body = provider.body()
+    assert body["instructions"] == "Be exact." and "cache" not in str(body)
+    assert [message["role"] for message in body["input"]] == ["user"]
 
 
 def test_chat_request(provider):

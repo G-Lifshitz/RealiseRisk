@@ -31,7 +31,7 @@ Then the apps look up to 3 claims up, one request to `POST /check` each. You can
 | Compare the claim with the passages and pick quotes | 1, or 2 if the first answer can't be used. None if no page was found |
 | Check every quote against its page and count the sources, in code | 0 |
 
-The fixed instructions are about 6,300 tokens for the analysis, 1,600 for the review, 650 for images and 1,400 for comparing sources, estimated at 3.1 characters per token for current Claude models. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. Claude keeps all but the image instructions for five minutes, so checks in a row cost less.
+The fixed instructions are about 6,300 tokens for the analysis, 1,600 for the review, 650 for images and 1,400 for comparing sources, estimated at 3.1 characters per token for current Claude models. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. Claude keeps all but the image instructions for five minutes, and GPT-5.6 and later for 30 minutes, so checks in a row cost less.
 
 The backend also remembers what was paid for until it restarts: finished answers, and the image description, video transcript and web search of a check that failed later on. The same check asked for twice at once is paid once.
 

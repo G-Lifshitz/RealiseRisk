@@ -134,11 +134,16 @@ export default function Screen() {
     let result = sample?.result;
     if (!result) {
       setStatus(FIRST[kind]);
-      setCheck({ doc: { ...EMPTY, text: source } as unknown as Doc, phase: 'waiting' });
+      const waitWith = (shown: string) => setCheck({ doc: { ...EMPTY, text: shown } as unknown as Doc, phase: 'waiting' });
+      waitWith(source);
       const running = new AbortController();
       request.current = running;
       try {
-        result = await analyze(kind, value, running.signal);
+        result = await analyze(kind, value, running.signal, found => {
+          if (running.signal.aborted) return;
+          setStatus('Reading');
+          waitWith(found);
+        });
       } catch (e) {
         if (running.signal.aborted) return;
         back();

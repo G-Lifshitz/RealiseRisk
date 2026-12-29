@@ -25,6 +25,8 @@ class ProviderInfo:
     transcribe_path: str = "/audio/transcriptions"
     transcribe_max_mb: int = 25
     web_search: bool = False  # the provider can search the web and says which pages it found
+    # A cheaper model for searching. Only the addresses it finds are used, but it is billed for reading every result.
+    search_model: Optional[str] = None
     key_check_path: Optional[str] = None  # for providers whose model list is public
 
     @property
@@ -68,6 +70,7 @@ _ALL = [
         default_model="claude-opus-5-6",
         key_url="https://platform.claude.com/settings/keys",
         web_search=True,
+        search_model="claude-haiku-5-5",
     ),
     ProviderInfo(
         id="gemini",

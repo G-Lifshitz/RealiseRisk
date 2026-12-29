@@ -345,3 +345,27 @@ def test_web_search_returns_only_addresses_the_search_found(provider, provider_i
     sent = provider.body()
     assert "web" in str(sent.get("tools") or sent.get("plugins"))
     assert ("include" in sent) == (provider_id == "openai")
+
+
+def test_claude_searches_with_the_cheap_model_and_answers_with_the_chosen_one(provider):
+    provider.reply(SEARCHES["anthropic"])
+    provider.reply(ANSWERS["anthropic"])
+    client = make("anthropic")
+    asyncio.run(client.search_web(system="Find pages.", user="Claim: x"))
+    ask(client)
+    assert [provider.body(i)["model"] for i in (0, 1)] == ["claude-haiku-5-5", "claude-opus-5-6"]
+    assert provider.body(0)["tools"][0]["max_uses"] == 2
+
+
+def test_claude_searches_with_the_chosen_model_if_the_cheap_one_is_not_available(provider):
+    provider.reply({"error": {"type": "not_found_error"}}, status=404)
+    provider.reply(SEARCHES["anthropic"])
+    assert asyncio.run(make("anthropic").search_web(system="Find pages.", user="Claim: x"))
+    assert provider.body()["model"] == "claude-opus-5-6"
+
+
+def test_a_bad_key_is_not_tried_twice(provider):
+    provider.reply({"error": {"type": "authentication_error"}}, status=401)
+    with pytest.raises(ProviderError):
+        asyncio.run(make("anthropic").search_web(system="Find pages.", user="Claim: x"))
+    assert len(provider.requests) == 1

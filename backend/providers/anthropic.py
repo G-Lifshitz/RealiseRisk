@@ -13,6 +13,9 @@ _FALLBACK_MODELS = {
 }
 
 
+_MAX_SEARCHES = 2
+
+
 class AnthropicClient(ProviderClient):
     _models_path = "/models?limit=1000"
 
@@ -53,13 +56,23 @@ class AnthropicClient(ProviderClient):
         return self._answer(texts[-1] if texts else "", truncated=stop == "max_tokens", blocked=stop == "refusal")
 
     async def _search(self, system: str, user: str, max_tokens: int) -> List[Any]:
+        cheap = self.info.search_model
+        if cheap and cheap != self.model:
+            try:
+                return await self._search_with(cheap, system, user, max_tokens)
+            except ProviderError as e:
+                if e.code not in ("model_not_found", "bad_request", "unsupported"):
+                    raise  # the other model would fail in the same way
+        return await self._search_with(self.model, system, user, max_tokens)
+
+    async def _search_with(self, model: str, system: str, user: str, max_tokens: int) -> List[Any]:
         body = {
-            "model": self.model,
+            "model": model,
             "max_tokens": max_tokens,
             "system": system,
             "messages": [{"role": "user", "content": user}],
             # The basic version: it works with every model and doesn't need code execution.
-            "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}],
+            "tools": [{"type": "web_search_20250305", "name": "web_search", "max_uses": _MAX_SEARCHES}],
         }
         data = await self._send("POST", "/messages", json=body)
         results = [b.get("content") for b in data.get("content") or [] if b.get("type") == "web_search_tool_result"]

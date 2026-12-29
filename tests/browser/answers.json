@@ -1,0 +1,87 @@
+{
+  "story": {
+    "title": "Harbour tea ends colds, says stall",
+    "paragraphs": [
+      "A herbal tea sold at the harbour market cures the common cold within two days, according to the stall that sells it.",
+      "The stall says it sold 4,000 boxes last winter and that every buyer felt better by the weekend. No study is named, and nobody at the stall answered our questions.",
+      "The market itself opened in 1962 and is the oldest one in the region. Share this before it gets deleted, because the drug companies don\u2019t want you to know."
+    ],
+    "summary": "A stall says its tea cures colds, without naming a study.",
+    "risk": "medium",
+    "claims": [
+      {
+        "quote": "cures the common cold within two days",
+        "text": "A herbal tea cures the common cold within two days.",
+        "type": "medical_claim",
+        "topic": "public_health",
+        "harm": "high",
+        "signal": "No study is named"
+      },
+      {
+        "quote": "it sold 4,000 boxes last winter",
+        "text": "The stall sold 4,000 boxes of the tea last winter.",
+        "type": "numerical_claim",
+        "topic": "finance",
+        "harm": "medium",
+        "signal": "The number comes from the seller"
+      },
+      {
+        "quote": "opened in 1962",
+        "text": "The harbour market opened in 1962.",
+        "type": "verifiable_fact",
+        "topic": "other",
+        "harm": "low",
+        "signal": "No source for the year"
+      }
+    ],
+    "pressure": ["Urgency to share: \"before it gets deleted\"", "Hidden truth: \"don't want you to know\""]
+  },
+  "poster": {
+    "visible_text": "Night drops give you perfect eyesight in one week.\nOrder yours today.",
+    "summary": "An advert that promises perfect eyesight.",
+    "risk": "high",
+    "claims": [
+      {
+        "quote": "give you perfect eyesight in one week",
+        "text": "Night drops give people perfect eyesight in one week.",
+        "type": "medical_claim",
+        "topic": "public_health",
+        "harm": "high",
+        "signal": "Promises a fast cure"
+      }
+    ],
+    "pressure": []
+  },
+  "sources": [
+    {
+      "url": "https://clinic.example.org/colds",
+      "about": "cures the common cold",
+      "stance": "contradicts",
+      "quote": "No herbal tea has been shown to cure the common cold.",
+      "text": "No herbal tea has been shown to cure the common cold. Most colds last a week to ten days, whatever people drink, and rest is the best that anyone can offer within the first two days."
+    },
+    {
+      "url": "https://pharmacy.example.com/tea",
+      "about": "cures the common cold",
+      "stance": "contradicts",
+      "quote": "Drinking herbal tea does not make a common cold any shorter.",
+      "text": "Drinking herbal tea does not make a common cold any shorter. It can soothe a sore throat for a while, and that is a good reason to drink it, but the cold itself takes its own time and is not cured in days."
+    },
+    {
+      "url": "https://archive.example.net/market",
+      "about": "market opened in 1962",
+      "stance": "supports",
+      "quote": "The harbour market opened in 1962 after two years of building work.",
+      "text": "The harbour market opened in 1962 after two years of building work. The town had asked for a covered market since the war, and more than sixty traders took a place in the first month."
+    }
+  ],
+  "keys": {
+    "works": "stand-in-key-that-works",
+    "refused": "stand-in-key-that-is-refused",
+    "no_credit": "stand-in-key-without-credit",
+    "slow": "stand-in-key-with-slow-answers",
+    "timeout": "stand-in-key-that-never-answers",
+    "prose": "stand-in-key-with-useless-answers",
+    "not_json": "stand-in-key-with-broken-answers"
+  }
+}

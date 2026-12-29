@@ -3,6 +3,7 @@ import { checksSummary, checkStatus, findingAmount, ratingAfter, worthChecking }
 import { articlePieces, linkPieces, picturePieces, withoutSite } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, cutNote, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
+import { noticeFor, receiverKey, receiverOf } from './notice.js';
 import { Page } from './page.js';
 import { rng, strokesFor } from './pen.js';
 import { readyPicture } from './picture.js';
@@ -49,6 +50,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   let doc = null;
   let openKey = null;
   let ticked = new Set();
+  let answerNotice = null; // closes the notice, when it is open
   let show; // what moves while waiting: a Pile of cuttings or a Printer
   let pieces; // what it shows
 
@@ -119,6 +121,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       grow('missing', 'missing', named('missingList', el('ul'))),
       el('div', { class: 'cell' }, pagePane, textPane, urlPane, imagePane, named('lines', el('div', { class: 'lines' })),
         named('show', el('div', { class: 'show', hidden: true, 'aria-hidden': 'true' })))),
+    named('notice', el('section', { class: 'notice', hidden: true, 'aria-label': 'Before the first check' })),
     named('actions', el('div', { class: 'actions' },
       named('go', el('button', { type: 'button', class: 'go' })),
       named('hint', el('span', { class: 'hint', role: 'status' })))),
@@ -156,6 +159,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   // ── Input ──
 
   function setKind(next, { focus = false } = {}) {
+    answerNotice?.(false);
     kind = next;
     $.kinds.querySelectorAll('button').forEach(button => { button.hidden = button.dataset.kind === kind; });
     if (current) $.pagePane.hidden = kind !== 'page';
@@ -246,8 +250,42 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   // ── Checking ──
 
+  /**
+   * Before the first check, and again when the provider changes: say where things go, and wait for a yes.
+   * Returns false if the reader doesn't agree. Nothing is sent before.
+   */
+  async function mayGo() {
+    const receiver = receiverOf(await settings.providers({ fresh: true }), await settings.load());
+    if (!receiver || settings.agreed.to === receiverKey(receiver)) return true; // without a provider, the check says what to do
+    const { title, lines, yes } = noticeFor(receiver, { lookUp: settings.lookUp.on, readsPages: Boolean(current) });
+    const isYes = await new Promise(answer => {
+      answerNotice = answer;
+      $.notice.replaceChildren(
+        el('h2', { tabIndex: -1, textContent: title }),
+        ...lines.map(textContent => el('p', { textContent })),
+        el('p', { class: 'quiet', textContent: 'We ask once, and again if you change the AI provider.' }),
+        el('button', { type: 'button', class: 'go', textContent: yes, onclick: () => answer(true) }),
+        el('div', { class: 'notice-other' }, link('Cancel', () => answer(false)), link('Change the provider', () => showSettings(true))));
+      showNotice(true);
+      $.notice.firstChild.focus({ preventScroll: true }); // not the button, so a second Enter can't agree unread
+    });
+    answerNotice = null;
+    showNotice(false);
+    if (!isYes) return false;
+    settings.agreed.to = receiverKey(receiver);
+    return mayGo(); // the provider may have been changed in the meantime
+  }
+
+  function showNotice(open) {
+    $.notice.hidden = !open;
+    table.classList.toggle('asking', open);
+  }
+
+  let isAsking = false;
+
   async function check() {
     if (state !== 'input') return back();
+    if (isAsking) return;
     const value = readInput();
     if (!value) return;
     const same = text => text.replace(/\s+/g, ' ').trim();
@@ -255,6 +293,17 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     if (!sample && settings.HOSTED) {
       warn('This online demo only shows the samples. To check your own content, run RealiseRisk on your computer.');
       return;
+    }
+    if (!sample) {
+      isAsking = true;
+      try {
+        if (!await mayGo() || state !== 'input') return;
+      } catch (e) {
+        fail(e);
+        return;
+      } finally {
+        isAsking = false;
+      }
     }
 
     const isLink = kind === 'url' || kind === 'page';
@@ -440,6 +489,12 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     await Promise.all(Array.from({ length: AT_ONCE }, next));
   }
 
+  /** Whether what is sent now goes to the one the reader agreed to. */
+  async function isAgreed() {
+    const receiver = receiverOf(await settings.providers(), await settings.load());
+    return !receiver || settings.agreed.to === receiverKey(receiver);
+  }
+
   async function lookUpClaim(claim) {
     const id = run;
     const saved = doc.sample?.checks?.[claim.claim_id];
@@ -447,6 +502,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     setCheck(claim, { state: 'busy' });
     try {
       if (saved) await wait(prefersStill() ? 0 : 1100 + 250 * claim.number);
+      if (!saved && !await isAgreed()) throw new Error('You changed the AI provider. Start a new check to use it.');
       request ??= new AbortController();
       const result = saved || await lookUp({ claim, sourceUrl: doc.sourceUrl, signal: request.signal });
       check = { state: 'done', result };
@@ -612,6 +668,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (isSettingsOpen()) showSettings(false);
+    else if (answerNotice) answerNotice(false);
     else if (state === 'waiting' || state === 'marking') back();
     else if (openKey) {
       const key = openKey;

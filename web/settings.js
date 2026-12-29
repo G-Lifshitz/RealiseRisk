@@ -52,6 +52,13 @@ const RealiseRiskSettings = (() => {
     set on(value) { localStorage.setItem(LOOK_UP_KEY, value ? 'on' : 'off'); },
   };
 
+  // Who the reader agreed to send things to, as ui/notice.js calls them. Another receiver means asking again.
+  const AGREED_KEY = 'realiserisk-agreed';
+  const agreed = {
+    get to() { return localStorage.getItem(AGREED_KEY); },
+    set to(receiver) { localStorage.setItem(AGREED_KEY, receiver); },
+  };
+
   // How the app looks. Set on the page at once, so it never shows the wrong one first.
   const LOOK_KEY = 'realiserisk-look';
   const LOOKS = ['tabloid', 'receipts'];
@@ -140,8 +147,8 @@ const RealiseRiskSettings = (() => {
   }
 
   /** { default_provider, providers: [{ id, name, needs_key, key_url, default_model, server_key, ... }] } */
-  async function providers() {
-    providerList ??= await call('/providers');
+  async function providers({ fresh = false } = {}) {
+    if (fresh || !providerList) providerList = await call('/providers');
     return providerList;
   }
 
@@ -152,5 +159,5 @@ const RealiseRiskSettings = (() => {
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, lookUp, look, headers, call, providers, test };
+  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test };
 })();

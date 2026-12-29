@@ -15,6 +15,7 @@
 :is([data-look=tabloid] textarea,[data-look=tabloid] .linkfield):focus::placeholder{color:#a3a3a3}
 [data-look=tabloid] .linkfield{height:calc(var(--title)*.72 + 24px)}
 [data-look=tabloid] .drop b{font-size:40px;line-height:1}
+[data-look=tabloid] .notice h2{font:400 calc(var(--title)*.8)/.94 var(--head);text-transform:uppercase;text-wrap:balance}
 [data-look=tabloid] .go{font-size:34px;line-height:1;padding:14px 16px 13px}
 [data-look=tabloid] .kinds{display:flex;align-self:start}
 [data-look=tabloid] .kinds button{flex:1;padding:12px 4px 2px 14px;border-top:3px solid var(--ink);font-weight:600}

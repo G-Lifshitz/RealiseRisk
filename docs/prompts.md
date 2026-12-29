@@ -47,11 +47,12 @@ The fixed instructions are about 4,800 tokens for the analysis, 1,200 for the re
 
 **Sources.** The model reads passages from up to 8 pages, and readers can check its work:
 
-- Code finds each quote on the full page and shows the page's own words. Quotes that aren't there are dropped, along with the model's summary.
+- Code finds each quote on the full page, from its first word to its last, and shows the page's own words with the rest of the sentence around them. Quotes that aren't there, start inside a word or number, or leave words out with "..." are dropped, along with the model's summary.
+- A page that repeats the claim word for word may be where the text was copied from, so it can't back the claim. It can still dispute it.
 - The model labels each quote as for, against or context, and code decides the finding by counting sites. Two quotes from one site are one source, the same wording on two sites is one source, and a site that says both things counts for neither side.
-- Pages from the claim's own site and from sites where anyone can post are left out.
+- Pages from the claim's own site and from places where anyone can post are left out: social networks, forums, video sites, free blogs and newsletters, and any `/@name` page, as on Mastodon.
 - The instructions separate confirming a claim from repeating it, and finding nothing from finding the opposite.
-- A disputed claim raises the risk rating only with two sites, or one fact-checker, official source or research paper. The rating never goes down.
+- A disputed claim raises the risk rating only with two sites, or one fact-checker, official source or research paper. A university page counts as one site and not as research, because students and press offices publish there too. The rating never goes down.
 
 Web addresses come from the search results themselves, never from what the model writes, so it can't make them up.
 

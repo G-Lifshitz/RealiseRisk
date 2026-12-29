@@ -243,13 +243,31 @@ def test_own_site_social_posts_and_repeats_are_skipped():
     assert [h.url for h in picked] == ["https://a.example/1", "https://a.example/2", "https://b.example/"]
 
 
+@pytest.mark.parametrize("url", [
+    "https://www.threads.com/@name/post/1", "https://truthsocial.com/@name/1", "https://mastodon.social/@name/1",
+    "https://social.example/@name@other.example/115", "https://social.example/users/name/statuses/115",
+    "https://name.substack.com/p/tea", "https://vk.com/wall-1_2", "https://name.wordpress.com/tea",
+    "https://name.blogspot.com/tea", "https://sites.google.com/view/tea", "https://social.example/%40name/1",
+])
+def test_places_where_anyone_can_post_are_skipped(url):
+    assert pick_hits([Hit(url)], None) == []
+
+
+def test_ordinary_sites_are_not_taken_for_posts():
+    urls = ["https://news.example/2026/tea", "https://www.vk.example/", "https://news.example/tea@home", "https://wordpress.org/x"]
+    assert [hit.url for hit in pick_hits([Hit(url) for url in urls], None)] == urls
+
+
 @pytest.mark.parametrize("url, kind", [
     ("https://www.snopes.com/x", "fact_check"),
     ("https://www.cdc.gov/x", "official"),
     ("https://www.health.gov.au/x", "official"),
     ("https://www.who.int/x", "official"),
     ("https://pubmed.ncbi.nlm.nih.gov/1", "research"),
-    ("https://www.ox.ac.uk/x", "research"),
+    ("https://www.ox.ac.uk/x", "university"),
+    ("https://people.someuni.edu/~sam/blog", "university"),
+    ("https://www.sydney.edu.au/x", "university"),
+    ("https://edu.example.com/", "other"),
     ("https://en.wikipedia.org/wiki/X", "reference"),
     ("https://gov.example.com/", "other"),
     ("https://notsnopes.com/", "other"),
@@ -303,6 +321,8 @@ def test_finding_is_counted_by_site(evidence, finding):
     ("high", [says("a", "contradicts"), says("a", "contradicts")], None),
     ("high", [says("a", "contradicts"), says("b", "contradicts")], "high"),
     ("medium", [says("a", "contradicts", "fact_check")], "medium"),
+    ("high", [says("a", "contradicts", "university")], None),
+    ("high", [says("a", "contradicts", "university"), says("b", "contradicts")], "high"),
     ("low", [says("a", "contradicts", "official")], None),
     ("high", [says("a", "supports", "official")], None),
 ])

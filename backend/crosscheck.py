@@ -10,8 +10,10 @@ call is made when no page was found.
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import date
 from typing import Dict, List, Optional, Set, Tuple
+from urllib.parse import unquote, urlsplit
 
 from .grounding import QuoteFinder, is_unspaced, normalize
 from .models import CheckResponse, ClaimToCheck, Evidence, Finding, SourceKind, SourceReading
@@ -34,11 +36,20 @@ MAX_QUOTE_CHARS = 500
 MIN_COPIED_CHARS = 20  # a claim with fewer, such as "opened in 1962", is easily worded the same by chance
 MIN_COPIED_CHARS_UNSPACED = 8  # in Chinese and the like, where a character says more
 
-# Anyone can post here, so a page says nothing about whether a claim holds up.
+# Anyone can post here under the site's own name, so a page says nothing about whether a claim holds up.
 _POSTS = (
-    "x.com", "twitter.com", "facebook.com", "instagram.com", "tiktok.com", "threads.net", "bsky.app", "reddit.com",
-    "quora.com", "pinterest.com", "youtube.com", "youtu.be", "t.me", "medium.com", "tumblr.com", "linkedin.com",
+    # social networks, forums and videos
+    "x.com", "twitter.com", "facebook.com", "fb.com", "instagram.com", "tiktok.com", "threads.net", "threads.com",
+    "bsky.app", "reddit.com", "quora.com", "pinterest.com", "linkedin.com", "truthsocial.com", "gab.com", "gettr.com",
+    "parler.com", "minds.com", "vk.com", "vk.ru", "ok.ru", "weibo.com", "weibo.cn", "t.me", "telegram.me", "discord.com",
+    "4chan.org", "youtube.com", "youtu.be", "rumble.com", "bitchute.com", "odysee.com", "dailymotion.com", "twitch.tv",
+    # blogs, newsletters and free websites
+    "medium.com", "tumblr.com", "substack.com", "wordpress.com", "blogspot.com", "blogger.com", "livejournal.com",
+    "beehiiv.com", "ghost.io", "steemit.com", "wixsite.com", "weebly.com", "patreon.com", "blog.naver.com",
+    "sites.google.com", "docs.google.com", "notion.site", "github.io", "fandom.com",
 )
+# One person's page or post, such as /@name/123. Every Mastodon server uses these, and each has an address of its own.
+_PERSONAL = re.compile(r"/(?:web/)?@[^/]+(?:/|$)|/users/[^/]+/statuses/")
 _FACT_CHECKERS = (
     "snopes.com", "politifact.com", "factcheck.org", "fullfact.org", "leadstories.com", "factcheck.afp.com",
     "factuel.afp.com", "science.feedback.org", "healthfeedback.org", "climatefeedback.org", "africacheck.org",
@@ -50,10 +61,11 @@ _OFFICIAL = (
     "worldbank.org", "oecd.org", "imf.org", "unesco.org", "unicef.org",
 )
 _RESEARCH = (
-    "edu", "europepmc.org", "ncbi.nlm.nih.gov", "doi.org", "nature.com", "science.org", "thelancet.com", "nejm.org", "bmj.com", "jamanetwork.com",
+    "europepmc.org", "ncbi.nlm.nih.gov", "doi.org", "nature.com", "science.org", "thelancet.com", "nejm.org", "bmj.com", "jamanetwork.com",
     "cochranelibrary.com", "cochrane.org", "cell.com", "pnas.org", "plos.org", "nationalacademies.org",
 )
 _REFERENCE = ("wikipedia.org", "britannica.com")
+# These can raise a rating alone. A university can't: students, staff and press offices all publish on its site.
 _STRONG = ("fact_check", "official", "research")
 
 _NOTHING = {
@@ -68,11 +80,18 @@ def kind_of(url: str) -> SourceKind:
     endings = site_of(url).split(".")[1:]
     if matching_domain(url, _FACT_CHECKERS):
         return "fact_check"
-    if matching_domain(url, _RESEARCH) or (len(endings) == 2 and endings[0] in ("ac", "edu")):
+    if matching_domain(url, _RESEARCH):
         return "research"
+    if endings == ["edu"] or (len(endings) == 2 and endings[0] in ("ac", "edu")):
+        return "university"
     if matching_domain(url, _OFFICIAL) or (len(endings) == 2 and endings[0] in ("gov", "gob", "go", "govt")):
         return "official"
     return "reference" if matching_domain(url, _REFERENCE) else "other"
+
+
+def is_post(url: str) -> bool:
+    """Whether anyone could have published this page."""
+    return matching_domain(url, _POSTS) is not None or bool(_PERSONAL.match(unquote(urlsplit(url).path)))
 
 
 def pick_hits(hits: List[Hit], source_url: Optional[str]) -> List[Hit]:
@@ -84,7 +103,7 @@ def pick_hits(hits: List[Hit], source_url: Optional[str]) -> List[Hit]:
     for hit in hits:
         site = site_of(hit.url)
         address = hit.url.split("#")[0].rstrip("/")
-        if not site or site == own_site or address in seen or matching_domain(hit.url, _POSTS):
+        if not site or site == own_site or address in seen or is_post(hit.url):
             continue
         if per_site.get(site, 0) >= (MAX_ARTICLES if is_wikipedia(hit.url) else MAX_PER_SITE):
             continue

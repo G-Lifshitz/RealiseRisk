@@ -9,6 +9,7 @@ const KIND = {
   fact_check: 'fact-check',
   official: 'official source',
   research: 'research',
+  university: 'university page',
   reference: 'reference work',
   other: '',
 };

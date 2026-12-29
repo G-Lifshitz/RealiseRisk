@@ -47,7 +47,7 @@ AiGeneratedVerdict = Literal["likely_ai", "possibly_ai", "unclear", "likely_huma
 SourceType = Literal["text", "article", "social_post", "image", "video_transcript"]
 CorrectionAction = Literal["remove", "change"]
 Stance = Literal["supports", "contradicts", "context"]
-SourceKind = Literal["fact_check", "official", "research", "reference", "other"]
+SourceKind = Literal["fact_check", "official", "research", "university", "reference", "other"]
 Finding = Literal["backed", "disputed", "mixed", "unsettled", "nothing_found"]
 
 

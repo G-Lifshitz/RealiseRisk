@@ -1,6 +1,7 @@
 # backend/app.py
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -8,7 +9,8 @@ import logging
 import os
 import re
 import traceback
-from typing import Any, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, Optional
+from weakref import WeakValueDictionary
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,13 +22,14 @@ from .cache import LRUCache
 from .crosscheck import cross_check
 from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
 from .models import (
-    AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
-    PageRequest, PageResponse,
+    AnalyzeImageBytesRequest, AnalyzeReply, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
+    PageRequest, PageResponse, Usage,
 )
 from .origins import OriginGuard, allowed_origins
 from .providers import HEADERS, ProviderError, client_from_request, describe_providers, is_local
 from .providers.client import ProviderClient
 from .ratelimit import TokenBucketLimiter
+from .search import SEARCH_FAILED
 from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stable_json_dumps
 from .video import download_and_transcribe, is_video_url, may_be_text_post, platform_from_url
 from .vision import describe_image
@@ -54,7 +57,10 @@ _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
 
 @app.exception_handler(ProviderError)
 async def provider_error(request: Request, exc: ProviderError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message))
+    # A request can fail after some of its AI calls were paid for.
+    llm: Optional[ProviderClient] = getattr(request.state, "llm", None)
+    details = {"usage": llm.meter.used.model_dump()} if llm and llm.meter.used.calls else None
+    return JSONResponse(status_code=exc.status, content=error_envelope(code=exc.code, message=exc.message, details=details))
 
 
 def _rate_limit_or_429(request: Request) -> Optional[JSONResponse]:
@@ -79,9 +85,33 @@ def _cache_key(mode: str, llm: ProviderClient, payload: Dict[str, Any]) -> str:
     return sha256_hex(f"{mode}:{stable_json_dumps([source, payload])}".encode("utf-8"))
 
 
-async def _analyze(key: str, **kwargs: Any) -> JSONResponse:
+async def _client(request: Request) -> ProviderClient:
+    request.state.llm = await client_from_request(request)
+    return request.state.llm
+
+
+def _save(key: str, payload: Dict[str, Any]) -> None:
+    """Keep an answer. Showing it again uses no AI, so it doesn't keep what it cost."""
+    cache.set(key, {**payload, "usage": Usage(cost_usd=0.0, from_earlier=True).model_dump()})
+
+
+_running: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()  # one lock per check, gone when nobody uses it
+
+
+async def _once(key: str, work: Callable[[], Awaitable[Any]]) -> Any:
+    """
+    The saved answer if there is one. When the same check is still running, wait for its answer instead of paying
+    twice: a check goes on when someone closes the extension, and they may open it again to ask for the same.
+    """
+    turn = _running.setdefault(key, asyncio.Lock())
+    async with turn:
+        saved = cache.get(key)
+        return saved if saved is not None else await work()
+
+
+async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse:
     try:
-        resp = await analyze_with_llm(**kwargs)
+        resp = await analyze_with_llm(llm=llm, **kwargs)
     except ProviderError:
         raise
     except Exception as e:
@@ -90,9 +120,10 @@ async def _analyze(key: str, **kwargs: Any) -> JSONResponse:
         return JSONResponse(
             status_code=500, content=error_envelope(code="llm_error", message="The analysis failed. Try again.")
         )
-    payload = resp.model_dump()
-    if resp.overall_risk.level != "unknown":  # a failed analysis should be possible to retry
-        cache.set(key, payload)
+    payload = {**resp.model_dump(), "usage": llm.meter.used.model_dump()}
+    # Without a usable answer it should be possible to retry. An answer that says "unknown" would only cost the same again.
+    if resp.overall_risk.level != "unknown" or resp.ai_generated:
+        _save(key, payload)
     return JSONResponse(content=payload)
 
 
@@ -118,8 +149,8 @@ async def test_provider(request: Request) -> JSONResponse:
     return JSONResponse(content={"provider": llm.provider, "default_model": llm.info.default_model, "models": models})
 
 
-@app.post("/analyze/text", response_model=AnalyzeResponse)
-async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONResponse:
+@app.post("/analyze/text", response_model=AnalyzeReply)
+async def analyze_text(request: Request, body: AnalyzeTextRequest) -> Any:
     rl = _rate_limit_or_429(request)
     if rl:
         return rl
@@ -127,14 +158,10 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
     meta = body.metadata.model_dump() if body.metadata else {}
     byline_present = bool(re.search(r"\bby\s+[a-z][a-z .'\\-]{2,40}\b", body.text[:3000].lower()))
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     key = _cache_key("text", llm, {"text": body.text, "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
-
     _, heuristic_signals = run_heuristics(body.text)
-    return await _analyze(
+    return await _once(key, lambda: _analyze(
         key,
         llm=llm,
         content=body.text,
@@ -143,7 +170,7 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
         date_present=False,
         source_type="text",
         heuristic_signals=heuristic_signals or None,
-    )
+    ))
 
 
 @app.post("/check", response_model=CheckResponse)
@@ -153,23 +180,29 @@ async def check_claim(request: Request, body: CheckRequest) -> JSONResponse:
     if rl:
         return rl
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     key = _cache_key("check", llm, body.model_dump(exclude={"claim": {"claim_id"}}))
-    result = cache.get(key)
-    if result is None:
-        checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
-        result = checked.model_dump()
-        if checked.evidence:  # finding nothing may be a passing problem, so it should be possible to retry
-            cache.set(key, result)
+    result = await _once(key, lambda: _look_up(key, llm, body))
     return JSONResponse(content={**result, "claim_id": body.claim.claim_id})
 
 
-@app.post("/analyze/image", response_model=AnalyzeResponse)
+async def _look_up(key: str, llm: ProviderClient, body: CheckRequest) -> Dict[str, Any]:
+    checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
+    checked.usage = llm.meter.used
+    result = checked.model_dump()
+    # Finding nothing may be a passing problem, so it should be possible to retry. If every search worked and the AI
+    # read the pages, asking again would only cost the same again.
+    if checked.evidence or (checked.pages_read and not any(limit.startswith(SEARCH_FAILED) for limit in checked.limits)):
+        _save(key, result)
+    return result
+
+
+@app.post("/analyze/image", response_model=AnalyzeReply)
 async def analyze_image(
     request: Request,
     file: UploadFile = File(...),
     metadata: Optional[str] = Form(None),
-) -> JSONResponse:
+) -> Any:
     rl = _rate_limit_or_429(request)
     if rl:
         return rl
@@ -184,12 +217,12 @@ async def analyze_image(
             content=error_envelope(code="bad_request", message="Invalid metadata JSON.", details={"exception": str(e)}),
         )
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     return await _analyze_image(llm, await file.read(), file.filename, meta)
 
 
-@app.post("/analyze/image/bytes", response_model=AnalyzeResponse)
-async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) -> JSONResponse:
+@app.post("/analyze/image/bytes", response_model=AnalyzeReply)
+async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) -> Any:
     """Same as /analyze/image, for clients that send base64 JSON instead of a multipart form."""
     rl = _rate_limit_or_429(request)
     if rl:
@@ -203,24 +236,32 @@ async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) 
             content=error_envelope(code="bad_request", message="Image is not valid base64."),
         )
     meta = body.metadata.model_dump() if body.metadata else {}
-    llm = await client_from_request(request)
+    llm = await _client(request)
     return await _analyze_image(llm, image_bytes, body.filename, meta)
 
 
 async def _analyze_image(
     llm: ProviderClient, image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]
-) -> JSONResponse:
+) -> Any:
     key = _cache_key("image", llm, {"image": sha256_hex(image_bytes), "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
+    return await _once(key, lambda: _describe_and_analyze(key, llm, image_bytes, filename, meta))
 
-    description, vision_err = await describe_image(llm, image_bytes)
+
+async def _describe_and_analyze(
+    key: str, llm: ProviderClient, image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]
+) -> Any:
+    # Kept apart from the analysis: if that fails, trying again should not pay for the description again.
+    description_key = _cache_key("description", llm, {"image": sha256_hex(image_bytes)})
+    description, vision_err = cache.get(description_key), None
+    if not description:
+        description, vision_err = await describe_image(llm, image_bytes)
+        cache.set(description_key, description)
     if not description:
         return JSONResponse(
             status_code=422,
             content=error_envelope(
-                code="vision_failed", message="Could not analyze image content.", details={"error": vision_err}
+                code="vision_failed", message="Could not analyze image content.",
+                details={"error": vision_err, "usage": llm.meter.used.model_dump()},
             ),
         )
 
@@ -276,8 +317,8 @@ async def read_page(request: Request, body: PageRequest) -> Any:
     return PageResponse(title=ex.title, text=ex.text) if ex.ok else _unreadable(url, ex)
 
 
-@app.post("/analyze/url", response_model=AnalyzeResponse)
-async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse:
+@app.post("/analyze/url", response_model=AnalyzeReply)
+async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> Any:
     rl = _rate_limit_or_429(request)
     if rl:
         return rl
@@ -285,17 +326,21 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
     meta = body.metadata.model_dump() if body.metadata else {}
     url = body.url.strip()
 
-    llm = await client_from_request(request)
+    llm = await _client(request)
     # The page behind a URL can change, but results are only kept in memory.
     key = _cache_key("url", llm, {"url": url, "html": body.html, "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
+    return await _once(key, lambda: _open_and_analyze(key, llm, request, url, body.html, meta))
 
+
+async def _open_and_analyze(
+    key: str, llm: ProviderClient, request: Request, url: str, html: Optional[str], meta: Dict[str, Any]
+) -> Any:
     video_error: Optional[ProviderError] = None
     if is_video_url(url):
         try:
-            transcript = await download_and_transcribe(url, llm)
+            transcript_key = _cache_key("transcript", llm, {"url": url})
+            transcript = cache.get(transcript_key) or await download_and_transcribe(url, llm)
+            cache.set(transcript_key, transcript)
         except ProviderError as e:
             if e.code not in ("video_failed", "unsupported") or not may_be_text_post(url):
                 raise
@@ -311,7 +356,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
                 source_type="video_transcript",
             )
 
-    ex = await _read_link(request, url, body.html)
+    ex = await _read_link(request, url, html)
     if not ex.ok:
         if video_error:
             raise video_error

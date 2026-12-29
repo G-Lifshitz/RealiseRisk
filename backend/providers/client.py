@@ -4,11 +4,12 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
-from . import usage
+from ..utils import matching_domain
 from .base import ImageInput, ProviderError
 from .http import refused, request_json
 from .registry import ProviderInfo
 from .schema import portable_schema, strip_fences, with_schema_prompt
+from .usage import Meter
 
 # Reasoning models spend part of the output limit on thinking, so leave room for it.
 THINKING_TOKENS = 8000
@@ -18,6 +19,14 @@ _NOT_CHAT = re.compile(
     r"moderation|guard|orpheus|ocr|babbage|davinci|instruct-0914|gpt-3\.5-turbo-instruct",
     re.IGNORECASE,
 )
+
+
+def _runs_locally(info: ProviderInfo, model: str, base_url: str) -> bool:
+    """
+    Ollama's own cloud models are billed, and their names end in "cloud". Other local addresses don't count as free,
+    because a paid service can be behind them.
+    """
+    return info.id == "ollama" and not model.endswith("cloud") and not matching_domain(base_url, ("ollama.com",))
 
 
 class ProviderClient:
@@ -31,6 +40,8 @@ class ProviderClient:
         self.model = model
         self.base_url = base_url
         self._key = key
+        # One client serves one request to the backend, so this adds up what that request used.
+        self.meter = Meter(has_prices=info.id == "anthropic", is_free=_runs_locally(info, model, base_url))
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.provider!r}, {self.model!r})"
@@ -114,12 +125,17 @@ class ProviderClient:
     async def _send(
         self, method: str, path: str, *, headers: Optional[Dict[str, str]] = None, images: bool = False, **body: Any
     ) -> Dict[str, Any]:
-        data = await request_json(
-            self.info.name, method, self.base_url + path,
-            headers={**self._headers(), **(headers or {})}, images=images, **body,
-        )
-        if method == "POST" and isinstance(data, dict):
-            usage.report((body.get("json") or {}).get("model") or self.model, data.get("usage"))
+        try:
+            data = await request_json(
+                self.info.name, method, self.base_url + path,
+                headers={**self._headers(), **(headers or {})}, images=images, **body,
+            )
+        except ProviderError as e:
+            if method == "POST" and e.code == "timeout":
+                self.meter.add_unknown()  # the provider may have finished the answer and billed it
+            raise
+        if method == "POST":
+            self.meter.add((body.get("json") or {}).get("model") or self.model, data)
         return data
 
     def _answer(self, text: str, *, truncated: bool = False, blocked: bool = False) -> str:

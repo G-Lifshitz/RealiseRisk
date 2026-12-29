@@ -19,8 +19,9 @@ import { SettingsPanel } from '@/components/settings-panel';
 import { makeStyles, useLook, useTextSize } from '@/components/theme';
 import { Verdict } from '@/components/verdict';
 import { analyze, checkClaim, Doc, findSample, Kind, LookUp, Mark, Picture, Sample, SAMPLES } from '@/lib/analyze';
-import { ApiError, looksUp } from '@/lib/settings';
+import { ApiError, looksUp, type Usage } from '@/lib/settings';
 import { worthChecking } from '@/lib/ui/checks';
+import { costLine } from '@/lib/ui/cost';
 import { articlePieces, linkPieces, picturePieces } from '@/lib/ui/cuttings';
 import { buildDoc, missingFrom } from '@/lib/ui/marks';
 
@@ -51,6 +52,7 @@ export default function Screen() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [ticked, setTicked] = useState(new Set<string>());
   const [lookUps, setLookUps] = useState<Record<string, LookUp>>({}); // by the claim's key
+  const [used, setUsed] = useState<(Usage | undefined)[]>([]); // by the analysis and every look-up that has ended
   const request = useRef<AbortController | null>(null);
   const scroll = useRef<ScrollView>(null);
   const scrolled = useRef(0);
@@ -165,6 +167,7 @@ export default function Screen() {
     }
     setStatus('Marking');
     setPieces(null);
+    setUsed([result.usage]);
     const doc = buildDoc(source || (result.source_text ?? ''), result) as unknown as Doc;
     setCheck({ doc, phase: 'marking', sample, sourceUrl: kind === 'url' ? (value as string) : undefined });
   }
@@ -197,8 +200,12 @@ export default function Screen() {
     try {
       const saved = sample?.checks[claim.claim_id];
       if (saved) await new Promise(done => setTimeout(done, 1100 + 250 * claim.number));
-      show({ state: 'done', result: saved ?? await checkClaim(claim, sourceUrl, running.signal) });
+      const result = saved ?? await checkClaim(claim, sourceUrl, running.signal);
+      show({ state: 'done', result });
+      if (!running.signal.aborted) setUsed(old => [...old, result.usage]);
     } catch (e) {
+      const usage = e instanceof ApiError ? e.usage : undefined; // it can fail after a part was paid for
+      if (usage && !running.signal.aborted) setUsed(old => [...old, usage]);
       show({ state: 'failed', message: e instanceof Error ? e.message : 'Something went wrong.' });
     }
   }
@@ -221,6 +228,8 @@ export default function Screen() {
   const doc = check?.doc;
   const isDone = check?.phase === 'done';
   const isRunning = Boolean(check || pieces);
+  const isLookingUp = Object.values(lookUps).some(({ state }) => state === 'busy');
+  const cost = isDone && !check.sample ? costLine(used, isLookingUp) : null;
   const missing: string[] = isDone ? missingFrom(doc!, kind) as string[] : [];
 
   const isRed = isWaiting && isTabloid; // the tabloid's wait is a red page
@@ -244,7 +253,7 @@ export default function Screen() {
         {isRunning && (
           <Verdict
             status={found.length ? `Marking. ${found.length} ${found.length === 1 ? 'claim' : 'claims'} so far` : status}
-            isWaiting={isWaiting} result={isDone ? doc!.result : null} isSample={Boolean(check?.sample)} claims={found} lookUps={lookUps}
+            isWaiting={isWaiting} result={isDone ? doc!.result : null} isSample={Boolean(check?.sample)} claims={found} lookUps={lookUps} cost={cost}
             openKey={openKey} isChecked={isChecked} onToggle={toggle}
           />
         )}

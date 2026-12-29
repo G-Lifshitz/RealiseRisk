@@ -55,7 +55,7 @@ def ground_claims(claims: List[Claim], content: str, source_type: SourceType) ->
     return grounded
 
 
-def _unknown_result(byline_present: bool, date_present: bool, reason: str, notes: str = "") -> AnalyzeResponse:
+def _unknown_result(byline_present: Optional[bool], date_present: Optional[bool], reason: str, notes: str = "") -> AnalyzeResponse:
     return AnalyzeResponse(
         summary="This content could not be analyzed.",
         overall_risk={"level": "unknown", "confidence": 0.0, "rationale": [reason]},
@@ -134,8 +134,8 @@ async def analyze_with_llm(
     llm: LLMClient,
     content: str,
     metadata: Dict[str, Any],
-    byline_present: bool,
-    date_present: bool,
+    byline_present: Optional[bool],
+    date_present: Optional[bool],
     source_type: SourceType = "text",
     heuristic_signals: Optional[List[str]] = None,
 ) -> AnalyzeResponse:

@@ -6,7 +6,6 @@ import binascii
 import json
 import logging
 import os
-import re
 import traceback
 from typing import Any, Dict, Optional
 
@@ -14,6 +13,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from . import bylines
 from .ai_detect import run_heuristics
 from .analysis import analyze_with_llm
 from .cache import LRUCache
@@ -125,7 +125,6 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
         return rl
 
     meta = body.metadata.model_dump() if body.metadata else {}
-    byline_present = bool(re.search(r"\bby\s+[a-z][a-z .'\\-]{2,40}\b", body.text[:3000].lower()))
 
     llm = await client_from_request(request)
     key = _cache_key("text", llm, {"text": body.text, "metadata": meta})
@@ -134,13 +133,14 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
         return JSONResponse(content=cached)
 
     _, heuristic_signals = run_heuristics(body.text)
+    byline_present, date_present = bylines.in_text(body.text)
     return await _analyze(
         key,
         llm=llm,
         content=body.text,
         metadata=meta,
         byline_present=byline_present,
-        date_present=False,
+        date_present=date_present,
         source_type="text",
         heuristic_signals=heuristic_signals or None,
     )
@@ -229,8 +229,8 @@ async def _analyze_image(
         llm=llm,
         content=description,
         metadata={**meta, "source": "image", "filename": filename},
-        byline_present=False,
-        date_present=False,
+        byline_present=None,
+        date_present=None,
         source_type="image",
     )
 
@@ -306,8 +306,8 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
                 llm=llm,
                 content=transcript,
                 metadata={**meta, "url": url, "source": "video_transcript", "platform": platform_from_url(url)},
-                byline_present=False,
-                date_present=False,
+                byline_present=None,
+                date_present=None,
                 source_type="video_transcript",
             )
 
@@ -327,8 +327,9 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
         llm=llm,
         content=ex.text,
         metadata=page_meta,
-        byline_present=bool(ex.byline_present),
-        date_present=bool(ex.date_present),
+        # Every post has an author and a date, so not finding them only means that we can't read them.
+        byline_present=ex.byline_present or None if is_post else ex.byline_present,
+        date_present=ex.date_present or None if is_post else ex.date_present,
         source_type="social_post" if is_post else "article",
         heuristic_signals=heuristic_signals or None,
     )

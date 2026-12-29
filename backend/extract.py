@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional
 
 import ssl
 
@@ -17,6 +17,7 @@ except Exception:
     _SSL_CTX = True  # httpx default
 from bs4 import BeautifulSoup
 
+from .bylines import in_page
 from .net import is_public_host
 from .utils import matching_domain
 
@@ -26,45 +27,10 @@ class ExtractResult:
     ok: bool
     text: str
     title: Optional[str] = None
-    byline_present: Optional[bool] = None
+    byline_present: Optional[bool] = None  # None when nobody can tell, see bylines.py
     date_present: Optional[bool] = None
     error: Optional[str] = None
     details: Optional[Dict] = None
-
-
-def _detect_byline_and_date(html: str) -> Tuple[bool, bool]:
-    soup = BeautifulSoup(html, "lxml")
-
-    # Byline heuristics
-    byline = False
-    # Common meta tags
-    for name in ["author", "article:author", "parsely-author"]:
-        tag = soup.find("meta", attrs={"name": name}) or soup.find("meta", attrs={"property": name})
-        if tag and (tag.get("content") or "").strip():
-            byline = True
-            break
-
-    # Common visible patterns
-    if not byline:
-        text = soup.get_text(" ", strip=True)[:5000].lower()
-        if re.search(r"\bby\s+[a-z][a-z .'-]{2,40}\b", text):
-            byline = True
-
-    # Date heuristics
-    date = False
-    for name in ["article:published_time", "date", "pubdate", "publish-date", "parsely-pub-date"]:
-        tag = soup.find("meta", attrs={"name": name}) or soup.find("meta", attrs={"property": name})
-        if tag and (tag.get("content") or "").strip():
-            date = True
-            break
-
-    if not date:
-        # <time datetime="...">
-        t = soup.find("time")
-        if t and ((t.get("datetime") or "").strip() or (t.get_text(strip=True) or "").strip()):
-            date = True
-
-    return byline, date
 
 
 def is_twitter_url(url: str) -> bool:
@@ -95,7 +61,11 @@ async def _extract_tweet(url: str, timeout_s: float = 10.0) -> ExtractResult:
         return ExtractResult(ok=False, text="", error="Could not extract tweet text.")
 
     full_text = f"Tweet by {author}:\n{text}" if author else text
-    return ExtractResult(ok=True, text=full_text, title=f"Tweet by {author}", byline_present=bool(author), date_present=False)
+    links = soup.find_all("a")  # the last one is the date, such as "March 12, 2026"
+    dated = bool(links and re.search(r"\b\d{4}$", links[-1].get_text(strip=True)))
+    return ExtractResult(
+        ok=True, text=full_text, title=f"Tweet by {author}", byline_present=bool(author) or None, date_present=dated or None
+    )
 
 
 _MIN_TEXT = 100  # minimum characters to consider extraction successful
@@ -176,7 +146,7 @@ def extract_html(html: str) -> ExtractResult:
     if not is_readable(html):
         return ExtractResult(ok=False, text="", error="This page could not be read. Try pasting the text instead.")
 
-    byline, date = _detect_byline_and_date(html)
+    byline, date = in_page(html)
     title = None
     try:
         soup = BeautifulSoup(html, "lxml")

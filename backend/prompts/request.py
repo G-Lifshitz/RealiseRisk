@@ -5,7 +5,7 @@ import json
 import secrets
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Dict, List, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from .definitions import SOURCE_TYPE
 
@@ -28,7 +28,7 @@ def _clean_metadata(value: Any) -> Any:
     return str(value)[:_MAX_METADATA_CHARS] if value is not None else None
 
 
-def _found(present: bool) -> str:
+def _found(present: Optional[bool]) -> str:
     return "found" if present else "not found"
 
 
@@ -39,8 +39,8 @@ class Request:
     content: str
     source_type: str
     metadata: Dict[str, Any] = field(default_factory=dict)
-    byline_present: bool = False
-    date_present: bool = False
+    byline_present: Optional[bool] = False
+    date_present: Optional[bool] = False
     original_length: int = 0  # before cutting; 0 means the content is complete
     heuristic_signals: Sequence[str] = ()
     today: date = field(default_factory=date.today)

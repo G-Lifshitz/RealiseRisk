@@ -156,9 +156,9 @@ class SourceEvidence(BaseModel):
 
 
 class Transparency(SourceEvidence):
-    # Detected by our own code, never by the model.
-    byline_present: StrictBool
-    date_present: StrictBool
+    # Detected by our own code, never by the model. None means that nobody can tell, so apps say nothing about it.
+    byline_present: Optional[StrictBool]
+    date_present: Optional[StrictBool]
 
 
 class AnalyzeResponse(BaseModel):

@@ -1,5 +1,6 @@
 // Examples that the extension and the backend must answer in exactly the same way. backend/tests/test_shared.py runs the
-// same files, and writes them. Nothing leaves this computer.
+// same files, and writes them. pages.json needs a browser, so tests/browser/reader.spec.mjs runs it. Nothing leaves this
+// computer.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -79,7 +80,7 @@ const EXAMPLES = {
 };
 
 test('every shared example is used', () => {
-  assert.deepEqual(readdirSync(FOLDER).sort(), Object.keys(EXAMPLES).map(name => `${name}.json`).sort());
+  assert.deepEqual(readdirSync(FOLDER).sort(), [...Object.keys(EXAMPLES), 'pages'].map(name => `${name}.json`).sort());
 });
 
 for (const [name, run] of Object.entries(EXAMPLES)) {

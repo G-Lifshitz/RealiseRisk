@@ -14,6 +14,7 @@ from backend.grounding import QuoteFinder
 
 from . import store
 from .draft import find_problems, quoted
+from .review import same_draft
 
 # Decided before any draft was reviewed. Below this, better drafts matter more than more of them.
 ENOUGH_GOOD = 0.8  # share of reviewed drafts that are usable, as they are or after small fixes
@@ -73,7 +74,7 @@ def main() -> None:
     hits, total = span_agreement([p for p in pairs if "spans" in p[0]["human"]])
     print(f"\nPhrases marked as manipulative that people also tagged: {share(hits, total)}")
 
-    reviews = [r for k, r in store.latest(store.REVIEWS).items() if k in drafts and drafts[k]["answer"]]
+    reviews = [r for k, r in store.latest(store.REVIEWS).items() if k in drafts and drafts[k]["answer"] and same_draft(r, drafts[k])]
     if not reviews:
         print("\nNo reviews yet. Run training.review.")
         return

@@ -14,6 +14,7 @@ import re
 import time
 from typing import Any, Dict, List, Tuple
 
+from backend import bylines
 from backend.ai_detect import run_heuristics
 from backend.analysis import analyze_with_llm
 from backend.grounding import QuoteFinder
@@ -110,11 +111,12 @@ def find_problems(answer: Dict[str, Any], text: str) -> List[str]:
 async def draft(llm: LLMClient, text: Dict[str, Any]) -> Dict[str, Any]:
     row = {"id": text["id"], "model": llm.model, "prompt_version": PROMPT_VERSION}
     signals = run_heuristics(text["text"])[1]
+    byline_present, date_present = bylines.in_text(text["text"])  # as the app does for pasted text
     started = time.monotonic()
     for attempt in range(1, ATTEMPTS + 1):
         try:
             result = await analyze_with_llm(
-                llm=llm, content=text["text"], metadata={}, byline_present=False, date_present=False,
+                llm=llm, content=text["text"], metadata={}, byline_present=byline_present, date_present=date_present,
                 source_type=text["source_type"], heuristic_signals=signals,
             )
             break

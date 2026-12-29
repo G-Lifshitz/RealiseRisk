@@ -1,0 +1,83 @@
+# Privacy policy
+
+Last updated: 29 December 2026
+
+RealiseRisk checks an article, a text or an image when you ask it to. This page covers the Chrome extension, the web app, the mobile app and the backend they share.
+
+**In short**
+
+- You run the backend yourself. The apps talk to it, and it talks to the AI provider you choose. We have no server in between.
+- We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
+- There are no accounts, no ads and no tracking. The apps send us no usage data.
+- To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches the web. Both are described below.
+
+## When the extension looks at a page
+
+- **When you open the popup,** it reads the address and title of the tab you are on, to show you what it would check.
+- **When you press "Check this story" or "Get the receipts", or "Check this link" with the address of that same tab,** it reads the page as you see it, including on sites where you are signed in. It leaves out scripts, embedded frames and anything typed into form fields. If the page is over 5 million characters, it sends only the address.
+- **When you press "Use selected text" or use the right-click menu,** it takes the text, image or page you picked.
+
+It does not run on pages by itself, does not read other tabs and does not keep a list of the pages you visit.
+
+## What is stored, and where
+
+| Where | What | Until |
+| --- | --- | --- |
+| Chrome extension | The provider you chose, and for each provider your API key, model and base URL | You remove the key in Settings or remove the extension. If you turn off "Remember on this device", Chrome forgets all of it when it closes |
+| Chrome extension | What you picked in the right-click menu | The popup opens, or Chrome closes |
+| Web app | The same provider settings | You close the tab. If you turn on "Remember on this device", they stay until you remove them |
+| Mobile app | The same provider settings, in the iOS Keychain or Android's encrypted storage | You remove the key in Settings. iOS can keep the other settings after you delete the app |
+| All apps | The look you chose, and whether claims are looked up | You clear the app's data or remove the extension |
+| Backend on your computer, in memory only | The last 512 results, which include the text that was checked, the last 32 pages it read, and recent Wikipedia articles and searches | Newer ones take their place, or you stop the backend |
+| Backend on your computer, in memory only | The network addresses of the apps that called it, to limit how often they can | You stop the backend |
+
+"Remove key" deletes the key and keeps the model and base URL you set. Chrome does not encrypt the extension's storage, so someone with access to your computer account could read a key there.
+
+The backend writes no content to disk, with one exception: to transcribe a video, it saves the sound in a temporary folder and deletes it afterwards. Its terminal shows the address of each app that calls it, which function was called, the AI model and the number of tokens. It does not show keys, page addresses or content.
+
+## What is sent, and to whom
+
+**The backend on your computer.** The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
+
+**The AI provider you choose.** Over HTTPS, unless you set up a model or server of your own without it. It receives:
+
+- your API key
+- the text you check, or the text of the page, up to about 24,000 characters. It is usually sent twice, because a second request reviews the first answer
+- the address and title of the page, if there is one, and which app you use
+- an image you check, with its file name, or the sound of a video
+- for each claim that is looked up: the claim, search words, and passages from the pages that were found
+
+If you choose OpenRouter, it passes requests on to the company that runs the model, and web searches go to a search company called Exa.
+
+What a provider does with this, and how long it keeps it, is set by its own terms and your account settings. Some use what you send to train their models, most often on free plans. Read your provider's terms before you check anything private.
+
+**Search services and websites.** Up to three claims per check are looked up. You can turn this off in Settings, and still look up a claim yourself by pressing its button. The backend then sends:
+
+- search words taken from the claim to Wikipedia
+- the same words to Europe PMC, for claims about health, science or climate
+- the same words to SerpApi, only if you set a SerpApi key on the backend
+- requests to the pages that were found, up to 12 per claim, plus the sources that Wikipedia cites when no wider web search is available
+
+These services see your IP address, as with any visit. They do not receive your API key or cookies, and we do not send them your page's address.
+
+**The site you check.** If you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on.
+
+**Google Fonts.** The extension and the web app load their typefaces from Google when they open, so Google sees your IP address and browser version. Nothing you check is part of that request. The mobile app has its typefaces built in.
+
+## The online demo
+
+The [demo](https://g-lifshitz.github.io/RealiseRisk/) shows prewritten samples. It has no backend, does not accept API keys, and does not send what you type anywhere. It is hosted on GitHub Pages, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visit, and it loads its typefaces from Google.
+
+## What we do not do
+
+We do not sell data, use it for ads, or use it to judge anyone's credit. No person on our side reads what you check, because it never reaches us.
+
+RealiseRisk's use of information from Chrome follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+
+## Running the backend for other people
+
+The backend is made for one person on their own computer. Someone who runs it for others can see what those people send through it, and this policy does not cover them.
+
+## Changes and questions
+
+Changes to this page are listed in its [history](https://github.com/G-Lifshitz/RealiseRisk/commits/main/PRIVACY.md). Ask questions on the [issues page](https://github.com/G-Lifshitz/RealiseRisk/issues). It is public, so leave out keys and private details. [SECURITY.md](SECURITY.md) explains how keys are protected.

@@ -20,7 +20,10 @@ ul,ol{list-style:none}
 .left{padding:28px 26px 40px clamp(26px,2.7vw,40px);position:relative}
 .right{padding:28px 40px 40px 28px;position:relative}
 .strip{background:var(--paper);padding:0 var(--pad) 72px;position:relative;z-index:1}
-.brand{font:600 21px/1.2 'Literata',serif;letter-spacing:-.01em}
+.logo{display:block;height:46px}
+.logo .letters{fill:var(--ink)}
+.logo .box{fill:var(--amber)}
+.logo .boxed{fill:var(--paper)}
 .tools{display:flex;gap:22px;justify-content:flex-end}
 .link{padding:4px 0;color:var(--soft);transition:color .15s;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:5px;text-decoration-thickness:1px}
 .link:hover{color:var(--ink);text-decoration-color:currentColor}
@@ -239,7 +242,8 @@ button.mnote:hover{color:#fff}
   .left>*{width:100%;max-width:760px;padding-left:var(--pad);padding-right:var(--pad)}
   .right{display:contents}
   .right>*{width:100%;max-width:760px;padding-left:var(--pad);padding-right:var(--pad)}
-  .brand{grid-row:1;grid-column:1;padding-top:16px;padding-bottom:14px;pointer-events:none}
+  .brand{grid-row:1;grid-column:1;padding-top:12px;padding-bottom:12px;pointer-events:none}
+  .logo{height:36px}
   .tools{grid-row:1;grid-column:1;padding-top:12px;padding-bottom:10px}
   .kinds{grid-row:2;margin:0;display:flex;gap:26px;padding-bottom:16px}
   .verdict{grid-row:2;margin:0 auto;padding-bottom:22px;padding-top:4px}

@@ -1,6 +1,6 @@
-// The RiskLens screen, shared by the web app and the extension: input, reading, results and settings.
+// The RealiseRisk screen, shared by the web app and the extension: input, reading, results and settings.
 import { checksSummary, checkStatus, ratingAfter, worthChecking } from './checks.js';
-import { el, link, pen, prefersStill, wait } from './dom.js';
+import { el, link, logo, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
 import { Page } from './page.js';
 import { rng, rule, strokesFor, wave } from './pen.js';
@@ -19,7 +19,7 @@ const PART = 'cubic-bezier(.4,0,.12,1)';
  * Build the screen inside `root`.
  * analyze({ kind, value, signal }): runs a check and returns the API's result. `value` is a string or an image File.
  * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
- * settings: the RiskLensSettings object.
+ * settings: the RealiseRiskSettings object.
  * samples: [{ label, about, text, result, checks }] that work without a backend.
  * shortcuts: { text | url: { label, get } } to fill a field from somewhere else, such as the current page.
  * Returns { fill(kind, value), warn(message) }.
@@ -125,7 +125,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       el('b', { textContent: sample.label }), el('span', { textContent: sample.about })))));
 
   root.replaceChildren(el('div', { class: 'table' },
-    el('div', { class: 'left' }, el('p', { class: 'brand', textContent: 'RiskLens' }), kindSwitch, verdict),
+    el('div', { class: 'left' }, el('div', { class: 'brand' }, logo()), kindSwitch, verdict),
     strip,
     el('div', { class: 'right' }, tools, sampleList)));
 
@@ -208,7 +208,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const same = text => text.replace(/\s+/g, ' ').trim();
     const sample = kind === 'text' ? samples.find(s => same(s.text) === same(value)) : undefined;
     if (!sample && settings.HOSTED) {
-      warn('This online demo only shows the samples. To check your own content, run RiskLens on your computer.');
+      warn('This online demo only shows the samples. To check your own content, run RealiseRisk on your computer.');
       return;
     }
 

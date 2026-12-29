@@ -36,7 +36,7 @@
 [data-look=receipts] .status{font-weight:700;font-size:17px}
 [data-look=receipts] [data-state=waiting] .verdict{padding-bottom:14px}
 [data-look=receipts] [data-state=waiting] .verdict::after{display:none}
-[data-look=receipts] [data-state=waiting] .strip{margin-top:0!important;padding-top:0}
+[data-look=receipts] [data-state=waiting] .strip{margin-top:-1px!important;padding-top:0} /* one paper, without a line between its parts */
 [data-look=receipts] .show{height:360px;overflow:hidden;border-top:1.5px dashed var(--ink)}
 .printed .piece{padding:13px 0;border-bottom:1.5px dashed #b5b5b5;overflow-wrap:anywhere}
 .printed small{display:block;font-size:14px;color:var(--soft);margin-bottom:3px}
@@ -86,6 +86,6 @@
   [data-look=receipts] textarea{min-height:max(calc(var(--lead)*7),36vh)}
 }
 @media (max-width:620px){[data-look=receipts]{--size:15.5px;--lead:31px}[data-look=receipts] body{font-size:14px}}
-.panel[data-look=receipts] .show{height:290px}
+.panel[data-look=receipts] .show{height:clamp(290px,100vh - 330px,420px)}
 .panel[data-look=receipts] .kinds{align-self:start;column-gap:12px}
 [data-look=receipts] .demo{grid-template-rows:auto auto auto auto auto 1fr}

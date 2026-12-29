@@ -22,6 +22,8 @@ Give RealiseRisk a link, some text or an image. It marks the claims right on the
 
 It reports **risk signals and sources, not verdicts**. You see who backs a claim and who disputes it, and you decide.
 
+In Chrome it opens in the side panel, so a result stays next to the page while you read its sources.
+
 The online demo shows prewritten sample results. Run RealiseRisk yourself to analyze your own content.
 
 ## Features
@@ -132,6 +134,7 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 | `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources. The claim's `quote` and the `source_url` are optional, and keep a text from being backed by its own source |
 | `GET /providers` | None. Lists the AI providers |
 | `POST /providers/test` | None. Checks the key in the headers and lists its models |
+| `POST /stop` | `{"id": "..."}`. Stops a request that was sent with this `X-Request-Id`. Closing its connection does the same |
 | `GET /healthz` | None |
 
 To choose a provider for a request, add these headers. Without them, the backend uses its own settings.
@@ -155,10 +158,10 @@ curl -X POST http://localhost:8000/analyze/text \
 ## Limits
 
 - The model can be wrong, and writing style alone can't prove that a text is AI-generated.
-- Only about the first 24,000 characters of a text are analyzed.
+- Only about the first 24,000 characters of a text are analyzed, and the result says so. A text can have up to 200,000.
 - Looking claims up works best with a provider that has web search. Without one, recent news is often missing. Finding no source doesn't make a claim false.
 - Several sites can repeat the same mistake. Open the quotes before you rely on them.
-- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. The pages found see your IP address. You can turn look-ups off in Settings.
+- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. The pages found see your IP address. You can turn look-ups off in Settings. The extension and the web app ask before the first check.
 - An analysis makes two or three calls to the provider, plus one for an image or a video. Each claim that is looked up adds one call, or two with web search, which providers may charge for separately.
 - Every result shows what it cost: an estimated price for Claude models, tokens for others. The backend's terminal lists each call. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
 - Claude Opus 5.6 needs an account with 30-day data retention. With zero data retention, choose `claude-opus-5-5`.

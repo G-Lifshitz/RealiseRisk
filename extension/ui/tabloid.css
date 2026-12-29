@@ -93,4 +93,4 @@
 }
 .panel[data-look=tabloid] .status{font-size:46px}
 .panel[data-look=tabloid] [data-state=waiting] .verdict{padding-bottom:4px}
-.panel[data-look=tabloid] .show{height:262px}
+.panel[data-look=tabloid] .show{height:clamp(262px,100vh - 330px,420px)}

@@ -5,6 +5,7 @@ The article, the sources and the AI's answers are invented. No request leaves th
 """
 import json
 import sys
+from ipaddress import ip_address
 from pathlib import Path
 
 import httpx
@@ -142,9 +143,10 @@ def read_sources(message: str) -> dict:
 def answer(request: httpx.Request) -> httpx.Response:
     """What the AI provider would send back."""
     body = json.loads(request.content)
+    usage = {"input_tokens": len(request.content) // 4, "output_tokens": 600}  # about as much as a real one would use
     if body.get("tools"):
         urls = [{"url": url} for url, *_ in found_for(body["input"])[1]]
-        return httpx.Response(200, json={"output": [{"type": "web_search_call", "action": {"sources": urls}}]})
+        return httpx.Response(200, json={"usage": usage, "output": [{"type": "web_search_call", "action": {"sources": urls}}]})
     wanted = body["text"]["format"]["schema"]["properties"]
     if "claims" in wanted:
         reply = ANALYSIS
@@ -153,7 +155,7 @@ def answer(request: httpx.Request) -> httpx.Response:
     else:
         reply = read_sources(body["input"][0]["content"][0]["text"])
     message = {"type": "message", "content": [{"type": "output_text", "text": json.dumps(reply)}]}
-    return httpx.Response(200, json={"status": "completed", "output": [message]})
+    return httpx.Response(200, json={"status": "completed", "usage": usage, "output": [message]})
 
 
 def open_source(request: httpx.Request) -> httpx.Response:
@@ -166,15 +168,15 @@ def open_source(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, html=f"<html><head>{head}</head><body>{body}</body></html>")
 
 
-async def is_public_host(host: str, port: int) -> bool:
-    return True  # invented addresses are not in any DNS
+async def find_addresses(host: str, port: int) -> list:
+    return [ip_address("93.184.215.14")]  # a public one, because invented names are not in any DNS
 
 
 NOTHING_FOUND = {"query": {"search": []}, "resultList": {"result": []}}
 http.transport = httpx.MockTransport(answer)
 search.transport = httpx.MockTransport(lambda request: httpx.Response(200, json=NOTHING_FOUND))
 pages.transport = httpx.MockTransport(open_source)
-pages.is_public_host = is_public_host
+pages.find_addresses = find_addresses
 
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]), log_level="warning")

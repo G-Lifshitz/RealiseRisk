@@ -181,13 +181,13 @@ export class Page {
     ].filter(Boolean));
   }
 
-  /** A quote, cut out of its page. */
+  /** A quote, cut out of its page with the rest of its sentence, because that can change what it says. */
   #clip(evidence, i) {
     const about = [kindLabel(evidence), evidence.date && shortDate(evidence.date)].filter(Boolean).join(', ');
     const href = quoteLink(evidence);
     const clip = el('li', { class: `clip ${evidence.stance}` },
       el('figure', {},
-        el('blockquote', { dir: 'auto' }, el('span', { textContent: evidence.quote })),
+        el('blockquote', { dir: 'auto' }, evidence.before, el('span', { textContent: evidence.quote }), evidence.after),
         el('figcaption', {}, href
           ? el('a', { href, target: '_blank', rel: 'noreferrer', title: evidence.title, textContent: evidence.site })
           : evidence.site, about && `, ${about}`)),

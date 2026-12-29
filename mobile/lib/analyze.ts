@@ -79,14 +79,14 @@ export const SAMPLES = samples as unknown as Sample[];
 const same = (text: string) => text.replace(/\s+/g, ' ').trim();
 export const findSample = (text: string) => SAMPLES.find(sample => same(sample.text) === same(text));
 
-/** `onText` is called with the text of a link as soon as that is known. */
+/** `onText` is called with the text and title of a link as soon as they are known. */
 export async function analyze(
-  kind: Kind, value: string | Picture, signal: AbortSignal, onText: (text: string) => void,
+  kind: Kind, value: string | Picture, signal: AbortSignal, onText: (text: string, title?: string) => void,
 ): Promise<Result> {
   const metadata = { platform: 'mobile' };
   if (kind === 'url') {
-    const { text } = await post('/page', { url: value }, signal); // no AI: a page that can't be read costs nothing
-    if (text) onText(text);
+    const { text, title } = await post('/page', { url: value }, signal); // no AI: a page that can't be read costs nothing
+    if (text) onText(text, title);
   }
   const [path, body]: [string, object] = typeof value === 'string'
     ? [`/analyze/${kind}`, { [kind]: value, metadata }]

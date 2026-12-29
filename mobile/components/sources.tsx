@@ -13,7 +13,7 @@ import { hash, rng } from '@/lib/ui/pen';
 import { Link } from './link';
 import { COLORS, colorOf, FONTS, type } from './theme';
 
-const PAPER = '#ebe3d2';
+export const PAPER = '#ebe3d2';
 const LINE = { contradicts: '#c4382b', supports: '#1f7f4c', context: '#8a7b60' };
 const STANCE = { contradicts: COLORS.high, supports: COLORS.low, context: COLORS.soft };
 
@@ -80,8 +80,8 @@ function Clip({ evidence, index }: { evidence: Evidence; index: number }) {
 }
 
 /** The outline of a piece of paper cut out by hand with scissors. */
-function cutPath(width: number, height: number, random: () => number): string {
-  const nick = () => 1.5 + random() * 1.5; // random() is between -1 and 1
+export function cutPath(width: number, height: number, random: () => number): string {
+  const nick = () => 1.5 + random() * 1.5;
   const points = [
     [nick(), nick()], [width * 0.38, nick()], [width * 0.72, nick()], [width - nick(), nick()], [width - nick(), height * 0.55],
     [width - nick(), height - nick()], [width * 0.64, height - nick()], [width * 0.27, height - nick()], [nick(), height - nick()],

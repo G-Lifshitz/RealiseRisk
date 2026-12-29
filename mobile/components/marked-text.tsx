@@ -17,8 +17,8 @@ import { COLORS, colorOf, FONTS, PAD, type, useTextSize } from './theme';
 const RTL = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}]/u;
 const ROOM = 12; // marks reach a little outside their line
 
-/** waiting: reads slowly and never finishes. marking: goes through with the pen. done: marks can be opened. */
-export type Phase = 'waiting' | 'marking' | 'done';
+/** marking: goes through the text with the pen. done: marks can be opened. */
+export type Phase = 'marking' | 'done';
 
 interface Piece { text: string; mark?: Mark; first: boolean; last: boolean }
 interface TextProps {
@@ -81,11 +81,6 @@ export function MarkedText(props: TextProps) {
     if (phase === 'marking' && !doc.text) return report.current.onMarked();
     if (!lengths) return;
     const { total } = offsets;
-    if (phase === 'waiting') {
-      const seconds = Math.min(24, Math.max(6, total / 420)) * 5;
-      at.value = withTiming(total * 0.97, { duration: seconds * 1000, easing: Easing.out(Easing.exp) });
-      return () => cancelAnimation(at);
-    }
     const found = doc.marks.filter(mark => mark.kind === 'claim');
     if (still) {
       at.value = total;
@@ -146,7 +141,6 @@ export function MarkedText(props: TextProps) {
   return (
     <View style={!doc.text && s.empty}>
       <LineMeasurer text={doc.text} style={style} onLines={takeRanges} />
-      {!doc.text && phase === 'waiting' && <BlinkingCaret height={lineHeight * 0.72} />}
       {lines.map((pieces, i) => (
         <View key={i}>
           <Line
@@ -291,15 +285,6 @@ function Passage({ piece, line, height, openKey, onToggle, register, children }:
       {mark.kind === 'claim' && piece.first && <Text style={[s.number, s.above, { color: colorOf(mark.type) }]} allowFontScaling={false}>{mark.number}</Text>}
     </Pressable>
   );
-}
-
-function BlinkingCaret({ height }: { height: number }) {
-  const [on, setOn] = useState(true);
-  useEffect(() => {
-    const timer = setInterval(() => setOn(o => !o), 550);
-    return () => clearInterval(timer);
-  }, []);
-  return <View style={[s.caret, { height, opacity: on ? 1 : 0 }]} />;
 }
 
 const s = StyleSheet.create({

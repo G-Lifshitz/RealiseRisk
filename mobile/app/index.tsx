@@ -12,21 +12,22 @@ import { Kinds } from '@/components/kinds';
 import { Link } from '@/components/link';
 import { Logo } from '@/components/logo';
 import { MarkedText, Phase } from '@/components/marked-text';
+import { Pile } from '@/components/pile';
 import { SettingsPanel } from '@/components/settings-panel';
 import { COLORS, FONTS, PAD, type, useTextSize } from '@/components/theme';
 import { Verdict } from '@/components/verdict';
 import { analyze, checkClaim, Doc, findSample, Kind, LookUp, Mark, Picture, Sample, SAMPLES } from '@/lib/analyze';
 import { ApiError, looksUp } from '@/lib/settings';
 import { worthChecking } from '@/lib/ui/checks';
+import { articlePieces, linkPieces, picturePieces } from '@/lib/ui/cuttings';
 import { buildDoc, missingFrom } from '@/lib/ui/marks';
 
 const GO: Record<Kind, string> = { text: 'Check this text', url: 'Check this link', image: 'Check this image' };
 const FIRST: Record<Kind, string> = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
 const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
 const AT_ONCE = 2; // look-ups running at the same time
-const EMPTY = { result: null, marks: [], loose: [], claims: [] };
 
-/** A check that is running or done. `doc.result` is null while waiting. */
+/** A check that is running or done. */
 interface Check { doc: Doc; phase: Phase; sample?: Sample; sourceUrl?: string }
 
 export default function Screen() {
@@ -40,6 +41,7 @@ export default function Screen() {
   const [warning, setWarning] = useState<{ text: string; settings?: boolean } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [check, setCheck] = useState<Check | null>(null);
+  const [pieces, setPieces] = useState<object[] | null>(null); // cuttings to show while waiting
   const [status, setStatus] = useState('');
   const [found, setFound] = useState<Mark[]>([]); // claims listed so far
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -56,6 +58,7 @@ export default function Screen() {
     request.current?.abort();
     request.current = null;
     setCheck(null);
+    setPieces(null);
     setOpenKey(null);
     toTop();
   }, []);
@@ -70,16 +73,16 @@ export default function Screen() {
     const goBack = () => {
       if (settingsOpen) setSettingsOpen(false);
       else if (openKey) setOpenKey(null);
-      else if (check) back();
+      else if (check || pieces) back();
       else return false;
       return true;
     };
     const listener = BackHandler.addEventListener('hardwareBackPress', goBack);
     return () => listener.remove();
-  }, [back, check, openKey, settingsOpen]);
+  }, [back, check, openKey, pieces, settingsOpen]);
 
   // Say what is going on, and be honest when it takes long.
-  const isWaiting = check?.phase === 'waiting';
+  const isWaiting = pieces !== null;
   useEffect(() => {
     if (!isWaiting) return;
     const timers = [
@@ -120,7 +123,7 @@ export default function Screen() {
   }
 
   async function start() {
-    if (check) return back();
+    if (check || pieces) return back();
     const value = readInput();
     if (!value) return;
     const source = kind === 'text' ? (value as string) : '';
@@ -134,15 +137,15 @@ export default function Screen() {
     let result = sample?.result;
     if (!result) {
       setStatus(FIRST[kind]);
-      const waitWith = (shown: string) => setCheck({ doc: { ...EMPTY, text: shown } as unknown as Doc, phase: 'waiting' });
-      waitWith(source);
+      const link = kind === 'url' ? (value as string) : '';
+      setPieces(source ? articlePieces(source) : link ? linkPieces(link) : picturePieces((value as Picture).uri));
       const running = new AbortController();
       request.current = running;
       try {
-        result = await analyze(kind, value, running.signal, found => {
+        result = await analyze(kind, value, running.signal, (found, title) => {
           if (running.signal.aborted) return;
           setStatus('Reading');
-          waitWith(found);
+          setPieces(articlePieces(found, title, link));
         });
       } catch (e) {
         if (running.signal.aborted) return;
@@ -157,6 +160,7 @@ export default function Screen() {
       if (running.signal.aborted) return;
     }
     setStatus('Marking');
+    setPieces(null);
     const doc = buildDoc(source || (result.source_text ?? ''), result) as unknown as Doc;
     setCheck({ doc, phase: 'marking', sample, sourceUrl: kind === 'url' ? (value as string) : undefined });
   }
@@ -212,6 +216,7 @@ export default function Screen() {
 
   const doc = check?.doc;
   const isDone = check?.phase === 'done';
+  const isRunning = Boolean(check || pieces);
   const missing: string[] = isDone ? missingFrom(doc!, kind) as string[] : [];
 
   return (
@@ -229,24 +234,24 @@ export default function Screen() {
         automaticallyAdjustKeyboardInsets={false} scrollEventThrottle={32}
         onScroll={e => { scrolled.current = e.nativeEvent.contentOffset.y; }}
       >
-        {check ? (
+        {isRunning ? (
           <Verdict
             status={found.length ? `Marking. ${found.length} ${found.length === 1 ? 'claim' : 'claims'} so far` : status}
-            result={isDone ? doc!.result : null} isSample={Boolean(check.sample)} claims={found} lookUps={lookUps}
+            result={isDone ? doc!.result : null} isSample={Boolean(check?.sample)} claims={found} lookUps={lookUps}
             openKey={openKey} isChecked={isChecked} onToggle={toggle}
           />
         ) : <Kinds kind={kind} onChange={changeKind} />}
 
         <Grow open={settingsOpen}><SettingsPanel onClose={() => toggleSettings(false)} /></Grow>
 
-        <View style={[s.strip, !check && s.input]}>
-          {check && kind !== 'text' && (
+        <View style={[s.strip, !isRunning && s.input]}>
+          {isRunning && kind !== 'text' && (
             <View style={s.source}>
               {kind === 'image' && picture && <Image source={{ uri: picture.uri }} style={s.thumb} resizeMode="contain" />}
               <Text style={[type.soft, s.fill]}>{kind === 'url' ? url.trim() : 'Text found in this image'}</Text>
             </View>
           )}
-          {check && doc ? (
+          {pieces ? <Pile pieces={pieces} /> : check && doc ? (
             <>
               <Grow open={missing.length > 0}><Missing items={missing} /></Grow>
               <MarkedText
@@ -294,7 +299,7 @@ export default function Screen() {
           )}
         </View>
 
-        {!check && !settingsOpen && (
+        {!isRunning && !settingsOpen && (
           <View style={s.samples}>
             <Text style={type.soft}>Or try a sample</Text>
             {SAMPLES.map(sample => (
@@ -311,9 +316,9 @@ export default function Screen() {
       {!isDone && !settingsOpen && (
         <View style={[s.actions, { paddingBottom: Math.max(insets.bottom, 14) }]}>
           <Pressable style={({ pressed }) => [s.go, pressed && s.pressed]} onPress={start} accessibilityRole="button">
-            <Text style={s.goText}>{check ? 'Stop' : GO[kind]}</Text>
+            <Text style={s.goText}>{isRunning ? 'Stop' : GO[kind]}</Text>
           </Pressable>
-          {warning && !check && (
+          {warning && !isRunning && (
             <View style={s.fill}>
               <Text style={[type.body, s.warning]} accessibilityLiveRegion="assertive">{warning.text}</Text>
               {warning.settings && <Link text="Open settings" onPress={() => toggleSettings(true)} />}

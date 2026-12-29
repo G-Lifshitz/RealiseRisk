@@ -119,12 +119,14 @@ export function buildDoc(text, result) {
 }
 
 /** What a reader would expect to find and doesn't. Only for content where it can be told. */
-export function missingFrom({ result }, kind) {
+export function missingFrom(doc, kind) {
+  const { result, isExcerpt } = doc;
   if (result.overall_risk.level === 'unknown' || kind === 'image') return [];
   const facts = result.transparency;
   return [
-    !facts.byline_present && 'no author',
-    !facts.date_present && 'no date',
+    // Part of a page doesn't have to repeat who wrote it and when.
+    !isExcerpt && !facts.byline_present && 'no author',
+    !isExcerpt && !facts.date_present && 'no date',
     facts.primary_sources_cited === 'none' && 'no source',
   ].filter(Boolean);
 }
@@ -149,7 +151,8 @@ export function factsFor(doc) {
     },
     {
       title: 'Who, when and sources',
-      answer: `${facts.byline_present ? 'Author named' : 'No author found'}, ${facts.date_present ? 'dated' : 'no date found'}`,
+      answer: doc.isExcerpt ? 'Only the selected text was checked'
+        : `${facts.byline_present ? 'Author named' : 'No author found'}, ${facts.date_present ? 'dated' : 'no date found'}`,
       items: [SOURCES[facts.primary_sources_cited], ...facts.evidence_quality_notes, ...signals.source_cues],
     },
     ai && { title: 'Made with AI?', answer: `${AI_VERDICT[ai.verdict]}, ${percent(ai.confidence)} confident`, items: ai.signals },

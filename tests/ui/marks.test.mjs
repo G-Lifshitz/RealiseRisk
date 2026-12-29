@@ -69,6 +69,7 @@ test('missing details are not reported for images or unrated content', () => {
   const doc = buildDoc(text, result);
   assert.deepEqual(missingFrom(doc, 'text'), ['no author', 'no date', 'no source']);
   assert.deepEqual(missingFrom(doc, 'image'), []);
+  assert.deepEqual(missingFrom({ ...doc, isExcerpt: true }, 'text'), ['no source']);
   result.overall_risk.level = 'unknown';
   assert.deepEqual(missingFrom(doc, 'text'), []);
 });

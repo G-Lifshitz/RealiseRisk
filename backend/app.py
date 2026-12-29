@@ -20,10 +20,10 @@ from .analysis import analyze_with_llm
 from .cache import LRUCache
 from .crosscheck import cross_check
 from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
-from .middleware import AnswerErrors, StopWhenGone
+from .middleware import ID_HEADER, AnswerErrors, StopWhenGone, stop
 from .models import (
     AnalyzeImageBytesRequest, AnalyzeReply, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
-    ImageRequest, PageRequest, PageResponse, Usage,
+    ImageRequest, PageRequest, PageResponse, StopRequest, Usage,
 )
 from .origins import OriginGuard, allowed_origins
 from .pages import IMAGE_HEADERS, MAX_IMAGE_BYTES, PrivateAddress, TooLarge, download
@@ -46,7 +46,7 @@ app.add_middleware(
     allow_origin_regex=_ORIGINS.pattern,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type", *HEADERS],
+    allow_headers=["Content-Type", ID_HEADER, *HEADERS],
 )
 app.add_middleware(OriginGuard, allowed=_ORIGINS)  # added last, so it runs first
 
@@ -130,6 +130,13 @@ async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse
 
 @app.get("/healthz")
 async def healthz() -> Dict[str, Any]:
+    return {"ok": True}
+
+
+@app.post("/stop")
+async def stop_request(body: StopRequest) -> Dict[str, Any]:
+    """Stop a request that was sent with this X-Request-Id. Closing its connection does the same."""
+    stop(body.id)
     return {"ok": True}
 
 

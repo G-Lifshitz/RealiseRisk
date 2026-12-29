@@ -122,10 +122,20 @@ globalThis.RealiseRiskSettings = (() => {
   }
 
   /** Send a request to the backend. Throws an error with a readable message, and a code if the backend gave one. */
+  /** Tell the backend when a request is cancelled. Chrome 161 doesn't: it keeps the connection until the answer is there. */
+  function stoppable(options) {
+    if (!options?.signal) return options;
+    const id = crypto.randomUUID();
+    options.signal.addEventListener('abort', () => {
+      fetch(`${API}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {});
+    }, { once: true });
+    return { ...options, headers: { ...options.headers, 'X-Request-Id': id } };
+  }
+
   async function call(path, options) {
     let res;
     try {
-      res = await fetch(API + path, options);
+      res = await fetch(API + path, stoppable(options));
     } catch (e) {
       if (e.name === 'AbortError') throw e;
       throw new Error(location.protocol === 'file:'

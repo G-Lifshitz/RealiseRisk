@@ -5,7 +5,9 @@ import asyncio
 import logging
 import traceback
 from pathlib import Path
+from typing import Callable, Dict
 
+from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -15,10 +17,21 @@ log = logging.getLogger("realiserisk")
 BACKEND = Path(__file__).parent
 
 
+ID_HEADER = "X-Request-Id"
+_working: Dict[str, Callable[[], None]] = {}  # request id -> how to stop it
+
+
+def stop(request_id: str) -> None:
+    """Stop a request that has not been answered yet."""
+    if request_id in _working:
+        _working[request_id]()
+
+
 class StopWhenGone:
     """
     Cancel the work for a request when whoever sent it is gone, for example after "Stop" or when a page is closed.
     The AI calls it is waiting for are dropped with it, so nobody pays for an answer that has no reader.
+    The extension says so through `stop`, because Chrome 161 keeps the connection of a request that an extension cancelled.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -29,12 +42,19 @@ class StopWhenGone:
             await self.app(scope, receive, send)
             return
         inbox: asyncio.Queue[Message] = asyncio.Queue(maxsize=1)  # small, so a large upload still waits for its reader
-        answered = gone = False
+        answered = gone = stopped = False
+        request_id = Headers(scope=scope).get(ID_HEADER)
 
         async def watched(message: Message) -> None:
             nonlocal answered
             answered = True
             await send(message)
+
+        def stop_working() -> None:
+            nonlocal stopped
+            if not answered:
+                stopped = True
+                work.cancel()
 
         async def listen() -> None:
             nonlocal gone
@@ -49,13 +69,18 @@ class StopWhenGone:
 
         work = asyncio.ensure_future(self.app(scope, inbox.get, watched))
         listener = asyncio.ensure_future(listen())
+        if request_id:
+            _working[request_id] = stop_working
         try:
             await work
         except asyncio.CancelledError:
-            if not gone:
+            if stopped:
+                body = error_envelope(code="stopped", message="This check was stopped.")
+                await JSONResponse(body, status_code=409)(scope, receive, send)
+            elif not gone:
                 raise  # the server itself is stopping
-            log.info("%s stopped: the reader is gone", scope.get("path"))
         finally:
+            _working.pop(request_id, None)
             work.cancel()
             listener.cancel()
 

@@ -89,3 +89,32 @@ def test_ai_calls_stop_when_the_reader_is_gone(client, monkeypatch, path, body):
 
     asyncio.run(run())
     assert calls == ["api.openai.com"]  # and no second or third call after it
+
+
+def test_a_request_can_be_stopped_by_its_id(client, monkeypatch):
+    """Chrome 161 keeps the connection of a request that an extension cancelled, so the extension says it."""
+    async def run():
+        asked, dropped = asyncio.Event(), asyncio.Event()
+
+        async def slow(request: httpx.Request) -> httpx.Response:
+            asked.set()
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                dropped.set()
+                raise
+            raise AssertionError("not reached")
+
+        monkeypatch.setattr(provider_http, "transport", httpx.MockTransport(slow))
+        server = httpx.ASGITransport(app=app_module.app, client=("127.0.0.1", 50000))
+        async with httpx.AsyncClient(transport=server, base_url="http://127.0.0.1", headers=AI) as http:
+            check = asyncio.ensure_future(http.post("/analyze/text", json={"text": "A claim."}, headers={"X-Request-Id": "abc"}))
+            await asyncio.wait_for(asked.wait(), 5)
+            assert (await http.post("/stop", json={"id": "another"})).status_code == 200
+            assert not dropped.is_set()
+            await http.post("/stop", json={"id": "abc"})
+            answer = await asyncio.wait_for(check, 5)
+            assert dropped.is_set() and answer.json()["error"]["code"] == "stopped"
+            assert (await http.post("/stop", json={"id": "abc"})).status_code == 200  # it is over, which is fine
+
+    asyncio.run(run())

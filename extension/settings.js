@@ -125,10 +125,14 @@ const RealiseRiskSettings = (() => {
         ? 'Open this page through http://localhost:5500 instead of as a file (see the README).'
         : 'Could not reach the RealiseRisk backend. Start it, then try again.');
     }
-    const data = await res.json().catch(() => ({}));
+    const data = await res.json().catch(() => null);
+    // The backend answers in JSON, unless it crashed.
+    if (!data && res.status !== 500) {
+      throw new Error('Another program is running where the RealiseRisk backend should be. Stop it, start the backend, then try again.');
+    }
     if (!res.ok) {
-      const message = data.error?.details?.error || data.error?.message || `The backend answered with an error (${res.status}).`;
-      throw Object.assign(new Error(message), { code: data.error?.code, usage: data.error?.details?.usage });
+      const message = data?.error?.details?.error || data?.error?.message || `The backend answered with an error (${res.status}).`;
+      throw Object.assign(new Error(message), { code: data?.error?.code, usage: data?.error?.details?.usage });
     }
     return data;
   }

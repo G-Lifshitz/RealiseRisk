@@ -1,6 +1,7 @@
 """What happens around every request, whatever its endpoint does."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import traceback
 from pathlib import Path
@@ -12,6 +13,51 @@ from .utils import error_envelope
 
 log = logging.getLogger("realiserisk")
 BACKEND = Path(__file__).parent
+
+
+class StopWhenGone:
+    """
+    Cancel the work for a request when whoever sent it is gone, for example after "Stop" or when a page is closed.
+    The AI calls it is waiting for are dropped with it, so nobody pays for an answer that has no reader.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        inbox: asyncio.Queue[Message] = asyncio.Queue(maxsize=1)  # small, so a large upload still waits for its reader
+        answered = gone = False
+
+        async def watched(message: Message) -> None:
+            nonlocal answered
+            answered = True
+            await send(message)
+
+        async def listen() -> None:
+            nonlocal gone
+            while True:
+                message = await receive()
+                if message["type"] == "http.disconnect" and not answered:
+                    gone = True
+                    work.cancel()
+                await inbox.put(message)
+                if message["type"] == "http.disconnect":
+                    return
+
+        work = asyncio.ensure_future(self.app(scope, inbox.get, watched))
+        listener = asyncio.ensure_future(listen())
+        try:
+            await work
+        except asyncio.CancelledError:
+            if not gone:
+                raise  # the server itself is stopping
+            log.info("%s stopped: the reader is gone", scope.get("path"))
+        finally:
+            work.cancel()
+            listener.cancel()
 
 
 class AnswerErrors:

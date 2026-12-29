@@ -85,9 +85,11 @@ async def download_and_transcribe(url: str, client: ProviderClient, timeout_s: f
         try:
             await asyncio.wait_for(proc.wait(), timeout=timeout_s)
         except asyncio.TimeoutError:
-            proc.kill()
-            await proc.wait()
             raise _failed("Downloading the video took too long.") from None
+        finally:
+            if proc.returncode is None:  # too slow, or nobody is waiting for it any more
+                proc.kill()
+                await proc.wait()
 
         files = [f for f in os.listdir(tmpdir) if not f.endswith(".part")]
         if proc.returncode != 0 or not files:

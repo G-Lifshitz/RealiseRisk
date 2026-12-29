@@ -17,7 +17,7 @@ from .analysis import analyze_with_llm
 from .cache import LRUCache
 from .crosscheck import cross_check
 from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
-from .middleware import AnswerErrors
+from .middleware import AnswerErrors, StopWhenGone
 from .models import (
     AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
     PageRequest, PageResponse,
@@ -33,6 +33,7 @@ from .vision import describe_image
 app = FastAPI(title="RealiseRisk API", version="0.1.0")
 
 _ORIGINS = allowed_origins()
+app.add_middleware(StopWhenGone)
 app.add_middleware(AnswerErrors)  # inside the CORS layer, so browsers can read the message
 app.add_middleware(
     CORSMiddleware,

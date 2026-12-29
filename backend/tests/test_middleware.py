@@ -1,9 +1,15 @@
-"""What every request can count on: a readable answer when something breaks."""
+"""What every request can count on: a readable answer when something breaks, and no work for nobody."""
 from __future__ import annotations
 
+import asyncio
+import json
+
+import httpx
 import pytest
 
 from backend import app as app_module
+from backend import search
+from backend.providers import http as provider_http
 
 ORIGIN = "http://localhost:5500"
 AI = {"Origin": ORIGIN, "X-AI-Provider": "openai", "X-AI-Key": "user-key"}
@@ -33,3 +39,53 @@ def test_our_own_errors_are_not_blamed_on_the_provider(client, monkeypatch):
     assert r.headers["access-control-allow-origin"] == ORIGIN
     assert r.json()["error"]["code"] == "internal_error"
     assert "secret words" not in r.text
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/analyze/text", {"text": "A claim to check."}),
+    ("/check", {"claim": {"claim_text": "A claim to check."}}),
+])
+def test_ai_calls_stop_when_the_reader_is_gone(client, monkeypatch, path, body):
+    calls = []
+
+    async def run():
+        asked, dropped = asyncio.Event(), asyncio.Event()
+
+        async def slow(request: httpx.Request) -> httpx.Response:
+            calls.append(request.url.host)
+            asked.set()
+            try:
+                await asyncio.sleep(30)
+            except asyncio.CancelledError:
+                dropped.set()
+                raise
+            raise AssertionError("not reached")
+
+        async def no_hits(queries):
+            return []
+
+        monkeypatch.setattr(provider_http, "transport", httpx.MockTransport(slow))
+        monkeypatch.setattr(search, "search_wikipedia", no_hits)
+        parts = iter([{"type": "http.request", "body": json.dumps(body).encode()}])
+
+        async def receive():
+            for part in parts:
+                return part
+            await asked.wait()
+            return {"type": "http.disconnect"}
+
+        sent = []
+
+        async def send(message):
+            sent.append(message)
+
+        scope = {
+            "type": "http", "method": "POST", "path": path, "raw_path": path.encode(), "query_string": b"",
+            "headers": [(b"content-type", b"application/json")], "client": ("127.0.0.1", 1), "server": ("test", 80),
+            "scheme": "http", "http_version": "1.1", "asgi": {"version": "3.0"}, "root_path": "",
+        }
+        await asyncio.wait_for(app_module.app(scope, receive, send), 5)
+        assert dropped.is_set() and sent == []
+
+    asyncio.run(run())
+    assert calls == ["api.openai.com"]  # and no second or third call after it

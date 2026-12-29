@@ -81,6 +81,7 @@ def web(monkeypatch):
     monkeypatch.setattr(pages, "is_public_host", is_public)
     monkeypatch.setattr(search, "RETRY_DELAY_S", 0)
     monkeypatch.setattr(search, "_titles", LRUCache(max_items=9))
+    monkeypatch.setattr(search, "_found", LRUCache(max_items=9))
     monkeypatch.setattr(pages, "_articles", LRUCache(max_items=9))
     sites["https://en.wikipedia.org/w/api.php"] = {"query": {"search": []}}
     sites["https://www.ebi.ac.uk/europepmc/webservices/rest/search"] = {"resultList": {"result": []}}
@@ -414,8 +415,22 @@ def test_check_endpoint_accepts_a_claim_from_analyze_and_caches(client, provider
     assert first.status_code == 200, first.text
     assert first.json()["finding"] == "disputed" and first.json()["minimum_risk"] == "high"
     again = client.post("/check", json={"claim": {**claim, "claim_id": "C7"}})
-    assert again.json() == {**first.json(), "claim_id": "C7"}
+    assert first.json()["usage"]["calls"] == 2 and again.json()["usage"]["from_earlier"] is True
+    assert again.json() == {**first.json(), "claim_id": "C7", "usage": again.json()["usage"]}
     assert len(provider.requests) == 2
+
+
+def test_a_saved_check_is_not_used_for_a_claim_quoted_in_other_words(client, provider, analysis, web):
+    page = "This supplement cures diabetes in 7 days, says everyone who has tried it."
+    web.sites["https://blog.example/x"] = html(page, FILLER)
+    answer = json.dumps(reading(("S1", page, "supports")))
+    provider.reply({"output": [{"type": "web_search_call", "action": {"sources": [{"url": "https://blog.example/x"}]}}]})
+    for _ in range(2):
+        provider.reply({"output": [{"type": "message", "content": [{"type": "output_text", "text": answer}]}]})
+    claim = {**analysis["claims"][0], "search_queries": ["supplement cures diabetes"]}
+    results = [client.post("/check", json={"claim": {**claim, "quote": quote}}).json() for quote in ("Cures diabetes", page)]
+    # The second text has the sentence of the page, so the page only repeats it.
+    assert [result["finding"] for result in results] == ["backed", "nothing_found"]
 
 
 def test_finding_nothing_is_not_cached(client, provider, analysis, web):
@@ -423,6 +438,35 @@ def test_finding_nothing_is_not_cached(client, provider, analysis, web):
         provider.reply({"output": []})
         assert client.post("/check", json={"claim": analysis["claims"][0]}).json()["finding"] == "nothing_found"
     assert len(provider.requests) == 2
+
+
+def test_a_result_that_reading_again_would_not_change_is_paid_once(client, provider, analysis, web):
+    claim = {**analysis["claims"][0], "search_queries": ["supplement cures diabetes"]}
+    web.sites["https://en.wikipedia.org/w/api.php"] = {"query": {"search": [{"title": "Diabetes"}]}}
+    web.sites["https://en.wikipedia.org/wiki/Diabetes"] = html("A supplement is no cure for diabetes, doctors say. " * 5)
+    provider.reply({"output": []})
+    provider.reply({"output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(reading())}]}]})
+    for _ in range(2):
+        result = client.post("/check", json={"claim": claim}).json()
+        assert (result["finding"], result["pages_read"]) == ("nothing_found", 1)
+    assert len(provider.requests) == 2
+
+
+def test_trying_again_after_a_failure_does_not_pay_for_the_search_again(web):
+    web.sites["https://www.nasa.gov/wall"] = html(MOON, FILLER)
+    llm = FakeLLM(ProviderError("rate_limited", "Wait.", 429), reading(), found=["https://www.nasa.gov/wall"])
+    searches = []
+    search_web = llm.search_web
+
+    async def counted(**request):
+        searches.append(request)
+        return await search_web(**request)
+
+    llm.search_web = counted
+    with pytest.raises(ProviderError):
+        check(llm)
+    assert check(llm).pages_read == 1
+    assert len(searches) == 1
 
 
 def test_check_needs_a_claim(client):

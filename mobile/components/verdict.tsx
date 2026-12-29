@@ -17,13 +17,14 @@ interface Props {
   isSample: boolean;
   claims: Mark[];
   lookUps: Record<string, LookUp>;
+  cost: { label: string; amount: string } | null;
   openKey: string | null;
   isChecked: (claim: Mark) => boolean;
   onToggle: (key: string) => void;
 }
 
 /** A front page has the rating as its headline and the claims below. On a receipt the rating is the total. */
-export function Verdict({ status, isWaiting, result, isSample, claims, lookUps, openKey, isChecked, onToggle }: Props) {
+export function Verdict({ status, isWaiting, result, isSample, claims, lookUps, cost, openKey, isChecked, onToggle }: Props) {
   const s = useStyles();
   const { C, colorOf, isTabloid, type } = useLook();
   const checks = Object.values(lookUps);
@@ -56,6 +57,13 @@ export function Verdict({ status, isWaiting, result, isSample, claims, lookUps, 
       {items.length > 0 && (isTabloid ? <FrontPage items={items} /> : <View>{items}</View>)}
       {!isTabloid && rating}
       {!!summary && <Text style={[type.soft, s.note]} accessibilityLiveRegion="polite">{summary}</Text>}
+      {cost && (isTabloid ? <Text style={[type.soft, s.cost]}>{cost.label}: {cost.amount}</Text> : (
+        <View style={[s.listed, s.cost]} accessible>
+          <Text style={type.soft}>{cost.label}</Text>
+          <View style={s.dots} />
+          <Text style={type.soft}>{cost.amount}</Text>
+        </View>
+      ))}
       <Grow open={result !== null && isSample}>
         <Text style={[type.soft, s.note]}>This is a sample result, written in advance.</Text>
       </Grow>
@@ -130,6 +138,7 @@ const useStyles = makeStyles(({ C, F, isTabloid, type }) => ({
   ratingNote: { textAlign: isTabloid ? 'left' : 'right' },
   summary: { marginTop: 10 },
   note: { marginTop: 10 },
+  cost: { marginTop: isTabloid ? 6 : 10 },
 
   page: { borderTopWidth: 3, borderColor: C.ink, paddingTop: 14, gap: 18 },
   row: { flexDirection: 'row' },

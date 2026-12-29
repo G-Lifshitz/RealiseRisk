@@ -159,7 +159,7 @@ curl -X POST http://localhost:8000/analyze/text \
 - Several sites can repeat the same mistake. Open the quotes before you rely on them.
 - Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. The pages found see your IP address. You can turn look-ups off in Settings.
 - An analysis makes two or three calls to the provider, plus one for an image or a video. Each claim that is looked up adds one call, or two with web search, which providers may charge for separately.
-- The backend prints what every call used in its terminal, with an estimated price for Claude models. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
+- Every result shows what it cost: an estimated price for Claude models, tokens for others. The backend's terminal lists each call. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
 - Claude Opus 5.6 needs an account with 30-day data retention. With zero data retention, choose `claude-opus-5-5`.
 - Videos can have up to 25 MB of audio, or 14 MB with Gemini.
 - The backend is meant to run on your own computer. It has no login, so don't expose it to the internet as it is.

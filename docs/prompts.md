@@ -17,7 +17,7 @@ RealiseRisk sends the same instructions to every AI provider. They live in [`bac
 | Describe the image (images only) | 1 |
 | Analyze the content | 1, or 2 if the first answer can't be used |
 | Check every quote against the source, in code | 0 |
-| Review the analysis and return corrections | 1 |
+| Review the analysis, without its suggested searches, and return corrections | 1 |
 
 That is 2 calls for most content and 3 at most. Images need one more. Very short content that can't be rated takes 1, and blank content takes none.
 
@@ -31,7 +31,19 @@ Then the apps look up to 3 claims up, one request to `POST /check` each. You can
 | Compare the claim with the passages and pick quotes | 1, or 2 if the first answer can't be used. None if no page was found |
 | Check every quote against its page and count the sources, in code | 0 |
 
-The fixed instructions are about 4,800 tokens for the analysis, 1,200 for the review, 500 for images and 1,000 for comparing sources, estimated at 4 characters per token. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. For Claude, the analysis instructions are kept for five minutes, so checks in a row cost less.
+The fixed instructions are about 6,300 tokens for the analysis, 1,600 for the review, 650 for images and 1,400 for comparing sources, estimated at 3.1 characters per token for current Claude models. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. Claude keeps all but the image instructions for five minutes, so checks in a row cost less.
+
+The backend also remembers what was paid for until it restarts: finished answers, and the image description, video transcript and web search of a check that failed later on. The same check asked for twice at once is paid once.
+
+## What a check costs
+
+Every answer has a `usage` field with the calls, tokens, web searches and estimated price, and the apps show it under the result. Prices are only known for Claude. Other models show tokens, and a model on your own computer costs nothing.
+
+To see what each kind of check would cost, without paying for it:
+
+```bash
+python -m backend.evals.costs            # add --calls to list every AI call
+```
 
 ## Decisions
 

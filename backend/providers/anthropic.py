@@ -14,8 +14,9 @@ _FALLBACK_MODELS = {
 
 
 # Long instructions are the same for every check. Reusing them within five minutes costs 5% of the normal price,
-# and storing them costs 25% extra once.
-_CACHE_FROM_CHARS = 8000
+# and storing them costs 25% extra once. Claude doesn't store less than 512 tokens. Longer than that are the
+# instructions for the analysis, the review and comparing sources, which run up to three times per check.
+_CACHE_FROM_CHARS = 4000
 _MAX_SEARCHES = 2
 
 

@@ -10,6 +10,7 @@ import httpx
 import pytest
 
 from backend.models import ModelAnalysis
+from backend.prompts import ANALYSIS_SYSTEM, READING_SYSTEM, REVIEW_SYSTEM, VISION_SYSTEM
 from backend.providers import http as provider_http
 from backend.providers.base import ImageInput, ProviderError
 from backend.providers.factory import _CLIENTS
@@ -378,3 +379,12 @@ def test_only_long_instructions_are_kept_for_the_next_check(provider):
         asyncio.run(make("anthropic").complete(system=system, user="Hello"))
     assert provider.body(0)["system"] == "Be exact."
     assert provider.body(1)["system"] == [{"type": "text", "text": long, "cache_control": {"type": "ephemeral"}}]
+
+
+@pytest.mark.parametrize("system, is_kept", [
+    (ANALYSIS_SYSTEM, True), (REVIEW_SYSTEM, True), (READING_SYSTEM, True), (VISION_SYSTEM, False),
+])
+def test_instructions_long_enough_for_claude_to_store_are_kept(provider, system, is_kept):
+    provider.reply(ANSWERS["anthropic"])
+    asyncio.run(make("anthropic").complete(system=system, user="Hello"))
+    assert isinstance(provider.body()["system"], list) is is_kept

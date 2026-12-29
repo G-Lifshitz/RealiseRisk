@@ -1,6 +1,6 @@
 // Runs a check, and describes the result that comes back.
 import samples from './samples.json';
-import { call, headers } from './settings';
+import { call, headers, type Usage } from './settings';
 
 export type Kind = 'text' | 'url' | 'image';
 export interface Picture { uri: string; base64: string; name: string }
@@ -22,6 +22,7 @@ export interface Result {
   source_text?: string;
   overall_risk: { level: string; confidence: number; rationale: string[] };
   claims: Claim[];
+  usage?: Usage;
 }
 
 /** A quote from another page, checked by the backend. */
@@ -47,6 +48,7 @@ export interface Findings {
   limits: string[];
   checked_on: string;
   minimum_risk: string | null;
+  usage?: Usage;
 }
 export type LookUp = { state: 'busy' } | { state: 'failed'; message: string } | { state: 'done'; result: Findings };
 

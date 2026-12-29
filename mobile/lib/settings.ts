@@ -141,8 +141,17 @@ export async function headers(): Promise<Record<string, string>> {
   return headersFor(provider, provider ? await load(provider) : {});
 }
 
+/** What the AI calls behind one answer used. lib/ui/cost.js puts it into words. */
+export interface Usage {
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number | null; // null when the price is not known
+  from_earlier: boolean;
+}
+
 export class ApiError extends Error {
-  constructor(message: string, readonly code?: string) {
+  constructor(message: string, readonly code?: string, readonly usage?: Usage) {
     super(message);
   }
 }
@@ -159,7 +168,7 @@ export async function call(path: string, options?: RequestInit) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const { details, message, code } = data.error ?? {};
-    throw new ApiError(details?.error || message || `The backend answered with an error (${res.status}).`, code);
+    throw new ApiError(details?.error || message || `The backend answered with an error (${res.status}).`, code, details?.usage);
   }
   return data;
 }

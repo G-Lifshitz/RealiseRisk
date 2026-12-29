@@ -55,11 +55,12 @@ python -m backend.evals.costs            # add --calls to list every AI call
 
 **Quotes.** Each claim has a `quote`. Code finds it in the source, ignoring case, spacing, accents and quote-mark style, and replaces it with the exact source text. Claims that can't be found are left out, and the result says so. If none can be found, the analysis is retried once. Image claims are kept with an empty quote when the text isn't in the picture, because a picture can make a claim without words.
 
-**Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
+**Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. The reasons are shown as the report's own, so they may not mention the first pass, and code removes it if they do. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
 
 **Sources.** The model reads passages from up to 8 pages, and readers can check its work:
 
 - Code finds each quote on the full page, from its first word to its last, and shows the page's own words with the rest of the sentence around them. Quotes that aren't there, start inside a word or number, or leave words out with "..." are dropped, along with the model's summary.
+- A quote counts only if its own sentence stands behind it. "This supplement cures diabetes" is only context after "There is no evidence that", "Sellers claim that" or "Myth:", or when the sentence is a question. Code looks for such words in English, Spanish, French, German, Portuguese, Italian, Russian, Hebrew, Arabic and Chinese. In other languages, or after a "that" it can't place, a part of a sentence is only context. The same goes for quotes against a claim.
 - A page that repeats the claim word for word may be where the text was copied from, so it can't back the claim. It can still dispute it.
 - The model labels each quote as for, against or context, and code decides the finding by counting sites. Two quotes from one site are one source, the same wording on two sites is one source, and a site that says both things counts for neither side.
 - Pages from the claim's own site and from places where anyone can post are left out: social networks, forums, video sites, free blogs and newsletters, and any `/@name` page, as on Mastodon.

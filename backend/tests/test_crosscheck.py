@@ -131,7 +131,7 @@ def test_invented_quotes_are_dropped_together_with_the_summary_built_on_them(web
      "There is \u2026 evidence that this supplement cures diabetes in seven days"),
 ])
 def test_misquotes_never_become_evidence(page, quote):
-    evidence, invented, _ = verify(SourceReading(**reading(("S1", quote, "supports"))), {"S1": Page("https://a.example/", "", page)})
+    evidence, invented, *_ = verify(SourceReading(**reading(("S1", quote, "supports"))), {"S1": Page("https://a.example/", "", page)})
     assert (evidence, invented) == ([], 1)
 
 
@@ -142,6 +142,38 @@ def test_a_quote_comes_with_the_rest_of_its_sentence():
 
 
 RUMOR = "The Great Wall of China can be seen from the Moon without a telescope."
+
+
+CURE = "this supplement cures diabetes in seven days"
+CURE_CLAIM = CLAIM.model_copy(update={"claim_text": "A supplement cures diabetes in seven days.", "potential_harm": "high"})
+
+
+@pytest.mark.parametrize("sentence, quote, stance", [
+    (f"There is no evidence that {CURE}.", CURE, "supports"),
+    ("It is not true that no supplement cures diabetes.", "no supplement cures diabetes", "contradicts"),
+])
+def test_a_quote_cut_from_a_sentence_that_denies_it_is_only_context(web, sentence, quote, stance):
+    web.sites["https://www.fda.gov/x"] = html(sentence, "The agency looked at every supplement that says it cures diabetes.")
+    result = check(FakeLLM(reading(("S1", quote, stance)), found=["https://www.fda.gov/x"]), CURE_CLAIM)
+    assert (result.finding, result.minimum_risk) == ("unsettled", None)
+    assert result.evidence[0].stance == "context" and result.evidence[0].note.startswith("Not counted")
+    assert "Astronauts" not in result.summary  # the AI's summary rests on what it took the quote for
+
+
+@pytest.mark.parametrize("stance, finding", [("supports", "backed"), ("contradicts", "disputed")])
+def test_a_quote_after_the_ministry_said_that_counts(web, stance, finding):
+    web.sites["https://a.example/x"] = html(f"The ministry said that {CURE}.", "It looked at every supplement for diabetes.")
+    result = check(FakeLLM(reading(("S1", CURE, stance)), found=["https://a.example/x"]), CURE_CLAIM)
+    assert result.finding == finding and result.evidence[0].note == "About the Moon."
+
+
+def test_a_denied_quote_does_not_hide_the_same_words_on_a_page_that_stands_behind_them():
+    found = {
+        "S1": Page("https://a.example/", "A", f"There is no evidence that {CURE}, and there never was any at all."),
+        "S2": Page("https://b.example/", "B", f"The ministry of health said on Monday that {CURE}."),
+    }
+    result = verify(SourceReading(**reading(("S1", CURE, "supports"), ("S2", CURE, "supports"))), found)
+    assert [e.stance for e in result.evidence] == ["context", "supports"] and result.cut_off == 1
 
 
 def test_a_page_with_the_pasted_words_does_not_back_them(web):
@@ -288,7 +320,7 @@ def test_site_of_groups_subdomains():
 
 def test_copied_wording_counts_once():
     found = {"S1": Page("https://a.example/", "A", MOON), "S2": Page("https://b.example/", "B", MOON)}
-    evidence, invented, _ = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
+    evidence, invented, *_ = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
     assert [e.site for e in evidence] == ["a.example"] and invented == 0
 
 

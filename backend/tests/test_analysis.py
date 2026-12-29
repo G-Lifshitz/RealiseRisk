@@ -218,6 +218,29 @@ def test_review_rating_changes(reply, rationale, new_level, expected_level, expe
     assert (risk.level, risk.confidence) == (expected_level, expected_confidence)
 
 
+@pytest.mark.parametrize(
+    "said, shown",
+    [
+        ("The first reader rated this as medium risk, but the content is satire.", "The content is satire."),
+        ("The first reader rated it as medium. However, the content is satire.", "However, the content is satire."),
+        ("The content is satire, but the first reader missed that.", "The content is satire"),
+        ("Readers are told to act first. Doctors disagree, but no name is given.", None),  # stays as it is
+    ],
+)
+def test_reasons_never_mention_the_first_pass(reply, said, shown):
+    fix = correction("C1", "change", reason=said)
+    result = analyze(FakeLLM(reply, review(risk_level="medium", rationale=[said], corrections=[fix])))
+    assert result.overall_risk.rationale == [shown or said]
+    assert result.notes.endswith(f"C1 changed: {shown or said}")
+
+
+def test_a_rating_change_that_only_mentions_the_first_pass_has_no_reason(reply):
+    second = review(risk_level="medium", rationale=["The first reader misread the content."])
+    risk = analyze(FakeLLM(reply, second)).overall_risk
+    assert risk.level == "high"
+    assert risk.rationale == reply["overall_risk"]["rationale"]
+
+
 def test_merges_heuristic_signals_without_repeats(reply):
     signals = ["Cluster of stock phrases", "Too short to judge"]
     assert analyze(FakeLLM(reply, review()), heuristic_signals=signals).ai_generated.signals == signals

@@ -9,6 +9,7 @@ from backend.providers.base import ImageInput, ProviderError
 
 URL = "http://127.0.0.1:11434/api/chat"
 CONTEXT = 16_384  # the instructions, a text of 7,000 characters, its first analysis and the answer
+MAX_ANSWER = 4000  # tokens; now and then a model repeats itself without end, and a real answer is about half this
 
 
 class OllamaClient:
@@ -28,7 +29,7 @@ class OllamaClient:
         body: Dict[str, Any] = {
             "model": self.model, "stream": False, "think": self.think, "keep_alive": "10m",
             "messages": [m for m in ({"role": "system", "content": system}, {"role": "user", "content": user}) if m["content"]],
-            "options": {"num_ctx": CONTEXT, "num_predict": max_tokens},
+            "options": {"num_ctx": CONTEXT, "num_predict": min(max_tokens, MAX_ANSWER)},
         }
         if schema:
             body["format"] = schema

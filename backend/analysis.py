@@ -21,6 +21,7 @@ from .vision import NO_TEXT, VISIBLE_TEXT_HEADING
 MAX_CONTENT_CHARS = 24_000
 
 _SENTENCE_END = re.compile(r"[.!?\u2026][\"'\u201d\u2019)\]]*(?=\s)|[\u3002\uff01\uff1f\u061f\u0964]|\n")
+_FIRST_READER = re.compile(r"\bfirst reader\b", re.IGNORECASE)  # what the review instructions call the first pass
 
 
 def cut_at_sentence(text: str, limit: int) -> str:
@@ -92,15 +93,32 @@ async def _first_analysis(llm: LLMClient, request: Request) -> Tuple[Optional[Mo
     return None, problem
 
 
+def _about_the_content(reason: str) -> str:
+    """
+    Models sometimes explain what the first reader got wrong, which means nothing to people who read the report. Of
+    "The first reader rated this as medium, but it is satire." this keeps "It is satire."
+    """
+    kept = []
+    for sentence in re.split(r"(?<=[.!?])\s+", reason.strip()):
+        if _FIRST_READER.search(sentence):
+            parts = re.split(r"[,;]? (?:but|however),? ", sentence, maxsplit=1)
+            sentence = next((part for part in parts if not _FIRST_READER.search(part)), "")
+        if sentence:
+            kept.append(sentence[0].upper() + sentence[1:])
+    return " ".join(kept)
+
+
 def apply_review(result: AnalyzeResponse, review: Review) -> None:
     """Apply the reviewer's corrections. Unknown claim ids and unexplained rating changes are ignored."""
+    rationale = list(filter(None, map(_about_the_content, review.rationale)))
     corrections = {c.claim_id: c for c in review.corrections}
     changes = []
     kept = []
     for claim in result.claims:
         fix = corrections.get(claim.claim_id)
         if fix:
-            changes.append(f"{claim.claim_id} {fix.action}d: {fix.reason}")
+            reason = _about_the_content(fix.reason)
+            changes.append(f"{claim.claim_id} {fix.action}d: {reason}" if reason else f"{claim.claim_id} {fix.action}d.")
             if fix.action == "remove":
                 continue
             claim.claim_text = fix.claim_text.strip() or claim.claim_text
@@ -114,19 +132,19 @@ def apply_review(result: AnalyzeResponse, review: Review) -> None:
 
     result.summary = review.summary.strip() or result.summary
     risk = result.overall_risk
-    if review.risk_level != risk.level and not review.rationale:
+    if review.risk_level != risk.level and not rationale:
         risk.confidence = min(risk.confidence, review.confidence)
         return
     if {review.risk_level, risk.level} == {"high", "low"}:
         # Opposite ratings mean the content is hard to judge, or that it misled one of the two passes.
         risk.level = "medium"
         risk.confidence = min(risk.confidence, review.confidence, 0.5)
-        risk.rationale = risk.rationale[:2] + review.rationale[:2]
+        risk.rationale = risk.rationale[:2] + rationale[:2]
         result.uncertainty_and_limits.insert(0, "Two checks of this content disagreed strongly. Treat the rating as tentative.")
         return
     risk.level = review.risk_level
     risk.confidence = review.confidence
-    risk.rationale = review.rationale or risk.rationale
+    risk.rationale = rationale or risk.rationale
 
 
 async def analyze_with_llm(

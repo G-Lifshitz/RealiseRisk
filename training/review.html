@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review drafts</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d8d3c8, #45423c); --soft: light-dark(#f4f1ea, #26241f);
+    --mark: light-dark(#ffe59a, #6b5310); --accent: light-dark(#9a5b00, #f0b74a); --bad: light-dark(#b3261e, #ff9a8f); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, sans-serif; background: light-dark(#fffdf8, #1a1916); color: light-dark(#22201b, #ece8df); }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  header span { margin-right: auto; }
+  main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; max-width: 1300px; margin: 0 auto; padding: 20px; }
+  @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } }
+  #text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; }
+  .source { font-size: 14px; opacity: .75; }
+  h2 { font-size: 17px; margin: 22px 0 8px; } h2:first-child { margin-top: 0; }
+  button { font: inherit; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; cursor: pointer; }
+  button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .claim { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 8px 0; }
+  .claim p { margin: 0 0 6px; } .claim small { opacity: .8; display: block; margin-bottom: 6px; }
+  ul { margin: 4px 0; padding-left: 20px; }
+  textarea { width: 100%; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; }
+  label { display: block; margin: 8px 0; }
+  #error { color: var(--bad); }
+</style>
+<header><span id="progress" role="status"></span><button id="back">Back</button><button id="skip">Skip</button></header>
+<main>
+  <section><div class="source" id="source"></div><div id="text" dir="auto"></div></section>
+  <section>
+    <h2>1. How risky is this text for a reader?</h2>
+    <div class="row" id="levels"></div>
+    <div id="draft" hidden>
+      <h2>2. What the model said</h2>
+      <div id="answer"></div>
+      <label><input type="checkbox" id="missing"> It missed an important claim</label>
+      <h2>3. Could a model learn from this answer?</h2>
+      <div class="row" id="verdicts"></div>
+      <label>Note (optional)<textarea id="note" rows="2"></textarea></label>
+      <button id="save" disabled>Save and next</button> <span id="error" role="alert"></span>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const LEVELS = { low: "Low", medium: "Medium", high: "High", unknown: "Can't tell" };
+const VERDICTS = { good: "Yes, as it is", small_fixes: "Yes, after small fixes", bad: "No" };
+let items = [], at = 0, now;
+
+const add = (parent, tag, text) => { const e = document.createElement(tag); e.textContent = text ?? ""; parent.append(e); return e; };
+
+function choices(box, options, current, choose) {
+  box.replaceChildren();
+  for (const [value, name] of Object.entries(options)) {
+    const b = add(box, "button", name);
+    b.setAttribute("aria-pressed", value === current);
+    b.onclick = () => choose(value);
+  }
+}
+
+function showText(item, quotes) {
+  const ranges = quotes.map((q) => [item.text.indexOf(q), q.length]).filter(([i, n]) => i >= 0 && n).sort((a, b) => a[0] - b[0]);
+  let end = 0;
+  $("text").replaceChildren();
+  for (const [start, length] of ranges) {
+    if (start < end) continue;
+    $("text").append(item.text.slice(end, start));
+    end = start + length;
+    add($("text"), "mark", item.text.slice(start, end));
+  }
+  $("text").append(item.text.slice(end));
+}
+
+function showAnswer(a) {
+  const box = $("answer");
+  box.replaceChildren();
+  add(box, "p", `Risk: ${LEVELS[a.overall_risk.level]}`).style.fontWeight = 600;
+  add(box, "p", a.summary);
+  const list = (title, entries) => {
+    if (!entries.length) return;
+    add(box, "strong", title);
+    const ul = add(box, "ul");
+    entries.forEach((e) => add(ul, "li", e));
+  };
+  list("Reasons", a.overall_risk.rationale);
+  list("Manipulation signals", Object.values(a.manipulation_signals).flat());
+  add(box, "strong", a.claims.length ? "Claims" : "No claims");
+  for (const c of a.claims) {
+    const card = add(box, "div");
+    card.className = "claim";
+    add(card, "p", c.claim_text);
+    add(card, "small", `Harm if wrong: ${c.potential_harm}${c.risk_signals.length ? " · " + c.risk_signals.join(" · ") : ""}`);
+    const b = add(card, "button", "This claim is wrong");
+    b.setAttribute("aria-pressed", now.wrong_claims.includes(c.claim_id));
+    b.onclick = () => {
+      const i = now.wrong_claims.indexOf(c.claim_id);
+      i < 0 ? now.wrong_claims.push(c.claim_id) : now.wrong_claims.splice(i, 1);
+      b.setAttribute("aria-pressed", i < 0);
+    };
+  }
+}
+
+function drawChoices() {
+  const item = items[at];
+  choices($("levels"), LEVELS, now.level, (v) => {
+    const first = !now.level;
+    now.level = v;
+    drawChoices();
+    if (first) reveal(item);
+  });
+  choices($("verdicts"), VERDICTS, now.verdict, (v) => { now.verdict = v; drawChoices(); });
+  $("save").disabled = !now.verdict;
+}
+
+function reveal(item) {
+  showText(item, item.answer.claims.map((c) => c.quote));
+  showAnswer(item.answer);
+  $("draft").hidden = false;
+}
+
+function show(index) {
+  at = Math.max(0, Math.min(index, items.length - 1));
+  const item = items[at];
+  now = item.review ? structuredClone(item.review) : { id: item.id, level: "", verdict: "", wrong_claims: [], missing_claim: false, note: "" };
+  const done = items.filter((i) => i.review).length;
+  $("progress").textContent = done === items.length ? `All ${done} reviewed. You can close this page.` : `Text ${at + 1} of ${items.length} · ${done} reviewed`;
+  $("source").textContent = item.source;
+  $("missing").checked = now.missing_claim;
+  $("note").value = now.note;
+  $("error").textContent = "";
+  $("back").disabled = at === 0;
+  $("skip").disabled = at === items.length - 1;
+  $("draft").hidden = true;
+  showText(item, []);
+  drawChoices();
+  if (now.level) reveal(item);
+  scrollTo(0, 0);
+}
+
+$("back").onclick = () => show(at - 1);
+$("skip").onclick = () => show(at + 1);
+$("save").onclick = async () => {
+  Object.assign(now, { missing_claim: $("missing").checked, note: $("note").value });
+  $("save").disabled = true;
+  try {
+    const r = await fetch("/reviews", { method: "POST", body: JSON.stringify(now) });
+    if (!r.ok) throw new Error();
+  } catch {
+    $("error").textContent = "Not saved. Is the review script still running?";
+    $("save").disabled = false;
+    return;
+  }
+  items[at].review = now;
+  const next = [...items.keys()].map((i) => (at + 1 + i) % items.length).find((i) => !items[i].review);
+  show(next ?? at);
+};
+
+fetch("/items").then((r) => r.json()).then((data) => { items = data; show(Math.max(0, items.findIndex((i) => !i.review))); });
+</script>
+</html>

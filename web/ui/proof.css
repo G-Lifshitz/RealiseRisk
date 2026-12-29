@@ -172,7 +172,8 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 .verdict .grow.on{grid-template-rows:1fr}
 /* hidden once closed, so screen readers don't read it out either */
 .verdict .grow>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .5s}
-.verdict .grow.on>div{visibility:visible;transition:none} /* at once, because the headline gets the focus */
+.verdict .grow.on>div{visibility:visible}
+.verdict .grow.on>div,.verdict .grow.on>div *{transition:none} /* visible at once, because the headline gets the focus */
 .tally button{display:block;width:100%}
 .tally .t{display:block;overflow-wrap:anywhere}
 .tally button:hover .t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}

@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 process.env.PW_CHROMIUM_ATTACH_TO_OTHER = '1';
 
 const phone = { width: 390, height: 844 };
+const extensionOnly = ['direct', 'extension', 'panel', 'providers', 'reader'].map(name => `${name}.spec.mjs`);
 const desktop = { width: 1440, height: 900 };
 
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
   use: { screenshot: 'only-on-failure' },
   projects: [
     { name: 'extension', use: { app: 'extension' }, testIgnore: ['web.spec.mjs', 'still.spec.mjs'] },
-    { name: 'web-390', use: { app: 'web', size: phone }, testIgnore: ['extension.spec.mjs', 'panel.spec.mjs', 'still.spec.mjs'] },
+    { name: 'web-390', use: { app: 'web', size: phone }, testIgnore: ['still.spec.mjs', ...extensionOnly] },
     { name: 'web-1440', use: { app: 'web', size: desktop }, testMatch: ['checks.spec.mjs', 'truth.spec.mjs', 'web.spec.mjs'] },
     { name: 'web-reduced-motion', use: { app: 'web', size: phone, still: true }, testMatch: ['checks.spec.mjs', 'still.spec.mjs'] },
   ],

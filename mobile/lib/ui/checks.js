@@ -121,9 +121,14 @@ export function quoteLink({ url, quote }) {
   return `${url}${url.includes('#') ? '' : '#'}:~:text=${text}`;
 }
 
-/** What looking claims up costs and who gets to see the search words. */
-export const lookUpNote = ({ name, capabilities }) => (capabilities.web_search
-  ? `Up to ${AUTO_CHECKS} claims per text. Each one uses two more AI requests, and ${name} may charge for web searches. `
-    + 'Search words also go to Wikipedia and, for health and science, to Europe PMC.'
-  : `Up to ${AUTO_CHECKS} claims per text, one more AI request each. ${name} has no web search we can use, so only `
-    + 'Wikipedia, its sources and, for health and science, Europe PMC are searched.');
+/** What looking claims up costs and who gets to see the search words. isDirect: without the backend. */
+export function lookUpNote({ name, capabilities }, { isDirect = false } = {}) {
+  if (!isDirect && capabilities.web_search) {
+    return `Up to ${AUTO_CHECKS} claims per text. Each one uses two more AI requests, and ${name} may charge for web searches. `
+      + 'Search words also go to Wikipedia and, for health and science, to Europe PMC.';
+  }
+  const cost = `Up to ${AUTO_CHECKS} claims per text, one more AI request each.`;
+  return isDirect
+    ? `${cost} Search words go to Wikipedia and, for health and science, to Europe PMC. Only the backend can search the whole web.`
+    : `${cost} ${name} has no web search we can use, so only Wikipedia, its sources and, for health and science, Europe PMC are searched.`;
+}

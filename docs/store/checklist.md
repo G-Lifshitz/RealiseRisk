@@ -4,11 +4,11 @@ Based on the Chrome Web Store documentation as of December 2026.
 
 ## First, in the app
 
-The current version is not ready for the store. These changes need to be made first.
+These changes need to be made first.
 
-- [ ] **Work without a terminal.** Extensions with parts that don't function [are not allowed](https://developer.chrome.com/docs/webstore/program-policies/policies), and without the backend nothing works.
+- [x] **Work without a terminal.** Extensions with parts that don't function [are not allowed](https://developer.chrome.com/docs/webstore/program-policies/policies). Pages, text, images and look-ups work without the backend.
 - [x] **Ask for consent in the extension.** Before the first check, it says what is sent and to whom, and waits for a click. The store [requires this inside the product](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). A privacy policy or a listing is not enough.
-- [ ] **Leave out video downloads.** The rules forbid helping people download copyrighted videos without permission, and the backend downloads their sound.
+- [ ] **Leave out video downloads.** The rules forbid helping people download copyrighted videos without permission, and the backend downloads their sound. The extension alone can't, but its settings still offer the backend.
 - [x] **Put the typefaces in the package,** so opening the extension contacts no other site.
 - [ ] **Add space around the icon.** `icon128.png` fills its whole square. The store [asks for](https://developer.chrome.com/docs/webstore/images) a 96 x 96 picture with 16 pixels of clear space on each side.
 - [ ] **Use the new summary** from [listing.md](listing.md) as `description` in the manifest.

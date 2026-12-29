@@ -1,37 +1,12 @@
 // Calls to the AI providers straight from the extension. Chrome decides what an extension may send and read, so this runs
 // in the real extension, as it ships and without permission for these sites. So do the files of the analysis.
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
-import { test as base, expect } from './fixtures.mjs';
-import { startProviders } from './providers_stand_in.mjs';
+import { expect, test as base } from './direct.mjs';
 import { IMAGE, KEYS } from './steps.mjs';
 
-const EXTENSION = fileURLToPath(new URL('../../extension', import.meta.url));
 const HOSTS = { openrouter: 'openrouter.ai', openai: 'api.openai.com', anthropic: 'api.anthropic.com' };
 
 const test = base.extend({
-  providers: async ({}, use) => {
-    const providers = await startProviders();
-    await use(providers);
-    await providers.stop();
-  },
-
-  /** A new browser profile that reaches the stand-in under the names of the providers, and nothing else. No backend. */
-  context: async ({ providers }, use) => {
-    const rules = [...Object.values(HOSTS).map(host => `MAP ${host}:443 127.0.0.1:${providers.port}`), 'MAP * ~NOTFOUND'];
-    const context = await chromium.launchPersistentContext('', {
-      channel: 'chromium',
-      headless: true,
-      args: [
-        `--host-resolver-rules=${rules.join(', ')}`, '--ignore-certificate-errors',
-        `--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`,
-      ],
-    });
-    await use(context);
-    await context.close();
-  },
-
   /** Calls a function of a file of the extension on one of its pages. Returns what it gives back, or { error }. */
   call: async ({ context, page }, use) => {
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
@@ -53,7 +28,6 @@ const test = base.extend({
     }, [name, options, file]));
   },
 });
-test.skip(({ app }) => app !== 'extension', 'Only the extension calls providers itself');
 
 const question = (provider, key) => ({
   provider, key, model: provider === 'anthropic' ? 'claude-opus-5-6' : 'stand-in', instructions: 'Be exact.', text: 'Hello',
@@ -98,13 +72,13 @@ test('Chrome lets the extension read what went wrong at every provider', async (
   }
 });
 
-// Chrome also hangs up on the provider then, but not while Playwright is watching, so that can't be checked here.
-test('stops waiting when a check is stopped, and does not ask again', async ({ call, providers }) => {
+test('hangs up on the provider when a check is stopped, and does not ask again', async ({ call, providers }) => {
   for (const provider of Object.keys(HOSTS)) {
     const { error } = await call('ask', { ...question(provider, KEYS.slow), stopAfter: 500 });
     expect(error.name).toBe('AbortError');
   }
   expect(providers.sent.map(({ host }) => host)).toEqual(Object.values(HOSTS));
+  await expect.poll(providers.dropped).toBe(3);
 });
 
 test('gives up on a provider that never answers', async ({ call }) => {

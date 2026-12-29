@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { test as base, chromium, expect } from '@playwright/test';
 
 const at = path => fileURLToPath(new URL(path, import.meta.url));
-const EXTENSION = at('../../extension');
+export const EXTENSION = at('../../extension');
 const VENV = at('../../.venv/bin/python');
 const PYTHON = process.env.PYTHON || (existsSync(VENV) ? VENV : 'python3');
 
@@ -74,6 +74,12 @@ export async function workerOf(context) {
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
   await expect.poll(() => worker.evaluate(() => Boolean(globalThis.chrome?.contextMenus?.onClicked.hasListeners()))).toBe(true);
   return worker;
+}
+
+/** What the extension's settings hold for people who turned the backend on. */
+async function turnBackendOn(context) {
+  const worker = await workerOf(context);
+  await worker.evaluate(() => chrome.storage.local.set({ 'realiserisk-ai': { backend: true } }));
 }
 
 /** Click the extension's button in the toolbar while `page` is the current tab. */
@@ -146,6 +152,7 @@ export const test = base.extend({
     });
     const errors = [];
     context.on('weberror', error => errors.push(error.error().stack));
+    if (app === 'extension') await turnBackendOn(context);
     await use(context);
     await context.close();
     expect(errors, 'Errors in the page').toEqual([]);

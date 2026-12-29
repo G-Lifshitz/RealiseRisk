@@ -1,17 +1,19 @@
 // AI provider settings for the extension: storage and API calls, no UI.
-// Loaded by the panel and by the background worker.
+// Loaded by the panel, the background worker, and the hidden page that runs the checks, which has no storage.
 globalThis.RealiseRiskSettings = (() => {
   const API = 'http://127.0.0.1:8000';
   const STORAGE_KEY = 'realiserisk-ai';
 
   // Web pages' content scripts can read extension storage unless it is limited to our own pages.
-  const locked = Promise.all([chrome.storage.local, chrome.storage.session].map(async area => {
+  const locked = chrome.storage && Promise.all([chrome.storage.local, chrome.storage.session].map(async area => {
     await area.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
     // Settings saved before the project was renamed from RiskLens.
     const { 'risklens-ai': old, [STORAGE_KEY]: current } = await area.get(['risklens-ai', STORAGE_KEY]);
     if (old && !current) await area.set({ [STORAGE_KEY]: old });
     await area.remove('risklens-ai');
   }));
+
+  let isDirect = true; // whether checks go straight to the provider, as of the last look at the settings
 
   // Saved in this Chrome profile, unless the user wants it forgotten when Chrome closes.
   const storage = {
@@ -20,8 +22,14 @@ globalThis.RealiseRiskSettings = (() => {
       return !(STORAGE_KEY in (await chrome.storage.session.get(STORAGE_KEY)));
     },
     async area() { return (await this.remembered()) ? chrome.storage.local : chrome.storage.session; },
-    async read() { return (await (await this.area()).get(STORAGE_KEY))[STORAGE_KEY]; },
-    async write(value) { await (await this.area()).set({ [STORAGE_KEY]: value }); },
+    async read() {
+      const { [STORAGE_KEY]: value } = await (await this.area()).get(STORAGE_KEY);
+      // Before version 0.3 every check went through the backend, so whoever has settings from then goes on with it.
+      const settings = { backend: Boolean(value), ...value };
+      isDirect = !settings.backend;
+      return settings;
+    },
+    async write(value) { await (await this.area()).set({ [STORAGE_KEY]: { ...await this.read(), ...value } }); },
   };
 
   async function setRemember(remember) {
@@ -37,7 +45,39 @@ globalThis.RealiseRiskSettings = (() => {
     const where = remember
       ? 'Your key is saved in this Chrome profile until you remove it.'
       : 'Your key is forgotten when you close Chrome.';
-    return `${where} It goes to the RealiseRisk backend on this computer, which sends it only to ${providerName}.`;
+    return isDirect ? `${where} It goes only to ${providerName}.`
+      : `${where} It goes to the RealiseRisk backend on this computer, which sends it only to ${providerName}.`;
+  }
+
+  // ── Without the backend ──
+
+  /** The providers that the extension can call itself, in the form of the backend's GET /providers. */
+  async function directProviders() {
+    const providers = await (await fetch(chrome.runtime.getURL('providers.json'))).json();
+    const { saved } = await load();
+    return { default_provider: providers.find(({ id }) => saved[id]?.key)?.id ?? null, providers };
+  }
+
+  /** Whether to go by way of the backend. Without it, only some providers work. */
+  async function useBackend(backend) {
+    const { providers } = await directProviders();
+    const { provider } = await load();
+    const isKept = backend || providers.some(({ id }) => id === provider);
+    await storage.write({ backend, provider: isKept ? provider : '' });
+    providerList = null;
+    agreed.to = ''; // with a backend, things go to more places, so ask again
+    await storage.read();
+  }
+
+  /** How a check reaches the provider: { ai } for providers.js, null without a provider, or { headers } for the backend. */
+  async function route() {
+    const { backend } = await storage.read();
+    if (backend) return { headers: await headers() };
+    const { default_provider: byDefault, providers } = await directProviders();
+    const { provider, saved } = await load();
+    const info = providers.find(({ id }) => id === (provider || byDefault));
+    const { key, model } = saved[info?.id] ?? {};
+    return { ai: info ? { provider: info.id, key, model: model || info.default_model } : null };
   }
 
   // ── Same in web/settings.js and extension/settings.js ──
@@ -156,7 +196,14 @@ globalThis.RealiseRiskSettings = (() => {
 
   /** { default_provider, providers: [{ id, name, needs_key, key_url, default_model, server_key, ... }] } */
   async function providers({ fresh = false } = {}) {
-    if (fresh || !providerList) providerList = await call('/providers');
+    const { backend } = await storage.read();
+    const direct = await directProviders();
+    if (!backend) return direct;
+    if (fresh || !providerList) {
+      const list = await call('/providers');
+      const isDirectOne = ({ id }) => direct.providers.some(one => one.id === id);
+      providerList = { ...list, providers: [...list.providers].sort((a, b) => isDirectOne(b) - isDirectOne(a)) };
+    }
     return providerList;
   }
 
@@ -164,8 +211,16 @@ globalThis.RealiseRiskSettings = (() => {
   async function test(provider) {
     const { saved } = await load();
     const { model, ...fields } = saved[provider] || {}; // an outdated model should not fail the key check
+    if (isDirect) {
+      const { listModels } = await import('./providers.js');
+      return { models: await listModels({ provider, key: fields.key }) };
+    }
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test };
+  return {
+    API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
+    route, useBackend,
+    get isDirect() { return isDirect; },
+  };
 })();

@@ -1,14 +1,15 @@
-// The side panel: connects the shared screen in ui/ to the page you are on, and to the worker that runs the checks.
+// The side panel: connects the shared screen in ui/ to the page you are on, and to the hidden page that runs the checks.
 import { keyOf } from './keeper.js';
 import { mountProof } from './ui/proof.js';
 
 const settings = RealiseRiskSettings;
+await settings.load(); // so it is known whether there is a backend
 const { session } = chrome.storage;
 const { id: windowId } = await chrome.windows.getCurrent();
 const KEPT = keyOf(windowId);
 const CLICKED = `clicked:${windowId}`;
 
-/** Ask the worker for something. */
+/** Ask the hidden page for something. The worker passes it on. */
 async function ask(what, rest) {
   const { value, error } = await chrome.runtime.sendMessage({ do: what, windowId, ...rest });
   if (error) throw new Error(error);
@@ -45,17 +46,19 @@ async function pageHtml(url) {
   try {
     const page = await inPage(() => {
       const copy = document.documentElement.cloneNode(true);
-      copy.querySelectorAll('script, style, svg, noscript, iframe, template, input, textarea, [contenteditable]').forEach(node => node.remove());
+      // What stays of the scripts is data: what the page says about its author and date.
+      copy.querySelectorAll('script:not([type="application/ld+json"]), style, svg, noscript, iframe, template, input, textarea, '
+        + '[contenteditable]').forEach(node => node.remove());
       return { html: copy.outerHTML, url: location.href };
     });
     // The tab may have moved on to another page since.
     return page.url === url && page.html.length <= 5_000_000 ? page.html : undefined;
   } catch {
-    return undefined; // the backend opens the link itself
+    return undefined; // the backend opens the link itself, and without one the check says what to do
   }
 }
 
-// ── The check that the worker runs and keeps ──
+// ── The check that the hidden page runs and keeps ──
 
 let kept;
 const waiting = new Map(); // what looks for something -> how to give up
@@ -110,7 +113,9 @@ async function lookUp({ claim }) {
 
 // ── Images from the page ──
 
-/** Images often come from another site that doesn't let us load them. The backend can, without a permission for that site. */
+const PASTE_IT = 'Copy it and paste it here, or save it and choose the file.';
+
+/** Images often come from another site that doesn't let us load them. A backend can, without a permission for that site. */
 async function loadImage(url) {
   try {
     const res = await fetch(url);
@@ -119,12 +124,12 @@ async function loadImage(url) {
   } catch {
     // tried again below
   }
-  if (!/^https?:/.test(url)) throw new Error('Chrome doesn\u2019t let us load this image. Copy it and paste it here, or save it and choose the file.');
+  if (settings.isDirect || !/^https?:/.test(url)) throw new Error(`Chrome doesn\u2019t let us load this image. ${PASTE_IT}`);
   const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) };
   const res = await fetch(`${settings.API}/image`, options).catch(() => null);
   if (res?.ok) return res.blob();
   const { error } = await res?.json().catch(() => ({})) ?? {};
-  throw new Error(`${error?.message || 'This image could not be loaded.'} Copy it and paste it here, or save it and choose the file.`);
+  throw new Error(`${error?.message || 'This image could not be loaded.'} ${PASTE_IT}`);
 }
 
 async function fillImage(url) {

@@ -1,5 +1,5 @@
 // Analyzes content without the backend: analyze, check the quotes, review. The same steps, words and result as
-// backend/analysis.py, which tests/shared/ keeps that way. Nothing in the interface uses this file yet.
+// backend/analysis.py, which tests/shared/ keeps that way. direct.js calls it.
 //
 // AI calls per check, which people pay for: 2 normally, 3 at most (one retry when the first answer is unusable), 1 when
 // there was nothing to assess, 0 for blank content. An image needs one more, for its description.
@@ -246,9 +246,11 @@ async function describeImage(call, image) {
     + 'Try a sharper one, or pick another model in Settings.');
 }
 
-/** image: a Blob or File. */
-export const analyzeImage = ({ image, filename = image.name, metadata, ai }) => withUsage(ai, async call => analyze(call, {
-  content: await describeImage(call, image),
+/** image: a Blob or File. remember(describe): calls describe(), or gives what it gave for this image before. */
+export const analyzeImage = ({
+  image, filename = image.name, metadata, ai, remember = describe => describe(),
+}) => withUsage(ai, async call => analyze(call, {
+  content: await remember(() => describeImage(call, image)),
   sourceType: 'image',
   metadata: { ...metadata, source: 'image', filename },
 }));

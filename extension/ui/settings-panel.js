@@ -2,6 +2,7 @@
 import { lookUpNote } from './checks.js';
 import { el, link } from './dom.js';
 
+const BACKEND = 'https://github.com/G-Lifshitz/RealiseRisk#the-backend';
 const LOOKS = { tabloid: 'Tabloid', receipts: 'Receipts' };
 
 /** Both looks as small pictures. Choosing one changes the page behind the settings at once. */
@@ -16,10 +17,25 @@ function lookPicker(look, onLook) {
     el('span', { textContent: name }))));
 }
 
+/** For the extension, which works without the backend. onChange is called after the reader turned it on or off. */
+function backendSwitch(settings, onChange) {
+  const isOn = el('input', { type: 'checkbox', name: 'backend', checked: !settings.isDirect, onchange: async () => {
+    await settings.useBackend(isOn.checked);
+    onChange();
+  } });
+  return el('div', { class: 'set-backend' }, el('label', { class: 'set-check' }, isOn, 'Use the RealiseRisk backend on this computer'),
+    el('p', { class: 'quiet' }, 'Optional. If you run it, you also get links to other pages, videos, searches of the whole web and more AI providers. ',
+      el('a', { class: 'link', href: BACKEND, target: '_blank', rel: 'noreferrer', textContent: 'How to set it up' })));
+}
+
 /** `onLook` is called after the reader chose another look. */
 export async function renderSettings(box, settings, onLook) {
   const root = el('div');
-  box.replaceChildren(lookPicker(settings.look, onLook), root);
+  const backend = settings.useBackend && backendSwitch(settings, async () => {
+    await renderSettings(box, settings, onLook);
+    box.querySelector('[name=backend]').focus({ preventScroll: true });
+  });
+  box.replaceChildren(lookPicker(settings.look, onLook), root, ...(backend ? [backend] : []));
   const message = text => root.replaceChildren(el('p', { textContent: text }));
   if (settings.HOSTED) {
     message('This online demo has no backend, so it does not take API keys. Never paste a key into a hosted copy. '
@@ -94,8 +110,8 @@ export async function renderSettings(box, settings, onLook) {
     fillModels([], saved.model);
     remember.checked = state.remember;
     note.textContent = settings.storageNote(state.remember, receiver(info));
-    lookUpText.textContent = lookUpNote(info);
-    say(info.capabilities.video ? '' : `${info.name} can't transcribe videos. Everything else works.`);
+    lookUpText.textContent = lookUpNote(info, settings);
+    say(settings.isDirect || info.capabilities.video ? '' : `${info.name} can't transcribe videos. Everything else works.`);
   }
 
   /** Run a change, and show the reason if it fails. */

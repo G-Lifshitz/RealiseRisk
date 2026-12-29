@@ -1,4 +1,4 @@
-// Runs checks in the background worker and keeps the last one of each window, so closing the panel loses nothing.
+// Runs checks and keeps the last one of each window, so closing the panel loses nothing. offscreen.js uses it.
 // Kept in chrome.storage.session: in memory, only for our own pages, and gone when Chrome closes.
 
 export const keyOf = windowId => `check:${windowId}`;
@@ -13,26 +13,29 @@ const INTERRUPTED = 'Chrome stopped this check before it was done. Start it agai
 export class Keeper {
   #running = new Map(); // window -> { kept, stop }
 
-  /** store: { get, set, remove }. analyze and lookUp come from ui/api.js. awake(promise) keeps the worker alive. */
+  /**
+   * store: { get, set, remove }. analyze and lookUp do the work. awake(promise) keeps the page open that this runs in.
+   * `route`, below, is for them: how to reach the AI provider. It has the key in it, so it is only passed on, never kept.
+   */
   constructor({ store, analyze, lookUp, awake = promise => promise }) {
     Object.assign(this, { store, analyze, lookUp, awake });
   }
 
   /** Check something. The page's HTML is only passed on, never kept. */
-  async start(windowId, { id, input, html }) {
+  async start(windowId, { id, input, html, route }) {
     await this.stop(windowId);
     const run = { kept: { id, since: Date.now(), input, page: null, result: null, error: null, checks: {}, used: [] }, stop: new AbortController() };
     this.#running.set(windowId, run);
     await this.#save(windowId, run);
-    this.awake(this.#analyze(windowId, run, html));
+    this.awake(this.#analyze(windowId, run, { html, route }));
   }
 
-  async #analyze(windowId, run, html) {
+  async #analyze(windowId, run, passedOn) {
     const { kept, stop } = run;
     try {
       kept.result = await this.analyze({
         ...kept.input,
-        html,
+        ...passedOn,
         signal: stop.signal,
         onText: (text, title) => {
           kept.page = { text, title };
@@ -47,7 +50,7 @@ export class Keeper {
   }
 
   /** Compare a claim of the kept result with other sources. Returns which turn it is, because a failed one can be tried again. */
-  async check(windowId, { id, claim }) {
+  async check(windowId, { id, claim, route }) {
     const run = await this.#find(windowId);
     if (run?.kept.id !== id) return null;
     const { kept, stop } = run;
@@ -56,14 +59,14 @@ export class Keeper {
     const check = { turn: (before?.turn ?? 0) + 1, state: 'busy' };
     kept.checks[claim.claim_id] = check;
     await this.#save(windowId, run);
-    this.awake(this.#lookUp(windowId, run, claim, check));
+    this.awake(this.#lookUp(windowId, run, { claim, route }, check));
     return check.turn;
   }
 
-  async #lookUp(windowId, run, claim, check) {
+  async #lookUp(windowId, run, what, check) {
     const { kept, stop } = run;
     try {
-      const result = await this.lookUp({ claim, sourceUrl: kept.input.sourceUrl, signal: stop.signal });
+      const result = await this.lookUp({ ...what, sourceUrl: kept.input.sourceUrl, signal: stop.signal });
       Object.assign(check, { state: 'done', result });
       kept.used.push(result.usage);
     } catch (e) {
@@ -80,7 +83,7 @@ export class Keeper {
     await this.store.remove(keyOf(windowId));
   }
 
-  /** The check of a window. Nobody is waiting for its answers any more if Chrome ended the worker, so it says that. */
+  /** The check of a window. If the page it ran in is gone, nobody waits for its answers any more, so it says that. */
   async #find(windowId) {
     const run = this.#running.get(windowId);
     if (run) return run;

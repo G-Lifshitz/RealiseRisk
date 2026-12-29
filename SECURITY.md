@@ -12,7 +12,8 @@ If you posted a key by accident, delete it at the provider first. Removing it fr
   - Web app: in the browser tab, or in `localStorage` if you choose "Remember on this device". Other pages served from the same address and port could read it.
   - Chrome extension: in extension storage that websites and content scripts can't read. You can choose to have it forgotten when Chrome closes. Chrome does not encrypt this storage.
   - Mobile app: in the iOS Keychain or Android's encrypted storage.
-- **On the way:** apps send the key to the backend in the `X-AI-Key` header, never in a URL or a request body. This is plain HTTP, meant for a backend on the same computer. Put HTTPS in front of it for anything else.
+- **Without the backend:** the extension sends the key over HTTPS to the provider it belongs to, in a request header, and nowhere else. It never follows a redirect with it. The key is not in a URL, a log, a saved result or anything a web page can see. A program that happens to run where the backend would be doesn't get it either, because the extension only goes there after you turn the backend on in Settings.
+- **On the way to the backend:** apps send the key in the `X-AI-Key` header, never in a URL or a request body. This is plain HTTP, meant for a backend on the same computer. Put HTTPS in front of it for anything else.
 - **In the backend:** a key is used for that one request. It is not stored, logged or cached. Error messages are written by RealiseRisk, because providers sometimes repeat part of a key in theirs.
 - **Hosted demo:** it has no backend and does not accept keys.
 
@@ -44,16 +45,17 @@ The address is looked up once for the check and once for the connection, so a ho
 
 When you check a link, the backend opens that link too, in the same way and up to 5 MB. The only private address it opens is one you typed yourself, on the computer the backend runs on. A public link that leads to a private address is refused.
 
-When you check the page you are on, the Chrome extension sends that page to the backend, so pages behind a login work too. It does this only after you press "Check this story" or "Get the receipts", or "Check this link" with the address of that page. It leaves out scripts and anything typed into form fields. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
+When you check the page you are on, the Chrome extension reads that page itself, or sends it to the backend if you use one, so pages behind a login work too. It does this only after you press "Check this story" or "Get the receipts", or "Check this link" with the address of that page. It leaves out anything typed into form fields, and scripts, except for data about the author and date. No script of a page runs in the extension. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
 
-Before the first check, the extension and the web app name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes.
+Before the first check, the extension and the web app name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes, or when you turn on the backend in the extension.
 
-Images from the right-click menu can be on a site that keeps extensions out. The backend then opens the image with the same limits as other pages, up to 20 MB, and returns it as a download that a browser won't run.
+Images from the right-click menu can be on a site that keeps extensions out. The backend, if you use one, then opens the image with the same limits as other pages, up to 20 MB, and returns it as a download that a browser won't run.
 
 ## What the extension can see and keep
 
 - It can read a tab only after you click RealiseRisk there, and until that tab goes to another site. It has no permission for websites in general. Its only fixed permission is for the backend on your computer.
-- The last check of each window stays in Chrome's memory, so it is still there after you close and reopen the side panel. Only the extension's own pages can read it. "New check" deletes it, and so does closing the window or Chrome.
+- The last check of each window stays in Chrome's memory, so it is still there after you close and reopen the side panel. Only the extension's own pages can read it. "New check" deletes it, and so does closing the window or Chrome. Without the backend, the last 20 answers of the AI stay there too, until Chrome closes.
+- Checks run in a hidden page of the extension. It opens for a check and closes itself about 30 seconds after the last one.
 
 ## Checks
 

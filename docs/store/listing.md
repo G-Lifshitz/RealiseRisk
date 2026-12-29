@@ -1,6 +1,6 @@
 # Store listing
 
-Text for the Chrome Web Store. It describes version 0.2.0, which still needs the backend. When that changes, rewrite "What you need" before you submit.
+Text for the Chrome Web Store. It describes version 0.3.0, which works without the backend.
 
 ## Name
 
@@ -25,7 +25,7 @@ At most 132 characters. The store takes it from `description` in `extension/mani
 >
 > HOW IT WORKS
 > 1. Open a page and click the RealiseRisk icon. It opens in Chrome's side panel, so your result stays next to the page while you read its sources.
-> 2. Press "Check this story". You can also paste text or a link, add an image, or use the right-click menu.
+> 2. Press "Check this story". You can also paste text, add an image, or use the right-click menu.
 > 3. Read the marks. Wavy, double and single lines show how much harm a claim could do. Circles show wording that pushes you to react.
 > 4. Open a claim to see quotes from other sources, each with a link to its page.
 >
@@ -38,8 +38,8 @@ At most 132 characters. The store takes it from `description` in `extension/mani
 > • Two looks: a tabloid front page or a printed receipt
 >
 > WHAT YOU NEED
-> • The free, open-source RealiseRisk backend, running on your computer. Setting it up takes Python and a terminal. The steps are on the project page.
-> • An API key from an AI provider, or a model on your own computer. Your provider may charge you for its use.
+> • An API key from OpenRouter, OpenAI or Anthropic (Claude). They charge you for its use, and every result shows what it used.
+> • Nothing else. If you run the free, open-source RealiseRisk backend on your computer, you can also check links and videos, search the whole web and use other AI providers. The steps are on the project page.
 >
 > YOUR PRIVACY
 > RealiseRisk reads a page only after you click its icon or use its menu there. Before the first check, it says where things go and waits for your OK. What you check goes to the AI provider you choose, and search words go to the services that look claims up. There is no account, no ads and no tracking, and the makers of RealiseRisk never receive your key or what you check.
@@ -69,7 +69,7 @@ Upload them in this order. All are 1280 x 800, the size the store prefers, and f
 | `screenshots/4-receipts-result.png` | The same result in the Receipts look |
 | `screenshots/5-receipts-marks.png` | The marks on the text |
 
-The article, the newspaper and the sources are invented, and the AI's answers were written for the pictures. The side panel and the backend are the real ones. Take new pictures when the panel changes. This takes about 15 seconds, opens no window and needs no API key:
+The article, the newspaper and the sources are invented, and the AI's answers were written for the pictures. The side panel and the backend are the real ones. The pictures are from version 0.2.0 and use the backend, so they show quotes from sites that only it can search. Take new pictures before you submit, and when the panel changes. This takes about 15 seconds, opens no window and needs no API key:
 
 ```bash
 npm install --no-save playwright && npx playwright install --no-shell chromium

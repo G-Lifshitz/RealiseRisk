@@ -42,13 +42,12 @@ try {
 
   browser = await chromium.launchPersistentContext(join(temp, 'profile'), {
     channel: 'chromium', headless: true, viewport: SCREEN, deviceScaleFactor: 1.28,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+    args: [
+      `--disable-extensions-except=${extension}`, `--load-extension=${extension}`,
+      `--host-resolver-rules=MAP 127.0.0.1:8000 127.0.0.1:${port}`,
+    ],
   });
   await browser.route('https://*.example/**', route => route.fulfill({ path: join(here, 'article.html') }));
-  await browser.route('http://127.0.0.1:8000/**', async route => {
-    const url = route.request().url().replace(':8000', `:${port}`);
-    await route.fulfill({ response: await route.fetch({ url }) });
-  });
   const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
   const site = await browser.newPage();
   await site.setViewportSize(PAGE);
@@ -100,6 +99,7 @@ try {
     await page.goto(app);
     await page.waitForSelector('.go');
     await page.evaluate(async () => {
+      await RealiseRiskSettings.useBackend(true);
       await RealiseRiskSettings.save('openai', { key: 'example' });
       await RealiseRiskSettings.select('openai');
       await document.fonts.ready;

@@ -18,7 +18,7 @@
 
 </div>
 
-Give RealiseRisk a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Then it looks the claims up. Open a mark to read what other sources say, in their own words, with a link to each quote. It works as a Chrome extension, a web app and a mobile app, all using the same API.
+Give RealiseRisk a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Then it looks the claims up. Open a mark to read what other sources say, in their own words, with a link to each quote. It works as a Chrome extension that needs nothing but your own AI key, and as a web app and a mobile app with a small backend on your computer.
 
 It reports **risk signals and sources, not verdicts**. You see who backs a claim and who disputes it, and you decide.
 
@@ -33,7 +33,7 @@ The online demo shows prewritten sample results. Run RealiseRisk yourself to ana
 - **Claim breakdown:** each claim gets a type, a potential harm level, risk signals and steps to verify it.
 - **Manipulation signals:** fear framing, urgency, missing sources and engagement bait.
 - **AI-writing check:** rule-based signals, such as leftover chatbot text and clusters of stock phrases, combined with the model's own assessment.
-- **Links, posts and videos:** extracts article text, reads tweets, and transcribes videos from YouTube, TikTok and other sites.
+- **Links, posts and videos:** extracts article text, reads tweets, and transcribes videos from YouTube, TikTok and other sites. This part needs the backend.
 - **Images:** describes screenshots, memes and photos, and looks for signs of AI generation.
 - **Your choice of AI:** OpenAI, Claude, Gemini, Grok, Mistral, Groq, DeepSeek, OpenRouter, or a model on your own computer with Ollama.
 - **Two looks:** a tabloid front page, or a printed receipt with a total at the bottom. Switch in Settings.
@@ -44,7 +44,8 @@ The online demo shows prewritten sample results. Run RealiseRisk yourself to ana
 
 ```mermaid
 flowchart LR
-    E[Chrome extension] --> API
+    E[Chrome extension] -.->|Without a backend| O[The same steps for a page, text or image, inside the extension]
+    E --> API
     W[Web app] --> API
     M[Mobile app] --> API
     API[FastAPI backend] --> X{Input}
@@ -63,11 +64,13 @@ flowchart LR
     Q --> C[Code verifies quotes and counts sources]
 ```
 
-The model's answer must match a strict [Pydantic schema](backend/models.py). The backend then looks up each quote in the source and drops claims that aren't there, and a second call reviews the rating. If there is no usable answer, the API returns an `unknown` risk level instead of guessing.
+The extension can do this alone. It reads the page with [Readability](extension/vendor/readability), calls the AI provider itself, and follows the same rules as the backend: both are tested with the same examples in [`tests/shared`](tests/shared). A hidden page of the extension does the work, so closing the side panel doesn't stop a check.
+
+The model's answer must match a strict [schema](backend/models.py). RealiseRisk then looks up each quote in the source and drops claims that aren't there, and a second call reviews the rating. If there is no usable answer, it returns an `unknown` risk level instead of guessing.
 
 Each claim is then compared with other sources:
 
-1. **Search.** Your AI provider's web search if it has one, plus Wikipedia. Health and science claims are also searched in Europe PMC, which includes PubMed. Without a web search, RealiseRisk follows the sources that Wikipedia cites.
+1. **Search.** Your AI provider's web search if it has one, plus Wikipedia. Health and science claims are also searched in Europe PMC, which includes PubMed. Without a web search, the backend follows the sources that Wikipedia cites. Without the backend, only Wikipedia and Europe PMC are searched.
 2. **Read.** Up to 12 pages are opened. The site a claim came from can't back itself up, and neither can a page that repeats the claim word for word. Social media posts and free blogs don't count.
 3. **Quote.** The model picks the passages that matter. A passage that isn't on the page, or that leaves words out, is thrown away. The others are shown with the rest of their sentence.
 4. **Count.** The model labels each quote as for, against or context. Code then counts the sites on each side, and that count is the finding. Solid evidence against a claim can raise the risk rating, and nothing can lower it.
@@ -76,7 +79,27 @@ Each claim is then compared with other sources:
 
 ## Quick start
 
-You need Python 3.11 and an API key from one of the [supported providers](#ai-providers), or [Ollama](https://ollama.com), which needs no key.
+You need Chrome 123 or newer and an API key from [OpenRouter](https://openrouter.ai/settings/keys), [OpenAI](https://platform.openai.com/api-keys) or [Claude](https://platform.claude.com/settings/keys).
+
+1. [Download this project](https://github.com/G-Lifshitz/RealiseRisk/archive/refs/heads/main.zip) and unpack it.
+2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `extension/` folder.
+3. Click the RealiseRisk button, open **Settings**, choose your provider, paste your key and click **Test key**.
+4. Open an article, click the button and press **Check this story**.
+
+You can also check text and images. For anything else, add the backend:
+
+| | Extension alone | With the backend |
+| --- | --- | --- |
+| The open page, text and images | Yes | Yes |
+| Links to other pages, posts on X | Open the page and check it there. For a post, select its text | Yes |
+| Videos | No | Yes |
+| Where claims are looked up | Wikipedia and Europe PMC | Also the web, and the sources Wikipedia cites |
+| AI providers | OpenRouter, OpenAI and Claude | [All of them](#ai-providers), and models on your own computer |
+| Web app and mobile app | No | Yes |
+
+### The backend
+
+It runs on your own computer. You need Python 3.11 and an API key from one of the [supported providers](#ai-providers), or [Ollama](https://ollama.com), which needs no key.
 
 ```bash
 git clone https://github.com/G-Lifshitz/RealiseRisk.git
@@ -91,14 +114,16 @@ Then open one of the apps:
 | App | How to run it |
 | --- | --- |
 | **Web** | `python -m http.server 5500 -d web`, then open http://localhost:5500 |
-| **Chrome extension** | Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `extension/` |
+| **Chrome extension** | Install it as above, then turn on **Use the RealiseRisk backend on this computer** in Settings |
 | **Mobile (Expo)** | `cd mobile && npm install && npx expo start`, then open it in an iOS simulator or Android emulator |
 
-Click **Settings** in the app, choose a provider, paste your key and click **Test key**.
+In the web app or the mobile app, click **Settings**, choose a provider, paste your key and click **Test key**.
 
 To set a key on the backend instead, so that the apps don't need one, copy `.env.example` to `.env`, fill it in and add `--env-file .env` to the `uvicorn` command.
 
 ## AI providers
+
+The extension alone works with OpenAI, Claude and OpenRouter, and never uses their web search.
 
 | Provider | Default model | Images | Videos | Web search |
 | --- | --- | --- | --- | --- |
@@ -159,11 +184,12 @@ curl -X POST http://localhost:8000/analyze/text \
 
 - The model can be wrong, and writing style alone can't prove that a text is AI-generated.
 - Only about the first 24,000 characters of a text are analyzed, and the result says so. A text can have up to 200,000.
-- Looking claims up works best with a provider that has web search. Without one, recent news is often missing. Finding no source doesn't make a claim false.
+- Looking claims up works best with the backend and a provider that has web search. Without them, recent news is often missing. Finding no source doesn't make a claim false.
 - Several sites can repeat the same mistake. Open the quotes before you rely on them.
-- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. The pages found see your IP address. You can turn look-ups off in Settings. The extension and the web app ask before the first check.
+- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. These services and the pages found see your IP address. You can turn look-ups off in Settings. The extension and the web app ask before the first check.
 - An analysis makes two or three calls to the provider, plus one for an image or a video. Each claim that is looked up adds one call, or two with web search, which providers may charge for separately.
-- Every result shows what it cost: an estimated price for Claude models, tokens for others. The backend's terminal lists each call. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
+- Every result shows what it cost: an estimated price for Claude models, tokens for others. OpenRouter says the price itself when the extension calls it. The backend's terminal lists each call. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
+- **Stop** ends the AI's answer. Some providers still charge for all of it, and all charge for what was written until then.
 - Claude Opus 5.6 needs an account with 30-day data retention. With zero data retention, choose `claude-opus-5-5`.
 - Videos can have up to 25 MB of audio, or 14 MB with Gemini.
 - The backend is meant to run on your own computer. It has no login, so don't expose it to the internet as it is.
@@ -178,7 +204,7 @@ node --test "tests/ui/*.test.mjs"  # needs Node 22 or newer
 cd mobile && npx tsc --noEmit && npm run lint
 ```
 
-The browser tests open the real extension and web app in an invisible Chromium, with the real backend behind them. Only the internet is replaced, AI provider included, so they need no key and cost nothing:
+The browser tests open the real extension and web app in an invisible Chromium, with the real backend behind them, and the extension alone without one. Only the internet is replaced, AI provider included, so they need no key and cost nothing:
 
 ```bash
 cd tests/browser
@@ -188,7 +214,7 @@ npm test                      # or one part, such as: npm test -- --project=exte
 
 They use the Python in `.venv`, or the one in `PYTHON`, and ports of their own, so a backend that is already running is left alone. Screenshots of failed tests are in `tests/browser/test-results`.
 
-The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats, prices and word lists in `backend/`. After changing those, run `python scripts/export_prompts.py`.
+The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats, prices, providers and word lists in `backend/`. After changing those, run `python scripts/export_prompts.py`.
 
 ```text
 backend/     FastAPI service and tests

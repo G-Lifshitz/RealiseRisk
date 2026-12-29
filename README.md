@@ -34,8 +34,9 @@ The online demo shows prewritten sample results. Run RealiseRisk yourself to ana
 - **Links, posts and videos:** extracts article text, reads tweets, and transcribes videos from YouTube, TikTok and other sites.
 - **Images:** describes screenshots, memes and photos, and looks for signs of AI generation.
 - **Your choice of AI:** OpenAI, Claude, Gemini, Grok, Mistral, Groq, DeepSeek, OpenRouter, or a model on your own computer with Ollama.
+- **Two looks:** a tabloid front page, or a printed receipt with a total at the bottom. Switch in Settings.
 
-<img src="docs/apps.png" width="820" alt="The Chrome extension with three looked-up claims, and the mobile app showing them and the quotes that dispute one">
+<img src="docs/apps.png" width="820" alt="The two looks while reading and with the result: Tabloid with red and white headlines, and Receipts with paper printed on yellow">
 
 ## How it works
 

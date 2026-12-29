@@ -55,9 +55,13 @@ function certificate() {
   }
 }
 
-/** Returns { port, sent, stop }. `sent` has every request except the browser's own questions about permission. */
+/**
+ * Returns { port, sent, answers, stop }. `sent` has every request except the browser's own questions about permission.
+ * `answers`: whole answers to give first, one for each question.
+ */
 export async function startProviders() {
   const sent = [];
+  const answers = [];
   const server = https.createServer(certificate(), async (req, res) => {
     const service = SERVICES[req.headers.host];
     if (!service) return res.writeHead(500).end();
@@ -85,12 +89,14 @@ export async function startProviders() {
     if (behavior === 'no_credit') return reply(429, { error: { code: 'insufficient_quota' } });
     if (behavior === 'not_json') return reply(200, '<html>Bad gateway</html>');
     if (behavior === 'slow') return undefined; // never
+    if (answers.length) return reply(200, answers.shift());
     return reply(200, service.answer(behavior === 'prose' ? 'I would rather talk about the weather.' : '{"risk": "low"}'));
   });
   await new Promise(done => { server.listen(0, '127.0.0.1', done); });
   return {
     port: server.address().port,
     sent,
+    answers,
     stop: () => {
       server.closeAllConnections();
       return new Promise(done => { server.close(done); });

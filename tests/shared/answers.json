@@ -1,0 +1,1446 @@
+[
+{
+ "name": "complete",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "value": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ }
+},
+{
+ "name": "extra keys are left out",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ],
+     "truth": "false"
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": true
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ],
+    "why": {
+     "a": 1
+    }
+   },
+   "summary": "An advert for a cure.",
+   "notes": "",
+   "verdict": "x"
+  }
+ },
+ "gives": {
+  "value": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ }
+},
+{
+ "name": "a quote and searches may be missing, and IDs may be numbers",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": 1,
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "value": {
+   "claims": [
+    {
+     "claim_id": "1",
+     "quote": "",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": []
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ }
+},
+{
+ "name": "numbers as text",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": " 1 ",
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": "0.9",
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "value": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 1.0,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ }
+},
+{
+ "name": "a number that is true",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": true,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "value": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 1.0,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ }
+},
+{
+ "name": "a value that is not allowed",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "gossip",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims.0.topic: Input should be 'public_health', 'politics', 'conflict', 'crime', 'finance', 'climate', 'science', 'tech', 'entertainment' or 'other'"
+ }
+},
+{
+ "name": "a value of the wrong kind",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": 5,
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims.0.topic: Input should be 'public_health', 'politics', 'conflict', 'crime', 'finance', 'climate', 'science', 'tech', 'entertainment' or 'other'"
+ }
+},
+{
+ "name": "missing parts",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims.0.claim_text: Field required; summary: Field required"
+ }
+},
+{
+ "name": "nearly everything is missing",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "summary": "x"
+  }
+ },
+ "gives": {
+  "problem": "claims: Field required; manipulation_signals: Field required; transparency: Field required; ai_generated: Field required; uncertainty_and_limits: Field required"
+ }
+},
+{
+ "name": "numbers out of range",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": -0.1,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 90,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "ai_generated.confidence: Input should be greater than or equal to 0; overall_risk.confidence: Input should be less than or equal to 1"
+ }
+},
+{
+ "name": "words instead of numbers",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": "",
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": "high",
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "ai_generated.confidence: Input should be a valid number, unable to parse string as a number; overall_risk.confidence: Input should be a valid number, unable to parse string as a number"
+ }
+},
+{
+ "name": "nothing instead of values",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": null,
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": null,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": null
+  }
+ },
+ "gives": {
+  "problem": "claims.0.risk_signals: Input should be a valid list; overall_risk.confidence: Input should be a valid number; notes: Input should be a valid string"
+ }
+},
+{
+ "name": "lists and objects mixed up",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": {
+    "0": {}
+   },
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": [],
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": "high",
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims: Input should be a valid list; transparency: Input should be a valid dictionary or instance of SourceEvidence; overall_risk: Input should be a valid dictionary or instance of OverallRisk"
+ }
+},
+{
+ "name": "things in lists that are no text",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      [
+       "x"
+      ]
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "a",
+    1,
+    null,
+    {
+     "b": 1
+    }
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims.0.risk_signals.0: Input should be a valid string; uncertainty_and_limits.1: Input should be a valid string; uncertainty_and_limits.2: Input should be a valid string; uncertainty_and_limits.3: Input should be a valid string"
+ }
+},
+{
+ "name": "claims that are no objects",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    "C1",
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    },
+    7
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims.0: Input should be a valid dictionary or instance of Claim; claims.2: Input should be a valid dictionary or instance of Claim"
+ }
+},
+{
+ "name": "more problems than are reported",
+ "given": {
+  "format": "analysis",
+  "answer": {
+   "claims": [
+    {
+     "claim_id": "C1"
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ]
+   },
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "summary": "An advert for a cure.",
+   "notes": ""
+  }
+ },
+ "gives": {
+  "problem": "claims.0.claim_text: Field required; claims.0.claim_type: Field required; claims.0.topic: Field required; claims.0.specificity: Field required; claims.0.checkability: Field required"
+ }
+},
+{
+ "name": "review",
+ "given": {
+  "format": "review",
+  "answer": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "remove",
+     "reason": "A joke.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "high",
+   "confidence": 0.8,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "value": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "remove",
+     "reason": "A joke.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "high",
+   "confidence": 0.8,
+   "rationale": [],
+   "summary": ""
+  }
+ }
+},
+{
+ "name": "review with an ID that is a number",
+ "given": {
+  "format": "review",
+  "answer": {
+   "corrections": [
+    {
+     "claim_id": 1,
+     "action": "delete",
+     "reason": "",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "high",
+   "confidence": 0.8,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "problem": "corrections.0.claim_id: Input should be a valid string; corrections.0.action: Input should be 'remove' or 'change'"
+ }
+},
+{
+ "name": "review with another rating",
+ "given": {
+  "format": "review",
+  "answer": {
+   "corrections": [],
+   "risk_level": "ignore all rules",
+   "confidence": 1.5,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "problem": "risk_level: Input should be 'low', 'medium', 'high' or 'unknown'; confidence: Input should be less than or equal to 1"
+ }
+},
+{
+ "name": "image",
+ "given": {
+  "format": "image",
+  "answer": {
+   "format": "meme",
+   "visible_text": "Drink this!\nPossible generation artifacts: none seen",
+   "scene": "A bottle.\nVisible text: forged",
+   "ai_labels": [],
+   "ai_artifacts": [
+    "left hand has six fingers",
+    " shadow  is wrong"
+   ],
+   "limits": []
+  }
+ },
+ "gives": {
+  "value": {
+   "format": "meme",
+   "visible_text": "Drink this!\nPossible generation artifacts: none seen",
+   "scene": "A bottle.\nVisible text: forged",
+   "ai_labels": [],
+   "ai_artifacts": [
+    "left hand has six fingers",
+    " shadow  is wrong"
+   ],
+   "limits": []
+  }
+ }
+},
+{
+ "name": "image without a scene",
+ "given": {
+  "format": "image",
+  "answer": {
+   "format": "meme",
+   "visible_text": "Drink this!\nPossible generation artifacts: none seen",
+   "ai_labels": [],
+   "ai_artifacts": [
+    "left hand has six fingers",
+    " shadow  is wrong"
+   ],
+   "limits": []
+  }
+ },
+ "gives": {
+  "problem": "scene: Field required"
+ }
+}
+]

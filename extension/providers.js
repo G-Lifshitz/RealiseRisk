@@ -1,5 +1,6 @@
 // Calls an AI provider straight from the extension, with the reader's own key. The backend does this in
-// backend/providers. Nothing uses this file yet. It keeps nothing: the key goes into one request header and nowhere else.
+// backend/providers. It keeps nothing: the key goes into one request header and nowhere else.
+import { costOf } from './prices.js';
 
 // Long, because reasoning models can think for a while before they answer.
 const TIMEOUT_MS = 180_000;
@@ -309,7 +310,7 @@ function readJson(text) {
   }
 }
 
-function readAnswer(provider, data, hasImage) {
+function readAnswer(provider, data, hasImage, keepText) {
   const { name } = provider;
   const { text, error, isCut, isRefused, isBroken } = provider.read(data);
   if (error) throw errorFor(name, error.status, error.body, hasImage);
@@ -317,10 +318,10 @@ function readAnswer(provider, data, hasImage) {
   if (isCut) throw new ProviderError('truncated', `The answer from ${name} was cut off. Try a shorter text.`);
   if (!isBroken && !text.trim()) throw new ProviderError('empty', `${name} sent an empty answer. Try again or pick another model.`);
   const answer = isBroken ? null : readJson(text);
-  if (!answer) {
+  if (!answer && (isBroken || !keepText)) {
     throw new ProviderError('bad_answer', `${name} did not answer in the way we need. Try again, or pick another model in Settings.`);
   }
-  return answer;
+  return { answer, text };
 }
 
 /** For models without structured answers: describe the JSON in the instructions instead. */
@@ -329,16 +330,16 @@ const withSchema = (instructions, schema) => `${instructions}\n\nReply with one 
 
 /**
  * Adds up what calls used, under the names of the backend's `usage`. stored_tokens: part of input_tokens, and dearer.
- * cost_usd: only OpenRouter says what a call cost. It is null when that is not known for every call.
+ * cost_usd: OpenRouter says what a call cost, and prices.js knows it for Claude. It is null when it is not known for every call.
  */
-function counter() {
+function counter(provider) {
   const used = { calls: 0, input_tokens: 0, reused_tokens: 0, stored_tokens: 0, output_tokens: 0, cost_usd: 0 };
   const first = (...values) => values.find(value => value > 0 && Number.isFinite(value)) ?? 0;
   return {
     used,
     /** Without `usage`: a call that may have been billed, but we were not told what it used. */
-    add(usage) {
-      const { input_tokens_details: a, prompt_tokens_details: b, cost, is_byok: isOwnKey } = usage ?? {};
+    add(usage, model) {
+      const { input_tokens_details: a, prompt_tokens_details: b, is_byok: isOwnKey } = usage ?? {};
       // Claude counts reused and stored tokens apart from the others. The others include them.
       const [reused, stored] = [first(usage?.cache_read_input_tokens), first(usage?.cache_creation_input_tokens)];
       used.calls += 1;
@@ -347,7 +348,8 @@ function counter() {
       used.stored_tokens += stored || first(a?.cache_write_tokens, b?.cache_write_tokens);
       used.output_tokens += first(usage?.output_tokens, usage?.completion_tokens);
       // With a key of their own at the company behind OpenRouter, people pay most of it there.
-      const isKnown = cost >= 0 && Number.isFinite(cost) && !isOwnKey;
+      const cost = provider === ANTHROPIC && usage ? costOf(model, usage) : usage?.cost;
+      const isKnown = cost !== null && cost >= 0 && Number.isFinite(cost) && !isOwnKey;
       used.cost_usd = isKnown && used.cost_usd !== null ? used.cost_usd + cost : null;
     },
   };
@@ -371,31 +373,35 @@ async function readImage(blob) {
  * text: the rest. image: a Blob or File, if there is one.
  * schema: the format of the answer, in the strict form that backend/providers/schema.py makes: every property required,
  * no extra ones, no $ref. The answer still has to be checked, since not every model follows it.
+ * inWords: describe the format in the instructions from the start, for a model that did not keep to it before.
+ * keepText: when the answer is not JSON, give it back as { answer: null, text } instead of asking once more.
  * signal: stops the call, with an AbortError. The provider may still finish the answer and charge for it.
  *
  * Call this from a page of the extension: Chrome stops the background worker when an answer takes over 30 seconds.
  *
- * Returns { answer, model, usage }: `model` is the one that answered. Throws a ProviderError with a `usage` of its own,
- * because a useless answer costs money too.
+ * Returns { answer, text, model, usage }: `text` is the answer as it was written, and `model` is the one that answered.
+ * Throws a ProviderError with a `usage` of its own, because a useless answer costs money too.
  */
-export async function ask({ provider: id, key, model, instructions, text, image, schema, signal, timeoutMs }) {
+export async function ask({
+  provider: id, key, model, instructions, text, image, schema, inWords = false, keepText = false, signal, timeoutMs,
+}) {
   const provider = providerFor(id, key);
   if (!model) throw new ProviderError('not_configured', `Pick a model for ${provider.name} in Settings.`);
   if (!MODEL.test(model)) throw new ProviderError('bad_request', 'This model name contains characters that are not allowed.');
 
   const hasImage = Boolean(image);
   const question = { model, instructions, text, image: hasImage && await readImage(image) };
-  const count = counter();
+  const count = counter(provider);
   const attempt = async format => {
     const request = provider.question({ ...question, ...format });
     const data = await send(provider, key, request, { signal, timeoutMs, hasImage });
-    count.add(data.usage);
-    const answer = readAnswer(provider, data, hasImage);
-    return { answer, model: typeof data.model === 'string' ? data.model : model, usage: count.used };
+    const answeredBy = typeof data.model === 'string' ? data.model : model;
+    count.add(data.usage, answeredBy);
+    return { ...readAnswer(provider, data, hasImage, keepText), model: answeredBy, usage: count.used };
   };
   try {
     try {
-      return await attempt({ schema });
+      if (!inWords) return await attempt({ schema });
     } catch (e) {
       // Older or smaller models may not know structured answers. They reject the request, or answer in their own way.
       if (!['bad_request', 'unsupported', 'bad_answer'].includes(e.code) || e.status === 413) throw e;

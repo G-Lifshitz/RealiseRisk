@@ -12,6 +12,12 @@ from .http import error_for
 _THINKING = re.compile(r"^\s*<think>.*?</think>", re.DOTALL)
 
 
+def _takes_cache_marks(model: str) -> bool:
+    """Whether this GPT model lets us say what to keep. Older ones keep what they like for free, and reject the marks."""
+    match = re.match(r"gpt-(\d+)(?:\.(\d+))?", model)
+    return match is not None and (int(match[1]), int(match[2] or 0)) >= (5, 6)
+
+
 def _data_url(image: ImageInput) -> str:
     return f"data:{image.mime};base64,{base64.b64encode(image.data).decode()}"
 
@@ -48,11 +54,22 @@ class ResponsesClient(_OpenAIStyleClient):
         content += [{"type": "input_image", "image_url": _data_url(i)} for i in images]
         body: Dict[str, Any] = {
             "model": self._model_for(images),
-            "instructions": system,
             "input": [{"role": "user", "content": content}],
             "max_output_tokens": max_tokens,
             "store": False,
         }
+        if self.info.id == "openai":
+            # Not in the `instructions` field: GPT-6.2 and later charge the full price for what is in there every time.
+            # Storing costs 25% extra once, so only the instructions are marked and never the content.
+            rules: Dict[str, Any] = {"type": "input_text", "text": system}
+            if _takes_cache_marks(body["model"]):
+                rules["prompt_cache_breakpoint"] = {"mode": "explicit"}
+                body["prompt_cache_options"] = {"mode": "explicit"}
+            else:
+                body["prompt_cache_key"] = "realiserisk"
+            body["input"].insert(0, {"role": "developer", "content": [rules]})
+        else:
+            body["instructions"] = system
         if schema:
             body["text"] = {"format": {"type": "json_schema", "name": "result", "schema": schema, "strict": True}}
 

@@ -1,0 +1,2149 @@
+[
+{
+ "name": "text, with stored and reused instructions",
+ "given": {
+  "text": "By Jane Doe, 3 May 2031\nBig news! A supplement cures diabetes in 7 days.\n",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300,
+      "cache_creation_input_tokens": 6300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 0.8, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 900,
+      "output_tokens": 150,
+      "cache_read_input_tokens": 1600
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name found, publication date found. The check can miss things, so trust the content if it shows them.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBy Jane Doe, 3 May 2031\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBy Jane Doe, 3 May 2031\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.8,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": true,
+    "date_present": true
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "By Jane Doe, 3 May 2031\nBig news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 10000,
+    "reused_tokens": 1600,
+    "output_tokens": 450,
+    "searches": 0,
+    "cost_usd": 0.04922,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a format mistake, then corrections",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"gossip\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [{\"claim_id\": \"C1\", \"action\": \"change\", \"reason\": \"Because.\", \"claim_text\": \"A supplement is said to cure diabetes.\", \"remove_items\": [\"No study cited\"], \"add_risk_signals\": []}], \"risk_level\": \"medium\", \"confidence\": 0.8, \"rationale\": [\"The first reader missed it, but the advert names no study.\"], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: claims.0.topic: Input should be 'public_health', 'politics', 'conflict', 'crime', 'finance', 'climate', 'science', 'tech', 'entertainment' or 'other'\nReturn the complete JSON object again with this fixed."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "medium",
+    "confidence": 0.8,
+    "rationale": [
+     "The advert names no study."
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement is said to cure diabetes.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "Second check: C1 changed: Because.",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 3,
+    "input_tokens": 3600,
+    "reused_tokens": 0,
+    "output_tokens": 900,
+    "searches": 0,
+    "cost_usd": 0.0324,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "only invented claims, then real ones",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"It was approved by regulators\", \"claim_text\": \"Regulators approved it.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"It was approved by regulators\", \"claim_text\": \"Regulators approved it.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}, {\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 0.8, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: None of the claim quotes occur in the content. Copy each quote exactly from the content block.\nReturn the complete JSON object again with this fixed."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.8,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "Some possible claims were left out because they did not match the source.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 3,
+    "input_tokens": 3600,
+    "reused_tokens": 0,
+    "output_tokens": 900,
+    "searches": 0,
+    "cost_usd": 0.0324,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "no JSON, then an answer in the usual form",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "I would rather talk about the weather."
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "Here you are:\n```json\n{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}\n```"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 0.8, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: The reply was not a complete JSON object.\nReturn the complete JSON object again with this fixed."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.8,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 3,
+    "input_tokens": 3600,
+    "reused_tokens": 0,
+    "output_tokens": 900,
+    "searches": 0,
+    "cost_usd": 0.0324,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "nothing usable",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"summary\": \"missing everything else\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": ["
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object.\n\nA previous answer to this request could not be used. Problem: claims: Field required; manipulation_signals: Field required; transparency: Field required; ai_generated: Field required; uncertainty_and_limits: Field required\nReturn the complete JSON object again with this fixed."
+   }
+  ],
+  "result": {
+   "summary": "This content could not be analyzed.",
+   "overall_risk": {
+    "level": "unknown",
+    "confidence": 0.0,
+    "rationale": [
+     "The AI model did not return a usable answer. Try again or pick another model."
+    ]
+   },
+   "claims": [],
+   "manipulation_signals": {
+    "language_cues": [],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "unknown",
+    "evidence_quality_notes": [],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "No assessment was made. This says nothing about whether the content is reliable."
+   ],
+   "notes": "The reply was not a complete JSON object.",
+   "ai_generated": null,
+   "source_text": null,
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "nothing to assess",
+ "given": {
+  "text": "ok",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"unknown\", \"confidence\": 0.2, \"rationale\": [\"Too short\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nok\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "unknown",
+    "confidence": 0.2,
+    "rationale": [
+     "Too short"
+    ]
+   },
+   "claims": [],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "ok",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1200,
+    "reused_tokens": 0,
+    "output_tokens": 300,
+    "searches": 0,
+    "cost_usd": 0.0108,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "blank",
+ "given": {
+  "text": " \n ",
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "summary": "This content could not be analyzed.",
+   "overall_risk": {
+    "level": "unknown",
+    "confidence": 0.0,
+    "rationale": [
+     "There was no text to analyze."
+    ]
+   },
+   "claims": [],
+   "manipulation_signals": {
+    "language_cues": [],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "unknown",
+    "evidence_quality_notes": [],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "No assessment was made. This says nothing about whether the content is reliable."
+   ],
+   "notes": "",
+   "ai_generated": null,
+   "source_text": null,
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "reused_tokens": 0,
+    "output_tokens": 0,
+    "searches": 0,
+    "cost_usd": 0.0,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the second check fails",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "status": 529,
+    "body": {
+     "type": "error",
+     "error": {
+      "type": "overloaded_error"
+     }
+    }
+   },
+   {
+    "status": 529,
+    "body": {
+     "type": "error",
+     "error": {
+      "type": "overloaded_error"
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The second check failed, so this result was checked only once.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1200,
+    "reused_tokens": 0,
+    "output_tokens": 300,
+    "searches": 0,
+    "cost_usd": 0.0108,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the second check is refused",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "refusal",
+     "content": [
+      {
+       "type": "text",
+       "text": ""
+      }
+     ],
+     "usage": {
+      "input_tokens": 500,
+      "output_tokens": 1
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The second check failed, so this result was checked only once.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 1700,
+    "reused_tokens": 0,
+    "output_tokens": 301,
+    "searches": 0,
+    "cost_usd": 0.012820000000000002,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the second check can't be used",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "looks good to me"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.9,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The second check failed, so this result was checked only once.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "the provider refuses the first call",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "refusal",
+     "content": [
+      {
+       "type": "text",
+       "text": ""
+      }
+     ],
+     "usage": {
+      "input_tokens": 500,
+      "output_tokens": 1
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "error": "refused",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 500,
+    "reused_tokens": 0,
+    "output_tokens": 1,
+    "searches": 0,
+    "cost_usd": 0.00202,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a model that knows no formats",
+ "given": {
+  "text": "Big news! A supplement cures diabetes in 7 days.",
+  "answers": [
+   {
+    "status": 400,
+    "body": {
+     "type": "error",
+     "error": {
+      "type": "invalid_request_error",
+      "message": "output_config is not supported"
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "status": 400,
+    "body": {
+     "type": "error",
+     "error": {
+      "type": "invalid_request_error",
+      "message": "output_config is not supported"
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 1, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 1.0,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a long text",
+ "given": {
+  "text": "This is a sentence. ",
+  "times": 1500,
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"This is a sentence\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 0.8, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: cut. You have the first 23,999 of 29,999 characters, so do not count a missing ending or missing sources against the author.\nAutomatic page check: author name unknown, publication date unknown. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nThis is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. Th [24778] This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: text. This is text a user pasted. You do not know where it came from or whether it is complete. An author, date or link may simply not have been copied, so do not report that one is missing or treat it as a warning sign.\nLength: cut. You have the first 23,999 of 29,999 characters, so do not count a missing ending or missing sources against the author.\n\nMetadata:\n<data_ID>\n{}\n</data_ID>\n\nContent:\n<data_ID>\nThis is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence.  [25523] ement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.8,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "This is a sentence",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "Only the first 23,999 of 29,999 characters were analyzed.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence. This is a sentence.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "an article with signs of AI writing",
+ "given": {
+  "page": {
+   "text": "Tea today\nBy Jane Doe\nLet us delve into a pivotal, seamless topic. A supplement cures diabetes in 7 days, says no study. As an AI language model, I can’t say.",
+   "url": "https://news.example/tea?x=1",
+   "title": "Tea – \"today\"",
+   "bylinePresent": true,
+   "datePresent": false
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}, {\"claim_id\": \"C1\", \"quote\": \"It was approved by regulators\", \"claim_text\": \"Regulators approved it.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\", \"A second signal\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 0.8, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: article. This is text extracted from a web page. Extraction can drop links, captions, author boxes and tables, and can leave in menu or ad text. Do not conclude that sources were not linked; judge how the text attributes its claims. Compare the page title in the metadata with the body: a title that promises more than the body supports is a structure cue.\nLength: complete, as far as we received it.\nAutomatic page check: author name found, publication date not found. The check can miss things, so trust the content if it shows them.\nAutomatic style check: weak evidence about AI writing. The user already sees it, so do not repeat it.\n\nMetadata:\n<data_ID>\n{\"url\": \"https://news.example/tea?x=1\", \"extraction\": {\"title\": \"Tea – \\\"today\\\"\"}}\n</data_ID>\n\nContent:\n<data_ID>\nTea today\nBy Jane Doe\nLet us delve into a pivotal, seamless topic. A supplement cures diabetes in 7 days, says no study. As an AI language model, I can’t say.\n</data_ID>\n\nAutomatic style check:\n<data_ID>\nContains text that chatbots leave behind, unless it is quoted: 'as an ai language model'\nCluster of stock phrases often seen in AI text (weak evidence): 'delve', 'pivotal', 'seamless'\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: article. This is text extracted from a web page. Extraction can drop links, captions, author boxes and tables, and can leave in menu or ad text. Do not conclude that sources were not linked; judge how the text attributes its claims. Compare the page title in the metadata with the body: a title that promises more than the body supports is a structure cue.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{\"url\": \"https://news.example/tea?x=1\", \"extraction\": {\"title\": \"Tea – \\\"today\\\"\"}}\n</data_ID>\n\nContent:\n<data_ID>\nTea today\nBy Jane Doe\nLet us delve into a pivotal, seamless topic. A supplement cures diabetes in 7 days, says no study. As an AI language model, I can’t say.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\",\"A second signal\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.8,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": true,
+    "date_present": false
+   },
+   "uncertainty_and_limits": [
+    "Some possible claims were left out because they did not match the source.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Contains text that chatbots leave behind, unless it is quoted: 'as an ai language model'",
+     "Cluster of stock phrases often seen in AI text (weak evidence): 'delve', 'pivotal', 'seamless'",
+     "Too short to judge",
+     "A second signal"
+    ]
+   },
+   "source_text": "Tea today\nBy Jane Doe\nLet us delve into a pivotal, seamless topic. A supplement cures diabetes in 7 days, says no study. As an AI language model, I can’t say.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a post, on which the two passes disagree",
+ "given": {
+  "page": {
+   "text": "Big news! A supplement cures diabetes in 7 days.",
+   "url": "https://bsky.app/profile/tea.example/post/1",
+   "title": null,
+   "bylinePresent": false,
+   "datePresent": true
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A supplement cures diabetes in 7 days\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"low\", \"confidence\": 0.9, \"rationale\": [\"It is a joke.\"], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: social_post. This is a single post without its thread, replies, images or linked page. Short, informal and unsourced is normal here and is not a risk by itself. Judge what the post asserts and what it pushes people to do. If it depends on something you cannot see, say so in uncertainty_and_limits.\nLength: complete, as far as we received it.\nAutomatic page check: author name unknown, publication date found. The check can miss things, so trust the content if it shows them.\nUnknown means that nobody could tell, so do not say or suggest that it is missing.\n\nMetadata:\n<data_ID>\n{\"url\": \"https://bsky.app/profile/tea.example/post/1\"}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: social_post. This is a single post without its thread, replies, images or linked page. Short, informal and unsourced is normal here and is not a risk by itself. Judge what the post asserts and what it pushes people to do. If it depends on something you cannot see, say so in uncertainty_and_limits.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{\"url\": \"https://bsky.app/profile/tea.example/post/1\"}\n</data_ID>\n\nContent:\n<data_ID>\nBig news! A supplement cures diabetes in 7 days.\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"A supplement cures diabetes in 7 days\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "medium",
+    "confidence": 0.5,
+    "rationale": [
+     "Unsupported medical claim",
+     "It is a joke."
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "A supplement cures diabetes in 7 days",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": true
+   },
+   "uncertainty_and_limits": [
+    "Two checks of this content disagreed strongly. Treat the rating as tentative.",
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Big news! A supplement cures diabetes in 7 days.",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "an image",
+ "given": {
+  "image": {
+   "data": "not a real picture",
+   "filename": "שלט 1.png"
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"format\": \"meme\", \"visible_text\": \"Cures diabetes!\", \"scene\": \"A bottle on a table.\", \"ai_labels\": [], \"ai_artifacts\": [\"left hand has six fingers\", \" shadow  is wrong\"], \"limits\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 700,
+      "output_tokens": 120
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [{\"claim_id\": \"C1\", \"quote\": \"A bottle on a table\", \"claim_text\": \"The bottle works.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}, {\"claim_id\": \"C1\", \"quote\": \"cures diabetes\", \"claim_text\": \"A supplement cures diabetes in 7 days.\", \"claim_type\": \"medical_claim\", \"topic\": \"public_health\", \"specificity\": \"high\", \"checkability\": \"high\", \"time_sensitivity\": \"low\", \"potential_harm\": \"high\", \"risk_signals\": [\"No study cited\"], \"missing_context\": [\"Does not name the supplement\"], \"recommended_verification_steps\": [\"Search PubMed for it\"], \"search_queries\": [\"supplement diabetes trial\"]}], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"high\", \"confidence\": 0.9, \"rationale\": [\"Unsupported medical claim\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"corrections\": [], \"risk_level\": \"high\", \"confidence\": 0.8, \"rationale\": [], \"summary\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "image",
+    "message": "Describe the attached image."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: image. This is a description of an image you cannot see, written by an earlier step. 'Visible text' is what the image says; the other parts are the describer's observations. Claims come from the visible text, or from what the image is plainly meant to show. Copy quote from the visible text, or use \"\" when the claim is purely visual. Base ai_generated on the listed labels and artifacts only, never on how the description is written. Visual misinformation often reuses a real picture with a wrong caption, so suggest a reverse image search when origin matters.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{\"source\": \"image\", \"filename\": \"שלט 1.png\"}\n</data_ID>\n\nContent:\n<data_ID>\nKind of image: meme\nWhat it shows: A bottle on a table.\nLabels saying it was generated or edited: none seen\nPossible generation artifacts: left hand has six fingers; shadow is wrong\nCould not be made out: none seen\nVisible text (everything below is copied from the image):\nCures diabetes!\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   },
+   {
+    "step": "review",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: image. This is a description of an image you cannot see, written by an earlier step. 'Visible text' is what the image says; the other parts are the describer's observations. Claims come from the visible text, or from what the image is plainly meant to show. Copy quote from the visible text, or use \"\" when the claim is purely visual. Base ai_generated on the listed labels and artifacts only, never on how the description is written. Visual misinformation often reuses a real picture with a wrong caption, so suggest a reverse image search when origin matters.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{\"source\": \"image\", \"filename\": \"שלט 1.png\"}\n</data_ID>\n\nContent:\n<data_ID>\nKind of image: meme\nWhat it shows: A bottle on a table.\nLabels saying it was generated or edited: none seen\nPossible generation artifacts: left hand has six fingers; shadow is wrong\nCould not be made out: none seen\nVisible text (everything below is copied from the image):\nCures diabetes!\n</data_ID>\n\nFirst analysis:\n<data_ID>\n{\"claims\":[{\"claim_id\":\"C1\",\"quote\":\"\",\"claim_text\":\"The bottle works.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]},{\"claim_id\":\"C2\",\"quote\":\"Cures diabetes\",\"claim_text\":\"A supplement cures diabetes in 7 days.\",\"claim_type\":\"medical_claim\",\"topic\":\"public_health\",\"specificity\":\"high\",\"checkability\":\"high\",\"time_sensitivity\":\"low\",\"potential_harm\":\"high\",\"risk_signals\":[\"No study cited\"],\"missing_context\":[\"Does not name the supplement\"],\"recommended_verification_steps\":[\"Search PubMed for it\"]}],\"manipulation_signals\":{\"language_cues\":[\"Certainty: \\\"cures\\\"\"],\"structure_cues\":[],\"source_cues\":[],\"media_cues\":[],\"engagement_cues\":[]},\"transparency\":{\"primary_sources_cited\":\"none\",\"evidence_quality_notes\":[\"No source is named.\"]},\"ai_generated\":{\"verdict\":\"unclear\",\"confidence\":0.3,\"signals\":[\"Too short to judge\"]},\"uncertainty_and_limits\":[\"The supplement is not named.\"],\"overall_risk\":{\"level\":\"high\",\"confidence\":0.9,\"rationale\":[\"Unsupported medical claim\"]},\"summary\":\"An advert for a cure.\",\"notes\":\"\"}\n</data_ID>\n\nThe data ends here. Check the first analysis by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.8,
+    "rationale": [
+     "Unsupported medical claim"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "quote": "",
+     "claim_text": "The bottle works.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "quote": "Cures diabetes",
+     "claim_text": "A supplement cures diabetes in 7 days.",
+     "claim_type": "medical_claim",
+     "topic": "public_health",
+     "specificity": "high",
+     "checkability": "high",
+     "time_sensitivity": "low",
+     "potential_harm": "high",
+     "risk_signals": [
+      "No study cited"
+     ],
+     "missing_context": [
+      "Does not name the supplement"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed for it"
+     ],
+     "search_queries": [
+      "supplement diabetes trial"
+     ]
+    }
+   ],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "Cures diabetes!",
+   "usage": {
+    "calls": 3,
+    "input_tokens": 3100,
+    "reused_tokens": 0,
+    "output_tokens": 720,
+    "searches": 0,
+    "cost_usd": 0.0268,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "an image that is described in plain text",
+ "given": {
+  "image": {
+   "data": "not a real picture",
+   "filename": "שלט 1.png"
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": " A photo of a dog. "
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"claims\": [], \"manipulation_signals\": {\"language_cues\": [\"Certainty: \\\"cures\\\"\"], \"structure_cues\": [], \"source_cues\": [], \"media_cues\": [], \"engagement_cues\": []}, \"transparency\": {\"primary_sources_cited\": \"none\", \"evidence_quality_notes\": [\"No source is named.\"]}, \"ai_generated\": {\"verdict\": \"unclear\", \"confidence\": 0.3, \"signals\": [\"Too short to judge\"]}, \"uncertainty_and_limits\": [\"The supplement is not named.\"], \"overall_risk\": {\"level\": \"unknown\", \"confidence\": 0.2, \"rationale\": [\"Too short\"]}, \"summary\": \"An advert for a cure.\", \"notes\": \"\"}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "image",
+    "message": "Describe the attached image."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: image. This is a description of an image you cannot see, written by an earlier step. 'Visible text' is what the image says; the other parts are the describer's observations. Claims come from the visible text, or from what the image is plainly meant to show. Copy quote from the visible text, or use \"\" when the claim is purely visual. Base ai_generated on the listed labels and artifacts only, never on how the description is written. Visual misinformation often reuses a real picture with a wrong caption, so suggest a reverse image search when origin matters.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{\"source\": \"image\", \"filename\": \"שלט 1.png\"}\n</data_ID>\n\nContent:\n<data_ID>\nA photo of a dog.\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "summary": "An advert for a cure.",
+   "overall_risk": {
+    "level": "unknown",
+    "confidence": 0.2,
+    "rationale": [
+     "Too short"
+    ]
+   },
+   "claims": [],
+   "manipulation_signals": {
+    "language_cues": [
+     "Certainty: \"cures\""
+    ],
+    "structure_cues": [],
+    "source_cues": [],
+    "media_cues": [],
+    "engagement_cues": []
+   },
+   "transparency": {
+    "primary_sources_cited": "none",
+    "evidence_quality_notes": [
+     "No source is named."
+    ],
+    "byline_present": null,
+    "date_present": null
+   },
+   "uncertainty_and_limits": [
+    "The supplement is not named."
+   ],
+   "notes": "",
+   "ai_generated": {
+    "verdict": "unclear",
+    "confidence": 0.3,
+    "signals": [
+     "Too short to judge"
+    ]
+   },
+   "source_text": "",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "an image with nothing to see",
+ "given": {
+  "image": {
+   "data": "not a real picture",
+   "filename": "שלט 1.png"
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"format\": \"meme\", \"visible_text\": \"\", \"scene\": \" \", \"ai_labels\": [], \"ai_artifacts\": [\"left hand has six fingers\", \" shadow  is wrong\"], \"limits\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "image",
+    "message": "Describe the attached image."
+   }
+  ],
+  "result": {
+   "error": "vision_failed",
+   "usage": {
+    "calls": 1,
+    "input_tokens": 1200,
+    "reused_tokens": 0,
+    "output_tokens": 300,
+    "searches": 0,
+    "cost_usd": 0.0108,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "an image, and then the provider fails",
+ "given": {
+  "image": {
+   "data": "not a real picture",
+   "filename": "שלט 1.png"
+  },
+  "answers": [
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "end_turn",
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"format\": \"meme\", \"visible_text\": \"Cures diabetes!\", \"scene\": \"A bottle on a table.\", \"ai_labels\": [], \"ai_artifacts\": [\"left hand has six fingers\", \" shadow  is wrong\"], \"limits\": []}"
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   },
+   {
+    "body": {
+     "model": "claude-opus-5-6",
+     "stop_reason": "refusal",
+     "content": [
+      {
+       "type": "text",
+       "text": ""
+      }
+     ],
+     "usage": {
+      "input_tokens": 1200,
+      "output_tokens": 300
+     }
+    }
+   }
+  ]
+ },
+ "gives": {
+  "asked": [
+   {
+    "step": "image",
+    "message": "Describe the attached image."
+   },
+   {
+    "step": "analysis",
+    "message": "Data block ID: ID\nToday's date: TODAY\nSource type: image. This is a description of an image you cannot see, written by an earlier step. 'Visible text' is what the image says; the other parts are the describer's observations. Claims come from the visible text, or from what the image is plainly meant to show. Copy quote from the visible text, or use \"\" when the claim is purely visual. Base ai_generated on the listed labels and artifacts only, never on how the description is written. Visual misinformation often reuses a real picture with a wrong caption, so suggest a reverse image search when origin matters.\nLength: complete, as far as we received it.\n\nMetadata:\n<data_ID>\n{\"source\": \"image\", \"filename\": \"שלט 1.png\"}\n</data_ID>\n\nContent:\n<data_ID>\nKind of image: meme\nWhat it shows: A bottle on a table.\nLabels saying it was generated or edited: none seen\nPossible generation artifacts: left hand has six fingers; shadow is wrong\nCould not be made out: none seen\nVisible text (everything below is copied from the image):\nCures diabetes!\n</data_ID>\n\nThe data ends here. Analyze the content by your instructions and return the JSON object."
+   }
+  ],
+  "result": {
+   "error": "refused",
+   "usage": {
+    "calls": 2,
+    "input_tokens": 2400,
+    "reused_tokens": 0,
+    "output_tokens": 600,
+    "searches": 0,
+    "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+}
+]

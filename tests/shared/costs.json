@@ -1,0 +1,53 @@
+[
+{
+ "given": {
+  "model": "claude-opus-5-6",
+  "usage": {
+   "input_tokens": 1000000,
+   "output_tokens": 100000,
+   "cache_read_input_tokens": 1000000,
+   "cache_creation_input_tokens": 100000,
+   "server_tool_use": {
+    "web_search_requests": 3
+   }
+  }
+ },
+ "gives": 6.73
+},
+{"given": {"model": "claude-haiku-5-5", "usage": {"input_tokens": 100000}}, "gives": 0.01},
+{"given": {"model": "claude-haiku-5-5", "usage": {"input_tokens": 60000, "cache_read_input_tokens": 60000, "output_tokens": 10}}, "gives": 0.033025},
+{"given": {"model": "claude-haiku-5-5-20260901", "usage": {"input_tokens": 100001}}, "gives": 0.0500005},
+{"given": {"model": "claude-haiku-4-5-20251001", "usage": {"input_tokens": 1000000}}, "gives": 1.0},
+{"given": {"model": "some-model", "usage": {"input_tokens": 5}}, "gives": null},
+{"given": {"model": "claude-sonnet-5-6", "usage": {}}, "gives": 0.0},
+{"given": {"model": "claude-opus-5-6", "usage": {"input_tokens": null, "output_tokens": 7}}, "gives": 0.00014},
+{
+ "given": {
+  "model": "claude-opus-4-8",
+  "usage": {
+   "input_tokens": 1000,
+   "output_tokens": 100,
+   "server_tool_use": {
+    "web_search_requests": 1
+   },
+   "iterations": [
+    {
+     "type": "message",
+     "model": "claude-opus-5-6",
+     "input_tokens": 1000,
+     "output_tokens": 0
+    },
+    {
+     "type": "fallback_message",
+     "model": "claude-opus-4-8",
+     "input_tokens": 1000,
+     "output_tokens": 100
+    }
+   ]
+  }
+ },
+ "gives": 0.0215
+},
+{"given": {"model": "claude-opus-4-8", "usage": {"iterations": [{"type": "message", "input_tokens": 1}, {"type": "fallback_message", "model": "claude-unheard-of", "input_tokens": 1}]}}, "gives": null},
+{"given": {"model": "claude-opus-5-6", "usage": {"input_tokens": 5, "iterations": [{"type": "message", "input_tokens": 9}]}}, "gives": 2e-05}
+]

@@ -7,8 +7,11 @@ RealiseRisk sends the same instructions to every AI provider. They live in [`bac
 | `definitions.py` | The meaning of every allowed value, such as risk levels, claim types and source types |
 | `instructions.py` | The fixed instructions for the analysis, the review, the image description and the look-ups |
 | `request.py` | The message for one request: date, source type, length, and the content or sources in marked blocks |
+| `wording.py` | The sentences of that message |
 
 `PROMPT_VERSION` in `__init__.py` changes whenever the wording does.
+
+The extension is learning to run the analysis itself, without the backend ([#8](https://github.com/G-Lifshitz/RealiseRisk/issues/8)). [`scripts/export_prompts.py`](../scripts/export_prompts.py) copies the instructions, the wording, the formats of answers, the prices of Claude and the word lists for cut-off quotes into `extension/` for it. The examples in [`tests/shared/`](../tests/shared) make sure that both versions send the same messages and turn the same answers into the same result.
 
 ## What happens to a piece of content
 
@@ -31,7 +34,7 @@ Then the apps look up to 3 claims up, one request to `POST /check` each. You can
 | Compare the claim with the passages and pick quotes | 1, or 2 if the first answer can't be used. None if no page was found |
 | Check every quote against its page and count the sources, in code | 0 |
 
-The fixed instructions are about 6,300 tokens for the analysis, 1,600 for the review, 650 for images and 1,400 for comparing sources, estimated at 3.1 characters per token for current Claude models. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. Claude keeps all but the image instructions for five minutes, so checks in a row cost less.
+The fixed instructions are about 6,300 tokens for the analysis, 1,600 for the review, 650 for images and 1,400 for comparing sources, estimated at 3.1 characters per token for current Claude models. The content comes on top, twice. The fixed part is the same every time, so providers with prompt caching can charge less for it. Claude keeps all but the image instructions for five minutes, and GPT-5.6 and later for 30 minutes, so checks in a row cost less.
 
 The backend also remembers what was paid for until it restarts: finished answers, and the image description, video transcript and web search of a check that failed later on. The same check asked for twice at once is paid once.
 
@@ -90,4 +93,6 @@ Models vary between runs, so compare several runs before you decide that a chang
 
 1. Edit the text and raise `PROMPT_VERSION`.
 2. If you add a value to `backend/models.py`, define it in `definitions.py`. A test fails until you do.
-3. Run `pytest`, then the evaluation before and after your change.
+3. Run `python scripts/export_prompts.py` to update the extension's copy.
+4. Run `python -m backend.tests.test_shared --write` to update the shared examples, and read what changed in them.
+5. Run `pytest`, then the evaluation before and after your change.

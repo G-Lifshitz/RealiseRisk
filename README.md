@@ -184,7 +184,7 @@ npm test                      # or one part, such as: npm test -- --project=exte
 
 They use the Python in `.venv`, or the one in `PYTHON`, and ports of their own, so a backend that is already running is left alone. Screenshots of failed tests are in `tests/browser/test-results`.
 
-The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies.
+The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats, prices and word lists in `backend/`. After changing those, run `python scripts/export_prompts.py`.
 
 ```text
 backend/     FastAPI service and tests
@@ -192,8 +192,8 @@ extension/   Chrome extension (Manifest V3)
 web/         Web app, shared interface and sample results
 mobile/      Expo / React Native app
 training/    Experiment: data for training a small model of our own
-scripts/     Manual API client and the script that copies the shared interface
-tests/       Tests for the shared interface, and browser tests for both apps
+scripts/     Manual API client, and the scripts that copy the shared interface and the prompts
+tests/       Tests for the shared interface and the extension, and browser tests for both apps
 ```
 
 ## License

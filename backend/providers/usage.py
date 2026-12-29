@@ -12,7 +12,8 @@ _log = logging.getLogger("uvicorn.error")
 
 # US dollars per million tokens: input, output, read from the cache, written to the cache for five minutes.
 # From https://platform.claude.com/docs/en/about-claude/pricing on 29 December 2026. Other models are shown without a price.
-_PRICES = {
+# After a change, run scripts/export_prompts.py, which copies the prices for the extension.
+PRICES = {
     "claude-fable-5-2": (8, 40, 0.20, 10),
     "claude-fable-5-1": (10, 50, 0.25, 12.50),
     "claude-fable-5": (10, 50, 1, 12.50),
@@ -29,15 +30,16 @@ _PRICES = {
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
     "claude-haiku-4-5": (1, 5, 0.10, 1.25),
 }
-_HAIKU_LONG = (0.50, 2.50, 0.05, 0.625)  # Haiku 5.5 costs more when the input is over 100,000 tokens
-_SEARCH = 0.01  # each
+# Prices for the models that cost more when the input is over so many tokens.
+LONG_PRICES = {"claude-haiku-5-5": (100_000, (0.50, 2.50, 0.05, 0.625))}
+SEARCH_PRICE = 0.01  # each
 
 total = 0.0  # since the backend started
 
 
 def cost_of(model: str, usage: Dict[str, Any]) -> Optional[float]:
     """The price of one Claude call in dollars, or None for models without a known price."""
-    searches = _searches(usage) * _SEARCH
+    searches = _searches(usage) * SEARCH_PRICE
     attempts = usage.get("iterations") or []
     if any(attempt.get("type") == "fallback_message" for attempt in attempts):
         # Another model took over after a refusal. Each attempt has its own price. A refusal is not always billed,
@@ -49,14 +51,16 @@ def cost_of(model: str, usage: Dict[str, Any]) -> Optional[float]:
 
 
 def _tokens_cost(model: str, usage: Dict[str, Any]) -> Optional[float]:
-    prices = _PRICES.get(re.sub(r"-\d{8}$", "", model))  # some names end in a date
+    model = re.sub(r"-\d{8}$", "", model)  # some names end in a date
+    prices = PRICES.get(model)
     if not prices:
         return None
     fresh, cached, written = (
         usage.get(name) or 0 for name in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
     )
-    if model == "claude-haiku-5-5" and fresh + cached + written > 100_000:
-        prices = _HAIKU_LONG
+    long_from, long_prices = LONG_PRICES.get(model, (0, prices))
+    if fresh + cached + written > long_from:
+        prices = long_prices
     tokens = fresh * prices[0] + (usage.get("output_tokens") or 0) * prices[1] + cached * prices[2] + written * prices[3]
     return tokens / 1_000_000
 

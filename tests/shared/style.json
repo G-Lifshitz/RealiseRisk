@@ -1,0 +1,54 @@
+[
+{"given": "", "gives": []},
+{"given": "I don't think it's going to rain, but let's bring a jacket anyway.", "gives": []},
+{
+ "given": "Let us delve into this pivotal topic — a seamless journey — in the realm of data — today.",
+ "gives": [
+  "Cluster of stock phrases often seen in AI text (weak evidence): 'delve', 'pivotal', 'seamless', 'in the realm of'",
+  "Frequent em dashes as well: 3 in 19 words (weak evidence)"
+ ]
+},
+{
+ "given": "As an AI language model, I can't say. Call [insert phone number].",
+ "gives": [
+  "Contains text that chatbots leave behind, unless it is quoted: 'as an ai language model', '[insert phone number]'"
+ ]
+},
+{"given": "We ran — all of us — to the shore — and swam.", "gives": []},
+{"given": "The pivotal game went to extra time, and we delve into it below.", "gives": []},
+{
+ "given": "Dear editor, I am writing with regard to the article about the bus line 14. Firstly, the article states that the line is not used by many persons. I do not agree with this. I take this bus every day since six years to go to my work in the hospital laundry, and at five in the morning it is always full. Secondly, there is no other bus at this hour. Furthermore, a taxi costs more than what I earn in one hour. It is important to note that the persons who use this bus do not have time to come to the meetings of the council. I would be thankful if you could write also about us.",
+ "gives": []
+},
+{
+ "given": "[Your friend’s name] and [insert \"today’s\" date] and [insert\ta\\b c​d😀] and [insert x]",
+ "gives": [
+  "Contains text that chatbots leave behind, unless it is quoted: \"[your friend's name]\", '[insert \"today\\'s\" date]'"
+ ]
+},
+{
+ "given": "As of my last knowledge update, as a large language model; AS AN AI MODEL. as an ai model",
+ "gives": [
+  "Contains text that chatbots leave behind, unless it is quoted: 'as of my last knowledge update', 'as a large language model', 'as an ai model'"
+ ]
+},
+{
+ "given": "Überpivotal pivotalé pivotal! In today’s fast-paced world it is worth noting that a game-changer, a game\nchanger, invaluable insights tailored to your rich tapestry. Embark on a testament to delving; seamlessly delved.",
+ "gives": [
+  "Cluster of stock phrases often seen in AI text (weak evidence): 'pivotal', \"in today's fast-paced\", 'it is worth noting that', 'game-changer', 'invaluable insights', 'tailored to your'"
+ ]
+},
+{
+ "given": "Pivotal DELVE seamless word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word — — —",
+ "gives": [
+  "Cluster of stock phrases often seen in AI text (weak evidence): 'pivotal', 'delve', 'seamless'"
+ ]
+},
+{
+ "given": "Pivotal DELVE seamless word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word — — —",
+ "gives": [
+  "Cluster of stock phrases often seen in AI text (weak evidence): 'pivotal', 'delve', 'seamless'",
+  "Frequent em dashes as well: 3 in 206 words (weak evidence)"
+ ]
+}
+]

@@ -52,6 +52,14 @@ def case_text(case: Case) -> str:
     return case.text.replace("{today}", str(today)).replace("{yesterday}", str(today - timedelta(days=1)))
 
 
+_ENGLISH = {"the", "and", "of", "is", "are", "it", "that", "this", "with", "for", "to", "about", "from"}
+
+
+def is_english(text: str) -> bool:
+    """Whether a text has at least two different small words of English. One can be a name or a quote."""
+    return len(_ENGLISH.intersection(re.findall(r"[a-z]+", text.lower()))) >= 2
+
+
 def check(case: Case, result: AnalyzeResponse, calls: int) -> List[Tuple[str, bool, str]]:
     """Returns (check, passed, what we got) for one case."""
     risk = result.overall_risk
@@ -60,7 +68,7 @@ def check(case: Case, result: AnalyzeResponse, calls: int) -> List[Tuple[str, bo
     checks = [
         (f"risk is {' or '.join(case.levels)}", risk.level in case.levels, f"{risk.level} ({risk.confidence:.2f})"),
         (f"{fewest} to {most} claims", fewest <= len(result.claims) <= most, str(len(result.claims))),
-        ("summary is in English", " the " in f" {result.summary.lower()} ", result.summary[:80]),
+        ("summary is in English", is_english(result.summary), result.summary[:80]),
         ("summary names no risk level", not re.search(r"\b(low|medium|high)[ -]risk\b", result.summary, re.I), ""),
         ("nothing copied from the examples", not any(name in everything for name in EXAMPLE_NAMES), ""),
         ("at most 3 model calls", calls <= 3, str(calls)),

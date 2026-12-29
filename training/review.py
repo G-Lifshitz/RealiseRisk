@@ -55,8 +55,20 @@ def check_review(row: Any, ids: List[str]) -> Dict[str, Any]:
     }
 
 
+def reviewed(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The items with your saved answers. An answer about an older draft doesn't count for a newer one."""
+    saved = store.latest(store.REVIEWS)
+    return [
+        {**item, "review": review if (review := saved.get(item["id"])) and same_draft(review, item) else None} for item in items
+    ]
+
+
+def same_draft(review: Dict[str, Any], draft: Dict[str, Any]) -> bool:
+    return review.get("prompt_version") == draft["prompt_version"]
+
+
 def handler(items: List[Dict[str, Any]], port: int) -> type[BaseHTTPRequestHandler]:
-    ids = [item["id"] for item in items]
+    versions = {item["id"]: item["prompt_version"] for item in items}
     hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
 
     class Handler(BaseHTTPRequestHandler):
@@ -78,9 +90,7 @@ def handler(items: List[Dict[str, Any]], port: int) -> type[BaseHTTPRequestHandl
             elif self.path == "/":
                 self.reply(200, PAGE.read_bytes(), "text/html")
             elif self.path == "/items":
-                saved = store.latest(store.REVIEWS)
-                body = [{**item, "review": saved.get(item["id"])} for item in items]
-                self.reply(200, json.dumps(body, ensure_ascii=False).encode())
+                self.reply(200, json.dumps(reviewed(items), ensure_ascii=False).encode())
             else:
                 self.reply(404, b"{}")
 
@@ -90,11 +100,11 @@ def handler(items: List[Dict[str, Any]], port: int) -> type[BaseHTTPRequestHandl
                 self.reply(403, b"{}")
                 return
             try:
-                row = check_review(json.loads(self.rfile.read(length)), ids)
+                row = check_review(json.loads(self.rfile.read(length)), list(versions))
             except ValueError as e:
                 self.reply(400, json.dumps({"error": str(e)}).encode())
                 return
-            store.append(store.REVIEWS, row)
+            store.append(store.REVIEWS, {**row, "prompt_version": versions[row["id"]]})
             self.reply(200, b"{}")
 
         def log_message(self, *args: Any) -> None:
@@ -115,7 +125,9 @@ def main() -> None:
         print("No drafts yet. Run training.draft first.")
         return
     keep = ("id", "text", "source", "url")
-    items = [{**{k: t[k] for k in keep}, "answer": drafts[t["id"]]["answer"]} for t in chosen]
+    items = [
+        {**{k: t[k] for k in keep}, **{k: drafts[t["id"]][k] for k in ("answer", "prompt_version")}} for t in chosen
+    ]
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(items, args.port))
     print(f"{len(items)} texts to review: http://127.0.0.1:{args.port}  (Ctrl+C to stop)", flush=True)
     try:

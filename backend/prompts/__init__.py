@@ -5,7 +5,7 @@ from .instructions import (
 from .request import Request, reading_message, retry_message, search_message
 
 # Raise this whenever the wording changes, so results and eval runs can be compared.
-PROMPT_VERSION = "3.3"
+PROMPT_VERSION = "3.4"
 
 __all__ = [
     "ANALYSIS_SYSTEM",

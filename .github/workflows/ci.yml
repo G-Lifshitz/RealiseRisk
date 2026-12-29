@@ -35,6 +35,10 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2] # half of the tests each
     defaults:
       run:
         working-directory: tests/browser
@@ -53,12 +57,12 @@ jobs:
       - run: pip install -r ../../backend/requirements.txt
       - run: npm ci
       - run: npm run setup
-      - run: npm test
+      - run: npm test -- --shard=${{ matrix.part }}/2
       - name: Keep screenshots of what failed
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-failures
+          name: browser-test-failures-${{ matrix.part }}
           path: tests/browser/test-results
           if-no-files-found: ignore
 

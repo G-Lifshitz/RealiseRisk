@@ -57,6 +57,15 @@ test('a quote is matched as plain text, not as a pattern', () => {
   assert.deepEqual(passages(withClaims('Is it (really) $5? Yes.', claim('(really) $5?'))), ['(really) $5?']);
 });
 
+test('marks cover whole words and numbers only', () => {
+  const doc = withClaims('We walk toward 120 people.', claim('20 people'));
+  assert.deepEqual([passages(doc), doc.loose.length], [[], 1]);
+  const { result } = sample('health-hoax');
+  const cue = text => buildDoc(text, { ...result, claims: [], manipulation_signals: { language_cues: ['Fear: "war"'] } });
+  assert.deepEqual(cue('We walk toward the coast.').marks, []);
+  assert.deepEqual(cue('We walk toward war.').marks.map(m => m.start), [15]);
+});
+
 test('notes use the numbers shown on screen', () => {
   const { text, result } = sample('health-hoax'); // C3 comes second in the text
   result.notes = 'Second check: C3 changed: too strong. C9 removed: not in the text.';

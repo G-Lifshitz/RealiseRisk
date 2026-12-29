@@ -1,4 +1,5 @@
 // Turns an API result into marks on the source text, and into plain words. No DOM in here.
+import { finderFor } from './words.js';
 
 const TYPE = {
   verifiable_fact: 'Checkable fact',
@@ -61,24 +62,17 @@ function cueName(signal, field) {
   return name && name.length <= 40 && name !== signal ? name : CUE_NAME[field];
 }
 
-function find(text, passage) {
-  const exact = text.indexOf(passage);
-  if (exact >= 0) return [exact, exact + passage.length];
-  const pattern = passage.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+').replace(/['\u2019]/g, "['\\u2019]");
-  const match = new RegExp(pattern, 'i').exec(text);
-  return match && [match.index, match.index + match[0].length];
-}
-
 /**
  * Place everything in a result on its source text.
  * marks: passages in reading order that never overlap, each { key, kind: 'claim' | 'pressure' | 'ai', type, start, end, ... }.
  * loose: claims that have no passage of their own, for example in a picture without words.
  */
 export function buildDoc(text, result) {
+  const find = finderFor(text);
   const placed = [];
   const loose = [];
   const claims = result.claims.map((claim, i) => {
-    const at = claim.quote ? find(text, claim.quote) : null;
+    const at = claim.quote ? find(claim.quote) : null;
     return { ...claim, kind: 'claim', type: claim.potential_harm, key: `C${i}`, also: [], start: at?.[0], end: at?.[1] };
   });
   let taken = 0;
@@ -95,7 +89,7 @@ export function buildDoc(text, result) {
 
   const marks = [...placed];
   const addCue = (kind, name, detail, passage) => {
-    const at = passage.length > 2 && find(text, passage);
+    const at = passage.length > 2 && find(passage);
     if (!at) return;
     const [start, end] = at;
     const over = marks.filter(m => start < m.end && end > m.start);

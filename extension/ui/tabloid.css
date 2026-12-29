@@ -1,0 +1,96 @@
+/* Tabloid: the page is a front page, and what you check is its headline. */
+[data-look=tabloid]{
+  --table:#fff; --paper:#fff; --between:#efefed; --lit:#ffe9ea; --ink:#111; --soft:#555; --unread:#767676; --margin:#555; --rule:#d0d0d0; --edge:#777;
+  --accent:#d8121f; --high:#c90f1c; --medium:#955c00; --low:#0a7340; --pressure:#955c00; --unknown:#555;
+  --go:#111; --on-go:#fff; --go-hover:#d8121f; --on-go-hover:#fff;
+  --logo:#fff; --logo-box:#fff; --logo-boxed:#d8121f;
+  --body:'Libre Franklin',system-ui,sans-serif; --read:var(--body); --head:'League Gothic','Oswald','Arial Narrow',sans-serif;
+  --title:63px;
+}
+[data-look=tabloid] .mast{background:var(--accent);color:#fff}
+[data-look=tabloid] :is(.this-page h2,.verdict h1,.drop b,.samples b,.go,.finding,.settings h3){font-family:var(--head);font-weight:400;text-transform:uppercase}
+[data-look=tabloid] .this-page h2{font-size:calc(var(--title)*var(--fit,1));line-height:.92;text-wrap:balance}
+[data-look=tabloid] :is(textarea,.linkfield)::placeholder{font:400 calc(var(--title)*.72)/1 var(--head);text-transform:uppercase}
+:is([data-look=tabloid] textarea,[data-look=tabloid] .linkfield)::placeholder{color:var(--ink);transition:color .2s}
+:is([data-look=tabloid] textarea,[data-look=tabloid] .linkfield):focus::placeholder{color:#a3a3a3}
+[data-look=tabloid] .linkfield{height:calc(var(--title)*.72 + 24px)}
+[data-look=tabloid] .drop b{font-size:40px;line-height:1}
+[data-look=tabloid] .go{font-size:34px;line-height:1;padding:14px 16px 13px}
+[data-look=tabloid] .kinds{display:flex;align-self:start}
+[data-look=tabloid] .kinds button{flex:1;padding:12px 4px 2px 14px;border-top:3px solid var(--ink);font-weight:600}
+[data-look=tabloid] .kinds button:hover{color:var(--accent)}
+[data-look=tabloid] .kinds button:not([hidden])~button:not([hidden]){border-left:1px solid var(--ink)}
+[data-look=tabloid] .kinds button:not([hidden]):not(button:not([hidden])~button){padding-left:0}
+[data-look=tabloid] .samples h2{font:600 16px/1.4 var(--body);border-top:3px solid var(--ink);padding-top:12px}
+[data-look=tabloid] .samples button{padding:12px 0}
+[data-look=tabloid] .samples button+button{border-top:1px solid var(--rule)}
+[data-look=tabloid] .samples b{font-size:30px;line-height:1;margin-bottom:4px}
+[data-look=tabloid] .samples button:hover b{color:var(--accent)}
+
+/* the wait: a red page, and cuttings that land on it */
+[data-look=tabloid] :is([data-state=waiting],[data-state=waiting] .strip){background:var(--accent);--paper:var(--accent);transition:background .2s}
+[data-look=tabloid] .status{font:400 var(--title)/.94 var(--head);text-transform:uppercase;text-wrap:balance}
+[data-look=tabloid] [data-state=waiting] :is(.status,.source-in,.link){color:#fff}
+[data-look=tabloid] [data-state=waiting] .settings{color:var(--ink);--paper:#fff}
+[data-look=tabloid] [data-state=waiting] .settings .link{color:var(--soft)}
+[data-look=tabloid] [data-state=waiting] .go:hover{background:#fff;color:#111}
+[data-look=tabloid] .show{position:relative;height:420px}
+.cutting{position:absolute;left:0;top:0;width:min(66%,320px);filter:drop-shadow(0 5px 7px rgba(0,0,0,.32));will-change:transform;pointer-events:none}
+.cutting .paper{background:#fff;color:#111;padding:16px 18px 18px;filter:brightness(calc(1 - var(--age)*.07));transition:filter .6s;overflow-wrap:anywhere}
+.cutting small{display:block;font:400 13px/1.2 var(--body);color:#555;margin-bottom:7px}
+.cutting b{display:block;font:400 33px/.96 var(--head);text-transform:uppercase}
+.cutting p{font:400 16px/1.45 var(--body)}
+.cutting i{display:block;height:5px;margin-top:12px;background:#c4c4c4}
+.cutting i.end{width:58%}
+.cutting b+i{margin-top:16px}
+.cutting .photo{aspect-ratio:3/2;background-size:200%;margin:-6px -8px -8px}
+
+/* the result: the first claim leads, the others share the page below it */
+[data-look=tabloid] .verdict h1{font-size:calc(var(--title)*1.2);line-height:.92}
+[data-look=tabloid] .verdict h1.high{color:var(--accent)}
+[data-look=tabloid] .verdict .conf{margin:4px 0 10px}
+[data-look=tabloid] .verdict .sum{margin-bottom:16px}
+[data-look=tabloid] [data-state=marking] .status{margin-bottom:14px}
+[data-look=tabloid] .listed{display:none}
+[data-look=tabloid] .tally{display:grid;grid-template-columns:1fr 1fr;row-gap:18px;border-top:3px solid var(--ink);padding-top:14px}
+[data-look=tabloid] .tally:empty{display:none}
+[data-look=tabloid] .tally li:first-child{grid-column:1/-1}
+[data-look=tabloid] .tally li:nth-child(even){padding-right:14px}
+[data-look=tabloid] .tally li:nth-child(odd):not(:first-child){padding-left:14px;border-left:1px solid var(--ink)}
+[data-look=tabloid] .tally .t{line-height:1.35;margin-bottom:7px}
+[data-look=tabloid] .tally li:first-child .t{font-size:18px;font-weight:600}
+[data-look=tabloid] .tally .found{display:table;background:#111;color:#fff;font:400 20px/1 var(--head);text-transform:uppercase;padding:4px 7px 3px;margin-bottom:8px}
+[data-look=tabloid] .tally li:first-child .found{font-size:26px;padding:5px 9px 4px}
+[data-look=tabloid] .tally .found.high{background:var(--accent)}
+[data-look=tabloid] .tally .found.medium{background:var(--medium)}
+[data-look=tabloid] .tally .found.low{background:var(--low)}
+[data-look=tabloid] .tally li:not(:first-child) .harm{flex-direction:column;align-items:flex-start;gap:4px}
+[data-look=tabloid] .looked{margin-top:14px}
+[data-look=tabloid] .sample-note{margin-top:6px}
+[data-look=tabloid] :is([data-state=marking],[data-state=results]) .strip{border-top:3px solid var(--ink)}
+[data-look=tabloid] .finding{font-size:30px;line-height:1}
+[data-look=tabloid] .settings h3{font-size:30px;line-height:1}
+@media (min-width:1100px){
+  [data-look=tabloid]{--title:104px}
+  [data-look=tabloid] .table[data-state=input]{padding-right:var(--side)}
+  [data-look=tabloid] .table[data-state=input] .mast{margin-right:calc(var(--side)*-1)}
+  [data-look=tabloid] .table[data-state=input] :is(.strip,.kinds){padding-inline:var(--side) 0}
+  [data-look=tabloid] .table[data-state=input] .samples{padding:40px 0}
+  [data-look=tabloid] .table[data-state=input] .part-in{padding-inline:var(--side) 32px}
+  [data-look=tabloid] textarea{min-height:max(calc(var(--lead)*6),38vh)}
+  [data-look=tabloid] .verdict{--title:62px}
+  [data-look=tabloid] :is([data-state=marking],[data-state=results]) .strip{border:solid var(--rule);border-width:0 1px}
+}
+@media (max-width:620px){
+  [data-look=tabloid] .show{height:300px}
+  .cutting{width:228px}
+  .cutting .paper{padding:12px 14px 14px}
+  .cutting b{font-size:27px}
+  .cutting p{font-size:14px}
+}
+.popup[data-look=tabloid] .table[data-state=input]{grid-template-rows:auto auto 0 1fr auto 0}
+.popup[data-look=tabloid] [data-state=input] .strip{display:flex;flex-direction:column}
+.popup[data-look=tabloid] [data-state=input] .actions{margin-top:auto}
+.popup[data-look=tabloid] .status{font-size:46px}
+.popup[data-look=tabloid] [data-state=waiting] .verdict{padding-bottom:4px}
+.popup[data-look=tabloid] .show{height:262px}

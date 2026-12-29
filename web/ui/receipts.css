@@ -1,0 +1,84 @@
+/* Receipts: the top bar is a printer, and everything comes out of it on paper. */
+[data-look=receipts]{
+  --table:#f5bf2b; --paper:#fff; --between:#ececea; --lit:#ffeeb8; --ink:#1a1a1a; --soft:#595959; --unread:#757575; --margin:#3b2f0c; --rule:#cfcfcf; --edge:#777;
+  --accent:#1a1a1a; --high:#b5121e; --medium:#855200; --low:#0b6238; --pressure:#855200; --unknown:#595959;
+  --go:#1a1a1a; --on-go:#fff; --go-hover:#3d3d3d; --on-go-hover:#fff;
+  --logo:#fff; --logo-box:#f5bf2b; --logo-boxed:#1a1a1a;
+  --body:'Spline Sans Mono',ui-monospace,monospace; --read:var(--body);
+}
+[data-look=receipts] body{font-size:15px;letter-spacing:-.01em}
+[data-look=receipts] .mast{background:#1a1a1a;color:#fff;position:relative;z-index:3;box-shadow:0 5px 0 #a87c0a}
+[data-look=receipts] .link:focus-visible{outline-offset:1px}
+
+/* paper: straight sides, and torn off along the bottom */
+[data-look=receipts] :is(.verdict,.strip){background:var(--paper);position:relative}
+[data-look=receipts] :is(.verdict,.strip)::after{content:'';position:absolute;inset:100% 0 auto;height:7px;margin-top:-.5px;background:conic-gradient(from -45deg at bottom,var(--paper) 90deg,transparent 0) 0 0/14px 7px}
+[data-look=receipts] .table>:is(.settings,.verdict,.strip){width:calc(100% - 36px);max-width:600px}
+[data-look=receipts] .strip{padding-inline:var(--pad)}
+[data-look=receipts] .verdict:not([hidden])+.strip{margin-top:30px}
+[data-look=receipts] .table{grid-template-rows:auto auto auto auto 1fr auto}
+[data-look=receipts] .kinds{display:flex;flex-wrap:wrap;gap:6px 24px;align-self:end;justify-content:space-between;padding-block:36px 20px}
+[data-look=receipts] .kinds button{padding:4px 0;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+[data-look=receipts] .kinds button:hover{text-decoration-thickness:2px}
+
+[data-look=receipts] .from{border-bottom:1.5px dashed var(--ink);padding-bottom:12px;margin-bottom:14px}
+[data-look=receipts] .this-page h2{font:700 calc(26px*var(--fit,1))/1.25 var(--body);letter-spacing:-.03em}
+[data-look=receipts] .drop b{font-size:19px}
+[data-look=receipts] .go{font-weight:700;font-size:17px;padding:15px 16px 16px}
+[data-look=receipts] .samples{color:var(--ink)}
+[data-look=receipts] .samples span{color:var(--margin)}
+[data-look=receipts] .samples h2{font:500 15px/1.4 var(--body);border-bottom:1.5px dashed var(--ink);padding-bottom:10px;margin-bottom:6px}
+[data-look=receipts] .samples button:hover b{text-decoration:underline;text-underline-offset:4px}
+
+/* the wait: the paper comes out line by line */
+[data-look=receipts] .status{font-weight:700;font-size:17px}
+[data-look=receipts] [data-state=waiting] .verdict{padding-bottom:14px}
+[data-look=receipts] [data-state=waiting] .verdict::after{display:none}
+[data-look=receipts] [data-state=waiting] .strip{margin-top:0!important;padding-top:0}
+[data-look=receipts] .show{height:360px;overflow:hidden;border-top:1.5px dashed var(--ink)}
+.printed .piece{padding:13px 0;border-bottom:1.5px dashed #b5b5b5;overflow-wrap:anywhere}
+.printed small{display:block;font-size:14px;color:var(--soft);margin-bottom:3px}
+.printed b{display:block;font-size:19px;line-height:1.3;letter-spacing:-.02em}
+.printed p{line-height:1.5}
+.printed i{display:block;height:2px;margin:9px 0;background:repeating-linear-gradient(90deg,#8a8a8a 0 7px,transparent 7px 12px)}
+.printed .photo{aspect-ratio:5/2;background-size:180%;filter:grayscale(1) contrast(1.5)}
+
+/* the result: the claims are listed, and the rating is the total */
+[data-look=receipts] .verdict{display:flex;flex-direction:column;align-items:stretch}
+[data-look=receipts] .said{display:none}
+[data-look=receipts] :is([data-state=marking],[data-state=results]) .verdict{animation:feed 1.1s steps(14) both;clip-path:inset(0 -1px -9px)}
+@keyframes feed{from{transform:translateY(-100%)}}
+[data-look=receipts] [data-state=marking] .status{margin-bottom:12px}
+[data-look=receipts] .tally li{padding:12px 0;border-bottom:1.5px dashed #b5b5b5}
+[data-look=receipts] .tally li:first-child{padding-top:0}
+[data-look=receipts] .tally .t{font-weight:500;line-height:1.42}
+[data-look=receipts] .tally button{display:flex;flex-direction:column}
+[data-look=receipts] .tally .found{order:2;margin-top:3px}
+[data-look=receipts] .tally .harm{order:1;margin-top:5px}
+[data-look=receipts] .listed{display:flex;gap:7px;align-items:baseline;color:var(--ink)}
+[data-look=receipts] .listed i{flex:1;border-bottom:1.5px dotted #888}
+[data-look=receipts] .found.high .listed b{background:#ffd84a;padding:0 5px}
+[data-look=receipts] .rating{order:2}
+[data-look=receipts] .verdict h1{display:flex;justify-content:space-between;gap:12px;font:700 23px/1.3 var(--body);letter-spacing:-.03em;padding-top:14px}
+[data-look=receipts] .verdict h1::before{content:'Total'/'';color:var(--ink)}
+[data-look=receipts] .verdict .conf{text-align:right}
+[data-look=receipts] .verdict .sum{margin-top:12px}
+[data-look=receipts] .looked{order:3;margin-top:12px}
+[data-look=receipts] .verdict .grow:last-child{order:4}
+[data-look=receipts] .sample-note{margin-top:8px}
+[data-look=receipts] .clip figure{clip-path:none!important}
+[data-look=receipts] .finding{font-weight:700;font-size:18px}
+@media (min-width:1100px){
+  [data-look=receipts]{--size:19px;--lead:39px}
+  [data-look=receipts] .table>.verdict{position:sticky;width:calc(100% - var(--side) - 36px);margin-right:36px!important;padding:28px 24px 26px}
+  [data-look=receipts] .table>:is(.settings,.strip){width:100%;max-width:none;margin-top:0!important}
+  [data-look=receipts] [data-state=waiting] .source.on{padding-top:26px}
+  [data-look=receipts] .table[data-state=input]{grid-template-columns:minmax(0,640px) minmax(260px,340px);justify-content:center;column-gap:64px;grid-template-rows:auto auto auto auto 1fr}
+  [data-look=receipts] .table[data-state=input]{grid-template-areas:'mast mast' 'settings samples' 'strip samples' 'kinds samples' '. samples'}
+  [data-look=receipts] .table[data-state=input] .mast{margin-inline:calc(50% - 50vw)}
+  [data-look=receipts] .table[data-state=input] .samples{padding:40px 0}
+  [data-look=receipts] .table[data-state=input] .kinds{justify-content:flex-start;padding-inline:var(--pad)}
+  [data-look=receipts] textarea{min-height:max(calc(var(--lead)*7),36vh)}
+}
+@media (max-width:620px){[data-look=receipts]{--size:15.5px;--lead:31px}[data-look=receipts] body{font-size:14px}}
+.popup[data-look=receipts] .show{height:290px}

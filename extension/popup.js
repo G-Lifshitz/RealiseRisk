@@ -40,10 +40,9 @@ const screen = mountProof(document.getElementById('app'), {
   analyze: analyzeWith(RealiseRiskSettings, 'extension', { pageHtml }),
   lookUp: checkWith(RealiseRiskSettings),
   settings: RealiseRiskSettings,
-  kind: pageUrl ? 'url' : 'text',
+  current: pageUrl ? { url: pageUrl, title: tab.title } : null,
   shortcuts: {
     text: { label: 'Use selected text', get: selectedText, from: pageUrl, empty: 'Select some text on the page first.' },
-    url: { label: 'Use this page', get: () => pageUrl, empty: "This page can't be checked by link." },
   },
 });
 
@@ -64,4 +63,3 @@ const { pending } = await chrome.storage.session.get('pending');
 await chrome.storage.session.remove('pending');
 if (pending?.kind === 'image') await fillImage(pending.value);
 else if (pending) screen.fill(pending.kind, pending.value, pageUrl);
-else if (pageUrl) screen.fill('url', pageUrl);

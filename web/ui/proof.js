@@ -1,22 +1,26 @@
 // The RealiseRisk screen, shared by the web app and the extension: input, reading, results and settings.
-import { checksSummary, checkStatus, ratingAfter, worthChecking } from './checks.js';
-import { articlePieces, linkPieces, picturePieces } from './cuttings.js';
+import { checksSummary, checkStatus, findingAmount, ratingAfter, worthChecking } from './checks.js';
+import { articlePieces, linkPieces, picturePieces, withoutSite } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
 import { Page } from './page.js';
+import { rng, strokesFor } from './pen.js';
 import { Pile } from './pile.js';
-import { rng, rule, strokesFor, wave } from './pen.js';
+import { Printer } from './printer.js';
 import { renderSettings } from './settings-panel.js';
 
 const KINDS = {
-  text: { label: 'Text', go: 'Check this text' },
-  url: { label: 'Link', go: 'Check this link' },
-  image: { label: 'Image', go: 'Check this image' },
+  page: { label: 'This page', go: 'Check this story' }, // the one the extension is opened on
+  text: { label: 'Paste text', go: 'Check this text' },
+  url: { label: 'Paste link', go: 'Check this link' },
+  image: { label: 'Add image', go: 'Check this image' },
 };
 const FIRST = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
 const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
+const TITLE_ROOM = 236; // pixels
+const siteOf = url => new URL(url).hostname.replace(/^www\./, '');
 
 /**
  * Build the screen inside `root`.
@@ -25,13 +29,14 @@ const PART = 'cubic-bezier(.4,0,.12,1)';
  * lookUp({ claim, sourceUrl, signal }): compares one claim with other sources and returns the API's result.
  * settings: the RealiseRiskSettings object.
  * samples: [{ label, about, text, result, checks }] that work without a backend.
- * shortcuts: { text | url: { label, get, from } } to fill a field from somewhere else, such as the current page.
+ * current: { url, title } of the page the reader is on, to check it with one click.
+ * shortcuts: { text: { label, get, from } } to fill a field from somewhere else, such as the current page.
  * Returns { fill(kind, value, from), warn(message) }. `from` is the address of the page a text was selected on.
  */
-export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, kind: firstKind = 'text' }) {
+export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, current = null }) {
   const $ = {};
   const named = (name, node) => ($[name] = node);
-  let kind = firstKind;
+  let kind = current ? 'page' : 'text';
   let state = 'input'; // 'input' | 'waiting' | 'marking' | 'results'
   let picture = null; // { file, url }
   let excerpt = null; // { text, from }, when the text was selected on a page
@@ -41,7 +46,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   let doc = null;
   let openKey = null;
   let ticked = new Set();
-  let pile; // of cuttings, while waiting
+  let show; // what moves while waiting: a Pile of cuttings or a Printer
+  let pieces; // what it shows
 
   // ── Screen ──
 
@@ -52,16 +58,16 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     else warn(shortcuts[name].empty);
   });
 
-  const kindSwitch = named('kinds', el('div', { class: 'kinds', role: 'radiogroup', 'aria-label': 'What to check' },
-    Object.entries(KINDS).map(([id, { label }]) => {
-      const button = el('button', { type: 'button', role: 'radio', textContent: label });
+  const kindSwitch = named('kinds', el('nav', { class: 'kinds', 'aria-label': 'Check something else' },
+    Object.entries(KINDS).filter(([id]) => current || id !== 'page').map(([id, { label }]) => {
+      const button = el('button', { type: 'button', textContent: label, onclick: () => setKind(id, { focus: true }) });
       button.dataset.kind = id;
       return button;
     })));
 
   const verdict = named('verdict', el('section', { class: 'verdict', hidden: true, 'aria-label': 'Result' },
     named('status', el('p', { class: 'status', role: 'status' })),
-    grow('rating', 'grow',
+    grow('rating', 'grow rating',
       named('headline', el('h1', { tabIndex: -1 })),
       named('confidence', el('p', { class: 'conf' })),
       named('summary', el('p', { class: 'sum' }))),
@@ -71,8 +77,12 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   const settingsPart = named('settings', el('section', { class: 'part settings', id: 'settings', 'aria-label': 'Settings' },
     el('div', {}, el('div', { class: 'part-in' },
-      el('header', {}, el('h3', { textContent: 'AI provider' }), link('Close', () => showSettings(false))),
+      el('header', {}, el('h3', { textContent: 'Settings' }), link('Close', () => showSettings(false))),
       named('settingsBody', el('div'))))));
+
+  const pagePane = current && named('pagePane', el('div', { class: 'this-page' },
+    el('p', { class: 'from', textContent: `You\u2019re reading ${siteOf(current.url)}` }),
+    named('title', el('h2', { dir: 'auto', textContent: withoutSite(current.title || '') || siteOf(current.url) }))));
 
   const textPane = named('textPane', el('div', {},
     named('text', el('textarea', {
@@ -84,7 +94,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('url', el('input', {
       class: 'linkfield', type: 'url', 'aria-label': 'Link to check', placeholder: 'Paste a link', spellcheck: false,
     })),
-    el('p', { class: 'pane-note' }, 'Articles, posts and videos. ', shortcut('url'))));
+    el('p', { class: 'pane-note', textContent: 'Articles, posts and videos.' })));
 
   const removeImage = link('Remove image', () => {
     setPicture(null);
@@ -100,12 +110,11 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('file', el('input', { type: 'file', accept: 'image/*', hidden: true }))));
 
   const strip = named('strip', el('main', { class: 'strip' },
-    settingsPart,
     el('div', { class: 'field' },
       grow('source', 'source', named('sourceLine', el('div', { class: 'source-in' }))),
       grow('missing', 'missing', named('missingList', el('ul'))),
-      el('div', { class: 'cell' }, textPane, urlPane, imagePane, named('lines', el('div', { class: 'lines' })),
-        named('pile', el('div', { class: 'pile', hidden: true, 'aria-hidden': 'true' })))),
+      el('div', { class: 'cell' }, pagePane, textPane, urlPane, imagePane, named('lines', el('div', { class: 'lines' })),
+        named('show', el('div', { class: 'show', hidden: true, 'aria-hidden': 'true' })))),
     named('actions', el('div', { class: 'actions' },
       named('go', el('button', { type: 'button', class: 'go' })),
       named('hint', el('span', { class: 'hint', role: 'status' })))),
@@ -130,27 +139,30 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     samples.map(sample => el('button', { type: 'button', onclick: () => trySample(sample) },
       el('b', { textContent: sample.label }), el('span', { textContent: sample.about })))));
 
-  root.replaceChildren(el('div', { class: 'table' },
-    el('div', { class: 'left' }, el('div', { class: 'brand' }, logo()), kindSwitch, verdict),
-    strip,
-    el('div', { class: 'right' }, tools, sampleList)));
+  const table = el('div', { class: 'table' },
+    el('header', { class: 'mast' }, logo(), tools), settingsPart, verdict, strip, kindSwitch, sampleList);
+  root.replaceChildren(table);
+
+  /** CSS lays the page out by this. */
+  function setState(next) {
+    state = next;
+    table.dataset.state = next;
+  }
 
   // ── Input ──
 
   function setKind(next, { focus = false } = {}) {
     kind = next;
-    $.kinds.querySelectorAll('button').forEach(button => {
-      const chosen = button.dataset.kind === kind;
-      button.setAttribute('aria-checked', chosen);
-      button.tabIndex = chosen ? 0 : -1;
-    });
+    $.kinds.querySelectorAll('button').forEach(button => { button.hidden = button.dataset.kind === kind; });
+    if (current) $.pagePane.hidden = kind !== 'page';
     $.textPane.hidden = kind !== 'text';
     $.urlPane.hidden = kind !== 'url';
     $.imagePane.hidden = kind !== 'image';
-    $.go.textContent = KINDS[kind].go;
+    $.go.textContent = kind === 'page' && settings.look.now === 'receipts' ? 'Get the receipts' : KINDS[kind].go;
     hint('');
-    if (focus && kind !== 'image') $[kind].focus({ preventScroll: true });
+    if (focus) ({ page: $.go, image: $.pick }[kind] || $[kind]).focus({ preventScroll: true });
     fitText();
+    fitTitle();
   }
 
   function fill(name, value, from) {
@@ -182,6 +194,15 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.text.style.height = `${$.text.scrollHeight}px`;
   }
 
+  /** A long title gets smaller type, so the button stays in view. */
+  function fitTitle() {
+    if (kind !== 'page') return;
+    for (const size of [1, 0.86, 0.74, 0.64, 0.55]) {
+      $.title.style.setProperty('--fit', size);
+      if ($.title.offsetHeight <= TITLE_ROOM) break;
+    }
+  }
+
   function hint(message, isWarning = false, ...extra) {
     $.hint.className = isWarning ? 'hint warn' : 'hint';
     $.hint.replaceChildren(message, ...extra);
@@ -194,6 +215,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   /** What to check, or null after telling the reader what is wrong with it. */
   function readInput() {
+    if (kind === 'page') return current.url;
     if (kind === 'text') {
       const value = $.text.value.trim();
       return value || warn('Paste some text first.', $.text);
@@ -219,10 +241,11 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       return;
     }
 
+    const isLink = kind === 'url' || kind === 'page';
     const id = ++run;
     const isCurrent = () => id === run;
     const pictureAt = kind === 'image' && $.picImage.getBoundingClientRect();
-    state = 'waiting';
+    setState('waiting');
     ticked = new Set();
     openKey = null;
     page = null;
@@ -236,27 +259,29 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.footnote.classList.remove('on');
     $.go.textContent = 'Stop';
     $.textPane.hidden = $.urlPane.hidden = $.imagePane.hidden = true;
+    if (current) $.pagePane.hidden = true;
     scrollTo({ top: 0 });
     showSource(value, pictureAt);
 
     const selectedOn = kind === 'text' && excerpt?.text === value ? excerpt.from : undefined;
-    const sourceUrl = kind === 'url' ? value : selectedOn;
+    const sourceUrl = isLink ? value : selectedOn;
     let result = sample?.result;
     if (!result) {
-      let isOpen = kind !== 'url';
-      const slow = tellProgress(isCurrent, () => (isOpen && kind === 'url' ? 'Reading' : FIRST[kind]));
-      pile = new Pile($.pile);
-      pile.use(kind === 'text' ? articlePieces(value, '', sourceUrl) : kind === 'url' ? linkPieces(value) : picturePieces(picture.url));
+      let isOpen = !isLink;
+      const slow = tellProgress(isCurrent, () => (isOpen && isLink ? 'Reading' : FIRST[isLink ? 'url' : kind]));
+      pieces = kind === 'text' ? articlePieces(value, '', sourceUrl) : isLink ? linkPieces(value) : picturePieces(picture.url);
+      startShow();
       request = new AbortController();
       try {
         const onText = (text, title) => {
           if (!isCurrent() || state !== 'waiting') return;
           isOpen = true;
           $.status.textContent = 'Reading';
-          pile.use(articlePieces(text, title, sourceUrl));
+          pieces = articlePieces(text, title, sourceUrl);
+          show.use(pieces);
         };
-        result = await analyze({ kind, value, sourceUrl, signal: request.signal, onText });
-        if (isCurrent()) await Promise.all([textFont(result.source_text), pile.clear()]);
+        result = await analyze({ kind: isLink ? 'url' : kind, value, sourceUrl, signal: request.signal, onText });
+        if (isCurrent()) await Promise.all([textFont(result.source_text), show.clear()]);
       } catch (e) {
         if (isCurrent()) {
           back();
@@ -269,7 +294,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     } else await textFont(value);
     if (!isCurrent()) return;
 
-    state = 'marking';
+    setState('marking');
     $.status.textContent = 'Marking';
     const text = kind === 'text' ? value : result.source_text || '';
     doc = { ...buildDoc(text, result), sample, kind, sourceUrl, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
@@ -292,6 +317,12 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     finish();
   }
 
+  function startShow() {
+    show?.remove();
+    show = settings.look.now === 'receipts' ? new Printer($.show) : new Pile($.show);
+    show.use(pieces);
+  }
+
   /** Line breaks depend on the font. Wait for it a little, and lay the page out again if it comes later. */
   function textFont(text) {
     let isLate = false;
@@ -310,7 +341,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   function showSource(value, pictureAt) {
     $.source.classList.toggle('on', kind !== 'text');
-    if (kind === 'url') $.sourceLine.replaceChildren(el('span', { textContent: value, title: value }));
+    if (kind === 'url' || kind === 'page') $.sourceLine.replaceChildren(el('span', { textContent: value, title: value }));
     if (kind !== 'image') return;
     const image = el('img', { src: picture.url, alt: 'The image you checked' });
     $.sourceLine.replaceChildren(image, 'Text found in this image');
@@ -347,9 +378,11 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   /** Put a claim in the list under the verdict. Its mark flies there from the text. */
   function addToTally(claim, animate = false) {
     const key = el('span', { class: `key ${claim.type}` }, pen(strokesFor(claim.type, 34, 8, rng(claim.number + 2))));
-    const label = el('span', { class: 't' }, el('b', { textContent: levelLabel(claim.type) }),
-      ` harm, ${typeLabel(claim).toLowerCase()}`, el('em'), el('span', { class: 'found' }));
-    const button = el('button', { type: 'button', 'aria-expanded': 'false', onclick: () => toggle(claim.key) }, key, label);
+    const words = el('span', { class: 't', dir: 'auto', textContent: claim.claim_text });
+    const label = el('span', { class: 'harm' }, key,
+      el('span', {}, `${levelLabel(claim.type)} harm, ${typeLabel(claim).toLowerCase()}`, el('em')));
+    const button = el('button', { type: 'button', 'aria-expanded': 'false', onclick: () => toggle(claim.key) },
+      el('span', { class: 'found' }), words, label);
     button.dataset.key = claim.key;
     $.tally.append(el('li', {}, button));
     const count = $.tally.childElementCount;
@@ -363,8 +396,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       { transform: `translate(${from.left - to.left}px, ${y}px) scaleX(${Math.min(6, from.width / 34)})`, transformOrigin: '0 0' },
       { transform: 'none', transformOrigin: '0 0' },
     ], { duration: 620, easing: 'cubic-bezier(.5,0,.15,1)' });
-    label.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-      { duration: 300, delay: 580, fill: 'backwards', easing: 'ease-out' });
+    words.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+      { duration: 380, delay: 260, fill: 'backwards', easing: 'ease-out' });
   }
 
   function showTicks(claim) {
@@ -408,7 +441,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     page.showCheck(claim);
     const { text, tone } = checkStatus(check);
     const found = $.tally.querySelector(`[data-key="${claim.key}"] .found`);
-    found.textContent = text;
+    const [name, amount] = check.state === 'done' ? findingAmount(check.result) : [text, ''];
+    // Each look shows one of the two.
+    found.replaceChildren(el('span', { class: 'said', textContent: text }),
+      el('span', { class: 'listed' }, el('span', { textContent: name }), el('i'), el('b', { textContent: amount })));
     found.className = `found ${tone}`;
     const checks = [...doc.checks.values()];
     $.looked.textContent = checksSummary(checks);
@@ -418,25 +454,23 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     showRating();
   }
 
-  function showRating(still) {
+  function showRating() {
     $.headline.textContent = headline(doc.risk);
-    $.headline.style.setProperty('--c', `var(--${doc.risk.level})`);
+    $.headline.className = doc.risk.level;
     $.confidence.textContent = confidence(doc.risk);
-    underline(doc.risk.level, still);
   }
 
   // ── Results ──
 
   function finish() {
     const { result } = doc;
-    state = 'results';
+    setState('results');
     page.enable();
     $.summary.textContent = result.summary;
     $.status.hidden = true;
     $.rating.classList.add('on');
     $.footnote.classList.toggle('on', Boolean(doc.sample));
     showRating();
-    page.sendCaretTo($.headline);
 
     const missing = missingFrom(doc, kind);
     $.missingList.replaceChildren(...missing.map(text => {
@@ -455,20 +489,6 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     lookUpClaims();
   }
 
-  function underline(level, still = prefersStill()) {
-    $.headline.querySelector('.pen')?.remove();
-    const width = $.headline.offsetWidth;
-    const paths = {
-      high: [wave(0, width, 0, rng(9))],
-      medium: [rule(0, width, -2, rng(4), 0.8), rule(4, width - 3, 4, rng(8), 0.8)],
-    }[level] || [rule(0, width, 0, rng(3), 1)];
-    const line = pen(paths);
-    $.headline.append(line);
-    line.querySelectorAll('path').forEach((path, i) => path.animate([{ strokeDashoffset: 1.06 }, { strokeDashoffset: 0 }], {
-      duration: still ? 1 : 520, delay: still ? 0 : 380 + i * 160, fill: 'both', easing: 'cubic-bezier(.4,0,.2,1)',
-    }));
-  }
-
   function toggle(key) {
     if (state !== 'results') return;
     openKey = openKey === key ? null : key;
@@ -482,8 +502,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const id = ++run;
     request?.abort();
     request = null;
-    pile?.remove();
-    state = 'input';
+    show?.remove();
+    setState('input');
     openKey = null;
     $.missing.classList.remove('on');
     $.source.classList.remove('on');
@@ -519,28 +539,16 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.settingsButton.setAttribute('aria-expanded', open);
     if (open) {
       hint('');
-      await renderSettings($.settingsBody, settings);
+      await renderSettings($.settingsBody, settings, () => textFont($.lines.textContent).then(changeLook));
       scrollTo({ top: 0, behavior: prefersStill() ? 'auto' : 'smooth' });
     } else if ($.settings.contains(document.activeElement)) $.settingsButton.focus({ preventScroll: true });
     $.settings.classList.toggle('on', open);
-    if (open) setTimeout(() => $.settings.querySelector('input:checked, .link')?.focus({ preventScroll: true }), 30);
+    if (open) setTimeout(() => $.settings.querySelector('input:checked')?.focus({ preventScroll: true }), 30);
   }
 
   // ── Events ──
 
   $.go.onclick = check;
-  $.kinds.addEventListener('click', e => {
-    const button = e.target.closest('button');
-    if (button) setKind(button.dataset.kind, { focus: true });
-  });
-  $.kinds.addEventListener('keydown', e => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const ids = Object.keys(KINDS);
-    setKind(ids[(ids.indexOf(kind) + step + ids.length) % ids.length]);
-    $.kinds.querySelector('[aria-checked=true]').focus();
-  });
   $.text.addEventListener('input', () => {
     fitText();
     hint('');
@@ -598,11 +606,17 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     e.preventDefault(); // Escape would also close the extension popup
   });
 
+  function changeLook() {
+    if (state === 'waiting' && !$.show.hidden) startShow();
+    if (state === 'input') setKind(kind);
+    layAgain();
+  }
+
   /** Break the lines again, for a new width or font. */
   function layAgain() {
     fitText();
-    drawKinds();
-    if (state === 'waiting') pile?.placeAgain();
+    fitTitle();
+    if (state === 'waiting') show?.placeAgain();
     if (!page) return;
     if (state === 'marking') run++; // stops the animation, and the results appear at once
     if (state === 'marking' || state === 'results') {
@@ -615,7 +629,6 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
         finish();
       } else {
         page.enable();
-        underline(doc.risk.level, true);
       }
       if (key) page.open(key);
     }
@@ -628,18 +641,11 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     layAgain();
   });
 
-  function drawKinds() {
-    $.kinds.querySelectorAll('button').forEach((button, i) => {
-      button.querySelector('.pen')?.remove();
-      button.append(pen([rule(0, button.offsetWidth, button.offsetHeight - 3, rng(5 + i), 1)]));
-    });
-  }
-
+  setState('input');
   setKind(kind);
-  drawKinds();
   document.fonts.ready.then(() => {
     fitText();
-    drawKinds();
+    fitTitle();
   });
   return { fill, warn };
 }

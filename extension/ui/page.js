@@ -369,23 +369,6 @@ export class Page {
     });
   }
 
-  /** The cursor leaves the text and writes the verdict. */
-  sendCaretTo(target) {
-    const { caret } = this;
-    if (caret.style.opacity !== '1' || prefersStill()) return void (caret.style.opacity = 0);
-    const a = caret.getBoundingClientRect();
-    const b = target.getBoundingClientRect();
-    const here = caret.style.transform;
-    const there = x => `translate(${b.left - a.left + x}px, ${b.top - a.top + 10}px) ${here}`;
-    caret.animate([
-      { transform: here, opacity: 1 },
-      { transform: there(0), opacity: 1, offset: 0.55, easing: 'cubic-bezier(.4,0,.3,1)' },
-      { transform: there(b.width), opacity: 1, offset: 0.97 },
-      { transform: there(b.width), opacity: 0 },
-    ], { duration: 950, easing: 'cubic-bezier(.5,0,.2,1)' });
-    caret.style.opacity = 0;
-  }
-
   /** Pull the marks back off the page. */
   erase(duration) {
     this.box.classList.remove('live', 'has-open', 'reading');
@@ -405,6 +388,7 @@ export class Page {
 
   /** Let readers open the marks. */
   enable() {
+    this.caret.style.opacity = 0;
     this.box.classList.remove('reading');
     this.box.classList.add('live');
     this.box.querySelectorAll('.m[role=button]').forEach(node => { node.tabIndex = 0; });

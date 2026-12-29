@@ -8,6 +8,7 @@ import logging
 import httpx
 import pytest
 
+from backend import app as app_module
 from backend.providers import ProviderError, usage
 from backend.providers import http as provider_http
 from backend.providers.anthropic import AnthropicClient
@@ -171,3 +172,31 @@ def test_a_failure_before_the_first_call_has_no_usage(client, provider):
     provider.reply({}, status=401)
     error = client.post("/analyze/text", json={"text": "Some text"}, headers=CLAUDE).json()["error"]
     assert error["code"] == "invalid_key" and error["details"] == {}
+
+
+# --- Not paying twice ---
+
+
+def ask_twice(path: str, body: dict) -> list:
+    """The same request again while the first one is still running."""
+    async def run() -> list:
+        server = httpx.ASGITransport(app=app_module.app, client=("127.0.0.1", 50000))
+        async with httpx.AsyncClient(transport=server, base_url="http://127.0.0.1", headers=CLAUDE) as http:
+            return await asyncio.gather(*(http.post(path, json=body) for _ in range(2)))
+
+    return [response.json() for response in asyncio.run(run())]
+
+
+def test_the_same_check_twice_at_once_is_paid_once(client, monkeypatch, analysis):
+    asked = []
+
+    async def answer_slowly(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        await asyncio.sleep(0.02)
+        return httpx.Response(200, json=answer(REVIEW if len(asked) == 2 else model_answer(analysis), input_tokens=10))
+
+    monkeypatch.setattr(provider_http, "transport", httpx.MockTransport(answer_slowly))
+    replies = ask_twice("/analyze/text", {"text": "A supplement cures diabetes in 7 days"})
+    assert len(asked) == 2  # one analysis and one review
+    assert sorted(reply["usage"]["calls"] for reply in replies) == [0, 2]
+    assert replies[0]["claims"] == replies[1]["claims"]

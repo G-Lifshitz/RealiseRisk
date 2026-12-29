@@ -1,6 +1,7 @@
 # backend/app.py
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -8,7 +9,8 @@ import logging
 import os
 import re
 import traceback
-from typing import Any, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, Optional
+from weakref import WeakValueDictionary
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -92,6 +94,20 @@ def _save(key: str, payload: Dict[str, Any]) -> None:
     cache.set(key, {**payload, "usage": Usage(cost_usd=0.0, from_earlier=True).model_dump()})
 
 
+_running: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()  # one lock per check, gone when nobody uses it
+
+
+async def _once(key: str, work: Callable[[], Awaitable[Any]]) -> Any:
+    """
+    The saved answer if there is one. When the same check is still running, wait for its answer instead of paying
+    twice: a check goes on when someone closes the extension, and they may open it again to ask for the same.
+    """
+    turn = _running.setdefault(key, asyncio.Lock())
+    async with turn:
+        saved = cache.get(key)
+        return saved if saved is not None else await work()
+
+
 async def _analyze(key: str, llm: ProviderClient, **kwargs: Any) -> JSONResponse:
     try:
         resp = await analyze_with_llm(llm=llm, **kwargs)
@@ -132,7 +148,7 @@ async def test_provider(request: Request) -> JSONResponse:
 
 
 @app.post("/analyze/text", response_model=AnalyzeReply)
-async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONResponse:
+async def analyze_text(request: Request, body: AnalyzeTextRequest) -> Any:
     rl = _rate_limit_or_429(request)
     if rl:
         return rl
@@ -142,12 +158,8 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
 
     llm = await _client(request)
     key = _cache_key("text", llm, {"text": body.text, "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
-
     _, heuristic_signals = run_heuristics(body.text)
-    return await _analyze(
+    return await _once(key, lambda: _analyze(
         key,
         llm=llm,
         content=body.text,
@@ -156,7 +168,7 @@ async def analyze_text(request: Request, body: AnalyzeTextRequest) -> JSONRespon
         date_present=False,
         source_type="text",
         heuristic_signals=heuristic_signals or None,
-    )
+    ))
 
 
 @app.post("/check", response_model=CheckResponse)
@@ -168,14 +180,17 @@ async def check_claim(request: Request, body: CheckRequest) -> JSONResponse:
 
     llm = await _client(request)
     key = _cache_key("check", llm, body.model_dump(exclude={"claim": {"claim_id"}}))
-    result = cache.get(key)
-    if result is None:
-        checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
-        checked.usage = llm.meter.used
-        result = checked.model_dump()
-        if checked.evidence:  # finding nothing may be a passing problem, so it should be possible to retry
-            _save(key, result)
+    result = await _once(key, lambda: _look_up(key, llm, body))
     return JSONResponse(content={**result, "claim_id": body.claim.claim_id})
+
+
+async def _look_up(key: str, llm: ProviderClient, body: CheckRequest) -> Dict[str, Any]:
+    checked = await cross_check(llm, body.claim, source_url=body.source_url, serpapi_key=_SERPAPI_KEY)
+    checked.usage = llm.meter.used
+    result = checked.model_dump()
+    if checked.evidence:  # finding nothing may be a passing problem, so it should be possible to retry
+        _save(key, result)
+    return result
 
 
 @app.post("/analyze/image", response_model=AnalyzeReply)
@@ -183,7 +198,7 @@ async def analyze_image(
     request: Request,
     file: UploadFile = File(...),
     metadata: Optional[str] = Form(None),
-) -> JSONResponse:
+) -> Any:
     rl = _rate_limit_or_429(request)
     if rl:
         return rl
@@ -203,7 +218,7 @@ async def analyze_image(
 
 
 @app.post("/analyze/image/bytes", response_model=AnalyzeReply)
-async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) -> JSONResponse:
+async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) -> Any:
     """Same as /analyze/image, for clients that send base64 JSON instead of a multipart form."""
     rl = _rate_limit_or_429(request)
     if rl:
@@ -223,12 +238,14 @@ async def analyze_image_bytes(request: Request, body: AnalyzeImageBytesRequest) 
 
 async def _analyze_image(
     llm: ProviderClient, image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]
-) -> JSONResponse:
+) -> Any:
     key = _cache_key("image", llm, {"image": sha256_hex(image_bytes), "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
+    return await _once(key, lambda: _describe_and_analyze(key, llm, image_bytes, filename, meta))
 
+
+async def _describe_and_analyze(
+    key: str, llm: ProviderClient, image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]
+) -> Any:
     description, vision_err = await describe_image(llm, image_bytes)
     if not description:
         return JSONResponse(
@@ -291,7 +308,7 @@ async def read_page(request: Request, body: PageRequest) -> Any:
 
 
 @app.post("/analyze/url", response_model=AnalyzeReply)
-async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse:
+async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> Any:
     rl = _rate_limit_or_429(request)
     if rl:
         return rl
@@ -302,10 +319,12 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
     llm = await _client(request)
     # The page behind a URL can change, but results are only kept in memory.
     key = _cache_key("url", llm, {"url": url, "html": body.html, "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
+    return await _once(key, lambda: _open_and_analyze(key, llm, request, url, body.html, meta))
 
+
+async def _open_and_analyze(
+    key: str, llm: ProviderClient, request: Request, url: str, html: Optional[str], meta: Dict[str, Any]
+) -> Any:
     video_error: Optional[ProviderError] = None
     if is_video_url(url):
         try:
@@ -325,7 +344,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
                 source_type="video_transcript",
             )
 
-    ex = await _read_link(request, url, body.html)
+    ex = await _read_link(request, url, html)
     if not ex.ok:
         if video_error:
             raise video_error

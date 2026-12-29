@@ -1442,5 +1442,57 @@
  "gives": {
   "problem": "scene: Field required"
  }
+},
+{
+ "given": {
+  "format": "sources",
+  "answer": {
+   "quotes": [
+    {
+     "source": "S1",
+     "quote": "x",
+     "note": "",
+     "stance": "supports"
+    }
+   ],
+   "summary": "",
+   "gaps": []
+  }
+ },
+ "gives": {
+  "value": {
+   "quotes": [
+    {
+     "source": "S1",
+     "quote": "x",
+     "note": "",
+     "stance": "supports"
+    }
+   ],
+   "summary": "",
+   "gaps": []
+  }
+ }
+},
+{
+ "given": {
+  "format": "sources",
+  "answer": {
+   "quotes": [
+    {
+     "source": "S1",
+     "quote": "x",
+     "stance": "for"
+    }
+   ],
+   "gaps": [
+    "a",
+    1
+   ]
+  }
+ },
+ "gives": {
+  "problem": "quotes.0.note: Field required; quotes.0.stance: Input should be 'supports', 'contradicts' or 'context'; summary: Field required; gaps.1: Input should be a valid string"
+ }
 }
 ]

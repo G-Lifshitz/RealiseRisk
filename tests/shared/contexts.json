@@ -1,0 +1,61 @@
+[
+{
+ "given": {
+  "text": "It is sold online. There is no evidence that this supplement cures diabetes in seven days, the agency said. Ask your doctor.",
+  "quote": "this supplement cures diabetes in seven days"
+ },
+ "gives": {
+  "before": "There is no evidence that ",
+  "after": ", the agency said."
+ }
+},
+{
+ "given": {
+  "text": "It is sold online. There is no evidence that this supplement cures diabetes in seven days, the agency said. Ask your doctor.",
+  "quote": "There is no evidence that this supplement cures diabetes in seven days, the agency said."
+ },
+ "gives": {
+  "before": "",
+  "after": ""
+ }
+},
+{"given": {"text": "Dr. Lee of the U.S. agency denied that tea cures flu.", "quote": "tea cures flu"}, "gives": {"before": "Dr. Lee of the U.S. agency denied that ", "after": "."}},
+{"given": {"text": "There is no proof\nthat tea cures flu.", "quote": "tea cures flu"}, "gives": {"before": "There is no proof that ", "after": "."}},
+{"given": {"text": "Tea news\nIt is false that tea cures flu.", "quote": "tea cures flu"}, "gives": {"before": "It is false that ", "after": "."}},
+{"given": {"text": "Nothing shows that tea:\n- tastes good\n- cures the flu", "quote": "cures the flu"}, "gives": {"before": "Nothing shows that tea: … - ", "after": ""}},
+{"given": {"text": "Tea is old. Is it true? No! He said tea cures flu.", "quote": "tea cures flu"}, "gives": {"before": "He said ", "after": "."}},
+{"given": {"text": "喝茶很好。没有证据表明茶可以治疗流感。", "quote": "茶可以治疗流感"}, "gives": {"before": "没有证据表明", "after": "。"}},
+{
+ "given": {
+  "text": "a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word tea cures flu or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not ",
+  "quote": "tea cures flu"
+ },
+ "gives": {
+  "before": "… a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word a word ",
+  "after": " or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not or not …"
+ }
+},
+{
+ "given": {
+  "text": "👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍 tea cures flu 👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍",
+  "quote": "tea cures flu"
+ },
+ "gives": {
+  "before": "…👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍 ",
+  "after": " 👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍…"
+ }
+},
+{"given": {"text": "Myths about tea:\n1. It cures flu\n2. it cures colds fast\n3. It is old", "quote": "it cures colds"}, "gives": {"before": "Myths about tea: … 2. ", "after": " fast"}},
+{
+ "given": {
+  "text": "He asked approx. 20 people in Sept. 2020. “It is new!” said the W.H.O. chief. iPhones came later…",
+  "quote": "said the W.H.O."
+ },
+ "gives": {
+  "before": "“It is new!” ",
+  "after": " chief. iPhones came later…"
+ }
+},
+{"given": {"text": "चाय अच्छी है। चाय से सर्दी ठीक होती है। यह पुरानी है।", "quote": "सर्दी ठीक"}, "gives": {"before": "चाय से ", "after": " होती है।"}},
+{"given": {"text": "No one\u001cknows if  tea cures flu.﻿ Next one.", "quote": "tea cures flu"}, "gives": {"before": "No one knows if ", "after": ".﻿ Next one."}}
+]

@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 from courlan import extract_domain
 
 from .cache import LRUCache
-from .grounding import normalize
+from .grounding import WORD_CHAR, normalize
 from .net import find_addresses, is_public
 from .providers.http import SSL_CTX
 
@@ -33,7 +33,7 @@ _articles = LRUCache(max_items=16)  # claims in one text often lead to the same 
 
 PASSAGE_CHARS = 450
 
-_WORD = re.compile(r"\w+")
+_WORD = re.compile(f"{WORD_CHAR}+")
 _SENTENCE = re.compile(r".+?(?:[.!?\u3002][\"'\u201d\u2019)]*(?:\s+|$)|$)", re.S)
 _WIKI_MARKS = re.compile(r"\[(?:edit(?: \| edit source)?|\d+|[a-z]|citation needed)\]")
 _WIKI_REFERENCES = re.compile(r"^- (?:\u2191|\d+ \d).*$", re.M)  # the list at the end of an article

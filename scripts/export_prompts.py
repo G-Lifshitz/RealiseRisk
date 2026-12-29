@@ -1,9 +1,9 @@
 """
 Copy what the extension needs to know from the backend: the instructions, the wording of messages, the formats of
-answers, the prices, and the words that show whether a quote was cut off from what changes its meaning. Python is the
-original. Run this after changing any of them:
+answers, the prices, the words that show whether a quote was cut off from what changes its meaning, and what kind of source
+a site is. Python is the original. Run this after changing any of them:
 
-    python scripts/export_prompts.py            # writes prompts.json, prices.json and cutoff_words.json in extension/
+    python scripts/export_prompts.py            # writes the four files that exported() names, in extension/
     python scripts/export_prompts.py --check    # changes nothing, and fails if a copy is out of date
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from typing import Any, Dict
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend import prompts, vision  # noqa: E402
+from backend import crosscheck, pages, prompts, vision  # noqa: E402
 from backend.cutoff_words import OTHERS, WORDS  # noqa: E402
 from backend.models import ImageDescription, ModelAnalysis, Review, SourceReading  # noqa: E402
 from backend.prompts.definitions import SOURCE_TYPE  # noqa: E402
@@ -62,7 +62,17 @@ def exported() -> Dict[str, Dict[str, Any]]:
             },
         },
         "prices.json": {"tokens": usage.PRICES, "long": usage.LONG_PRICES, "search": usage.SEARCH_PRICE},
-        "cutoff_words.json": {"words": WORDS, "others": OTHERS},  # for look-ups, which the extension doesn't have yet
+        "cutoff_words.json": {"words": WORDS, "others": OTHERS},
+        "sites.json": {
+            "posts": crosscheck._POSTS,
+            "kinds": {
+                "fact_check": crosscheck._FACT_CHECKERS,
+                "research": crosscheck._RESEARCH,
+                "official": crosscheck._OFFICIAL,
+                "reference": crosscheck._REFERENCE,
+            },
+            "common_words": sorted(pages._COMMON),
+        },
     }
 
 

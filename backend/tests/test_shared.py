@@ -13,9 +13,11 @@ import json
 import re
 import sys
 from contextlib import ExitStack
+from dataclasses import replace
 from datetime import date
+from ipaddress import ip_address
 from pathlib import Path
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, ContextManager, Dict, Iterator, List
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -23,24 +25,29 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import app as app_module
-from backend import bylines
+from backend import bylines, pages, search
 from backend.ai_detect import run_heuristics
 from backend.analysis import apply_review, cut_at_sentence
 from backend.cache import LRUCache
+from backend.crosscheck import is_post, kind_of, minimum_risk, weigh
+from backend.cutoffs import language_of, stands
 from backend.extract import ExtractResult
 from backend.grounding import QuoteFinder
-from backend.models import AnalyzeResponse, ImageDescription, ModelAnalysis, Review
+from backend.models import AnalyzeResponse, ClaimToCheck, Evidence, ImageDescription, ModelAnalysis, Review, SourceReading
+from backend.pages import coverage, excerpt, is_about, key_terms, site_of
 from backend.prompts import (
-    ANALYSIS_SYSTEM, REVIEW_SYSTEM, VISION_SYSTEM, Request, reading_message, retry_message, search_message,
+    ANALYSIS_SYSTEM, READING_SYSTEM, REVIEW_SYSTEM, VISION_SYSTEM, Request, reading_message, retry_message, search_message,
 )
 from backend.providers import http as provider_http
+from backend.providers.registry import PROVIDERS
 from backend.providers.usage import cost_of
 from backend.ratelimit import TokenBucketLimiter
 from backend.structured import parse_json
 
 FOLDER = Path(__file__).parents[2] / "tests" / "shared"
-FORMATS = {"analysis": ModelAnalysis, "review": Review, "image": ImageDescription}
-STEPS = {"analysis": ANALYSIS_SYSTEM, "review": REVIEW_SYSTEM, "image": VISION_SYSTEM}
+FORMATS = {"analysis": ModelAnalysis, "review": Review, "image": ImageDescription, "sources": SourceReading}
+STEPS = {"analysis": ANALYSIS_SYSTEM, "review": REVIEW_SYSTEM, "image": VISION_SYSTEM, "sources": READING_SYSTEM}
+KEY = {"X-AI-Provider": "anthropic", "X-AI-Key": "fake-key", "X-AI-Model": "claude-opus-5-6"}
 
 
 def message(given: Dict[str, Any]) -> str:
@@ -61,6 +68,32 @@ def message(given: Dict[str, Any]) -> str:
 
 def quote(given: Dict[str, Any]) -> Any:
     return QuoteFinder(given["text"]).find(given["quote"])
+
+
+def context(given: Dict[str, Any]) -> Dict[str, str]:
+    finder = QuoteFinder(given["text"])
+    before, after = finder.around(*finder.locate(given["quote"]))
+    return {"before": before, "after": after}
+
+
+def cutoff(given: Dict[str, Any]) -> bool:
+    before, rest = given["sentence"].split("[")
+    return stands(before, *rest.split("]"), given["language"])
+
+
+def excerpt_for(given: Dict[str, Any]) -> Dict[str, Any]:
+    text, subjects = given["text"], given["subjects"]
+    return {
+        "about": is_about(text, subjects), "coverage": round(coverage(text, subjects[0]), 6),
+        "excerpt": excerpt(text, key_terms(subjects), given["limit"]),
+    }
+
+
+def verdict(given: Dict[str, Any]) -> Dict[str, Any]:
+    evidence = [Evidence(url="", title="", quote="", note="", **{"kind": "other", **item}) for item in given["evidence"]]
+    claim = ClaimToCheck(claim_text="A claim.", potential_harm=given["harm"])
+    finding = weigh(evidence)
+    return {"finding": finding, "minimum_risk": minimum_risk(claim, evidence, finding)}
 
 
 def answer(given: Dict[str, Any]) -> Dict[str, Any]:
@@ -98,11 +131,8 @@ def cost(given: Dict[str, Any]) -> Any:
     return cost_of(given["model"], given["usage"])
 
 
-def check(given: Dict[str, Any]) -> Dict[str, Any]:
-    """A whole check, with a stand-in for Claude that gives `answers` in turn."""
-    replies = iter(given["answers"])
-    asked: List[Dict[str, str]] = []
-
+def stand_in(replies: Iterator[Dict[str, Any]], asked: List[Dict[str, str]]) -> httpx.MockTransport:
+    """Claude, giving these replies in turn and writing down what it was asked."""
     def claude(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         system = body["system"] if isinstance(body["system"], str) else body["system"][0]["text"]
@@ -111,36 +141,80 @@ def check(given: Dict[str, Any]) -> Dict[str, Any]:
         reply = next(replies)
         return httpx.Response(reply.get("status", 200), json=reply["body"], headers={"retry-after": "0"})
 
+    return httpx.MockTransport(claude)
+
+
+def post(path: str, body: Dict[str, Any], given: Dict[str, Any], *patches: ContextManager[Any]) -> Dict[str, Any]:
+    """What the backend answers, and what it asked Claude."""
+    replies = iter(given["answers"])
+    asked: List[Dict[str, str]] = []
+    with ExitStack() as stack:
+        for change in (
+            patch.object(provider_http, "transport", stand_in(replies, asked)),
+            patch.object(app_module, "cache", LRUCache(max_items=16)),
+            patch.object(app_module, "pages", LRUCache(max_items=16)),
+            patch.object(app_module, "limiter", TokenBucketLimiter(rate_per_sec=1, burst=1000)),
+            *patches,
+        ):
+            stack.enter_context(change)
+        reply = TestClient(app_module.app, client=("127.0.0.1", 50000)).post(path, json=body, headers=KEY).json()
+    assert next(replies, None) is None, "Some answers were never asked for"
+    if "error" in reply:
+        reply = {"error": reply["error"]["code"], "usage": reply["error"]["details"].get("usage")}
+    return {"asked": asked, "result": reply}
+
+
+def check(given: Dict[str, Any]) -> Dict[str, Any]:
+    """A whole check of a text, page or image."""
     about = given.get("page") or {}
     page = ExtractResult(
         ok=True, text=about.get("text", ""), title=about.get("title"),
         byline_present=about.get("bylinePresent"), date_present=about.get("datePresent"),
     )
-    with ExitStack() as stack:
-        for target, name, value in (
-            (provider_http, "transport", httpx.MockTransport(claude)),
-            (app_module, "cache", LRUCache(max_items=16)),
-            (app_module, "pages", LRUCache(max_items=16)),
-            (app_module, "limiter", TokenBucketLimiter(rate_per_sec=1, burst=1000)),
-            (app_module, "fetch_and_extract", AsyncMock(return_value=page)),
-        ):
-            stack.enter_context(patch.object(target, name, value))
-        client = TestClient(app_module.app, client=("127.0.0.1", 50000))
-        if about:
-            path, body = "url", {"url": about["url"]}
-        elif "image" in given:
-            data = base64.b64encode(given["image"]["data"].encode()).decode()
-            path, body = "image/bytes", {"base64": data, "filename": given["image"]["filename"]}
+    if about:
+        path, body = "url", {"url": about["url"]}
+    elif "image" in given:
+        data = base64.b64encode(given["image"]["data"].encode()).decode()
+        path, body = "image/bytes", {"base64": data, "filename": given["image"]["filename"]}
+    else:
+        path, body = "text", {"text": given["text"] * given.get("times", 1)}
+    return post(f"/analyze/{path}", body, given, patch.object(app_module, "fetch_and_extract", AsyncMock(return_value=page)))
+
+
+def lookup(given: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    A whole look-up, without a web search of the AI provider. `titles`: what Wikipedia finds. `articles`: their texts.
+    `reviews`: what Europe PMC finds. Null stands for a service that is broken, or an article that can't be opened.
+    """
+    def internet(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "www.ebi.ac.uk":
+            found = given["reviews"]
+            answer = found and httpx.Response(200, json={"resultList": {"result": found["found"]}})
+        elif request.url.path == "/w/api.php":
+            found = given["titles"]
+            titles = (found or {}).get(request.url.params["srsearch"], [])
+            answer = None if found is None else httpx.Response(200, json={"query": {"search": [{"title": t} for t in titles]}})
         else:
-            path, body = "text", {"text": given["text"] * given.get("times", 1)}
-        reply = client.post(
-            f"/analyze/{path}", json=body,
-            headers={"X-AI-Provider": "anthropic", "X-AI-Key": "fake-key", "X-AI-Model": "claude-opus-5-6"},
-        ).json()
-    assert next(replies, None) is None, "Some answers were never asked for"
-    if "error" in reply:
-        reply = {"error": reply["error"]["code"], "usage": reply["error"]["details"].get("usage")}
-    return {"asked": asked, "result": reply}
+            title = request.url.path.removeprefix("/wiki/").replace("_", " ")
+            found = given["articles"][title]
+            lines = "".join(f"<p>{line}</p>" for line in (found or "").split("\n"))
+            answer = found and httpx.Response(200, html=f"<html><head><title>{title} - Wikipedia</title></head><body>{lines}</body></html>")
+        return answer or httpx.Response(503)
+
+    transport = httpx.MockTransport(internet)
+    result = post(
+        "/check", {"claim": given["claim"], "source_url": given.get("sourceUrl")}, given,
+        patch.object(search, "transport", transport),
+        patch.object(search, "_titles", LRUCache(max_items=9)),
+        patch.object(search, "RETRY_DELAY_S", 0),
+        patch.object(pages, "transport", transport),
+        patch.object(pages, "_articles", LRUCache(max_items=9)),
+        patch.object(pages, "find_addresses", AsyncMock(return_value=[ip_address("93.184.215.14")])),
+        patch.dict(PROVIDERS, anthropic=replace(PROVIDERS["anthropic"], web_search=False)),
+    )
+    if "checked_on" in result["result"]:
+        result["result"]["checked_on"] = "TODAY"
+    return result
 
 
 def tidy(text: str) -> str:
@@ -162,6 +236,13 @@ EXAMPLES: Dict[str, Callable[[Any], Any]] = {
     "cuts": lambda given: cut_at_sentence(given["text"], given["limit"]),
     "costs": cost,
     "checks": check,
+    "contexts": context,
+    "cutoffs": cutoff,
+    "languages": language_of,
+    "sites": lambda given: {"site": site_of(given), "kind": kind_of(given), "isPost": is_post(given)},
+    "excerpts": excerpt_for,
+    "verdicts": verdict,
+    "lookups": lookup,
 }
 
 

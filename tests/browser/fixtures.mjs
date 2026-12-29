@@ -1,0 +1,152 @@
+// Starts the real backend with stand_in.py and opens the extension or the web app in a fresh browser profile.
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import net from 'node:net';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { test as base, chromium, expect } from '@playwright/test';
+
+const at = path => fileURLToPath(new URL(path, import.meta.url));
+const EXTENSION = at('../../extension');
+const VENV = at('../../.venv/bin/python');
+const PYTHON = process.env.PYTHON || (existsSync(VENV) ? VENV : 'python3');
+
+export const ANSWERS = JSON.parse(readFileSync(at('answers.json'), 'utf8'));
+export { expect };
+
+/** One backend per worker, on ports of its own. */
+async function startBackend() {
+  const child = spawn(PYTHON, [at('stand_in.py')], { env: { ...process.env, PYTHONUNBUFFERED: '1' } });
+  let log = '';
+  child.stderr.on('data', data => { log += data; });
+  const lines = createInterface(child.stdout);
+  const ports = await new Promise((resolve, reject) => {
+    lines.once('line', line => resolve(JSON.parse(line)));
+    child.once('error', reject);
+    child.once('exit', code => reject(new Error(`The backend stopped (${code}).\n${log}`)));
+  });
+  lines.on('line', line => { log += `${line}\n`; });
+  const control = async (name, method = 'POST') => {
+    const res = await fetch(`http://127.0.0.1:${ports.site}/stand-in/${name}`, { method });
+    if (!res.ok) throw new Error(`/stand-in/${name} answered ${res.status}`);
+    return res;
+  };
+  return {
+    site: `http://127.0.0.1:${ports.site}`,
+    ports,
+    log: () => log,
+    release: () => control('release'),
+    seen: () => control('seen', 'GET').then(res => res.json()),
+    reset: () => control('reset').then(() => { log = ''; }),
+    stop: () => child.stdin.end(),
+  };
+}
+
+/** What the browser finds at 127.0.0.1:8000. It can lead to the backend, to something else, or to nothing at all. */
+async function openDoor() {
+  const sockets = new Set();
+  let target;
+  const server = net.createServer(socket => {
+    const onward = net.connect(target, '127.0.0.1');
+    for (const [one, other] of [[socket, onward], [onward, socket]]) {
+      sockets.add(one);
+      one.pipe(other);
+      one.on('error', () => other.destroy());
+      one.on('close', () => { sockets.delete(one); other.destroy(); });
+    }
+  });
+  const listen = port => new Promise(done => { server.listen(port, '127.0.0.1', done); });
+  await listen(0);
+  const { port } = server.address();
+  return {
+    port,
+    async to(next) {
+      sockets.forEach(socket => socket.destroy());
+      if (server.listening) await new Promise(done => { server.close(done); });
+      target = next;
+      if (target) await listen(port);
+    },
+  };
+}
+
+async function ready(page) {
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+  return page;
+}
+
+export const test = base.extend({
+  app: ['web', { option: true, scope: 'worker' }],
+  size: [null, { option: true, scope: 'worker' }],
+  still: [false, { option: true, scope: 'worker' }],
+
+  running: [async ({}, use) => {
+    const backend = await startBackend();
+    const door = await openDoor();
+    await use({ backend, door });
+    await door.to(null);
+    backend.stop();
+  }, { scope: 'worker' }],
+
+  /** The backend, clean for each test. door.to(null) makes it unreachable. */
+  door: async ({ running }, use) => {
+    await running.door.to(running.backend.ports.api);
+    await use(running.door);
+  },
+  backend: async ({ running, door }, use, testInfo) => {
+    const { backend } = running;
+    await backend.reset();
+    await use(backend);
+    const { problems } = await backend.seen();
+    if (testInfo.status !== testInfo.expectedStatus) await testInfo.attach('backend log', { body: backend.log() });
+    expect(problems, 'Something the stand-in does not allow').toEqual([]);
+  },
+
+  /** A new browser profile that sees nothing but this computer. The extension is loaded exactly as it ships. */
+  context: async ({ backend, door, app, size, still }, use) => {
+    const { site } = backend.ports;
+    const rules = [
+      `MAP 127.0.0.1:8000 127.0.0.1:${door.port}`, `MAP localhost:5500 127.0.0.1:${site}`,
+      `MAP news.example:80 127.0.0.1:${site}`, 'MAP * ~NOTFOUND',
+    ];
+    const context = await chromium.launchPersistentContext('', {
+      channel: 'chromium',
+      headless: true,
+      viewport: size,
+      reducedMotion: still ? 'reduce' : 'no-preference',
+      args: [
+        `--host-resolver-rules=${rules.join(', ')}`,
+        ...(app === 'extension' ? [
+          `--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, '--enable-unsafe-extension-debugging',
+        ] : []),
+      ],
+    });
+    const errors = [];
+    context.on('weberror', error => errors.push(error.error().stack));
+    await use(context);
+    await context.close();
+    expect(errors, 'Errors in the page').toEqual([]);
+  },
+  page: async ({ context }, use) => use(context.pages()[0]),
+
+  /**
+   * Opens the app and returns its page. The extension opens as its real popup, by its button in the toolbar, on top of
+   * the page at `path`. `prepare(page)` can do something on that page first.
+   */
+  open: async ({ context, page, app }, use) => {
+    await use(async ({ path = '/story', prepare } = {}) => {
+      if (app === 'web') {
+        await page.goto('http://localhost:5500/');
+        return ready(page);
+      }
+      await page.goto(`http://news.example${path}`);
+      await prepare?.(page);
+      const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+      const browser = await context.browser().newBrowserCDPSession();
+      const { targetInfos } = await browser.send('Target.getTargets', { filter: [{ type: 'tab' }] });
+      const { targetId } = targetInfos.find(({ url }) => url.startsWith('http://news.example'));
+      const popup = context.waitForEvent('page');
+      await browser.send('Extensions.triggerAction', { id: new URL(worker.url()).hostname, targetId });
+      return ready(await popup);
+    });
+  },
+});

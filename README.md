@@ -170,10 +170,20 @@ curl -X POST http://localhost:8000/analyze/text \
 ```bash
 pip install -r backend/requirements-dev.txt
 pytest                        # no API key needed
-ruff check backend scripts training
+ruff check backend scripts tests training
 node --test "tests/ui/*.test.mjs"  # needs Node 22 or newer
 cd mobile && npx tsc --noEmit && npm run lint
 ```
+
+The browser tests open the real extension and web app in an invisible Chromium, with the real backend behind them. Only the internet is replaced, AI provider included, so they need no key and cost nothing:
+
+```bash
+cd tests/browser
+npm install && npm run setup  # once. Downloads Chromium
+npm test                      # or one part, such as: npm test -- --project=extension
+```
+
+They use the Python in `.venv`, or the one in `PYTHON`, and ports of their own, so a backend that is already running is left alone. Screenshots of failed tests are in `tests/browser/test-results`.
 
 The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies.
 
@@ -184,7 +194,7 @@ web/         Web app, shared interface and sample results
 mobile/      Expo / React Native app
 training/    Experiment: data for training a small model of our own
 scripts/     Manual API client and the script that copies the shared interface
-tests/       Tests for the shared interface
+tests/       Tests for the shared interface, and browser tests for both apps
 ```
 
 ## License

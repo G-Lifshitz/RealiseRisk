@@ -25,6 +25,7 @@ from . import store
 from .ollama import OllamaClient
 
 TEACHER = "gemma4:26b"
+ATTEMPTS = 3  # an answer that never ends is chance, and usually fine the next time
 
 # Lines that analysis.py adds for readers. They describe the run, so a model must not learn to write them.
 _ADDED = {
@@ -37,6 +38,9 @@ _ADDED = {
 _QUOTED = re.compile(r"\"([^\"]+)\"|\u201c([^\u201d]+)\u201d|(?:(?<=[\s:(])|^)'([^']+)'(?=$|[\s,.;)])")
 MAX_CONFIDENCE = 0.95  # the instructions define nothing above it
 _LEVEL_NAMED = re.compile(r"\b(low|medium|high)[ -]risk\b", re.IGNORECASE)
+
+# The second check sometimes explains itself to the first one, which means nothing to someone reading the report.
+_BEHIND_THE_SCENES = re.compile(r"\b(?:first|second) (?:reader|check|analysis)\b", re.IGNORECASE)
 
 
 def quoted(signal: str) -> List[str]:
@@ -94,6 +98,8 @@ def find_problems(answer: Dict[str, Any], text: str) -> List[str]:
     if len(re.findall(r"[a-zA-Z]", answer["summary"])) < len(answer["summary"]) // 2:
         problems.append("the summary is not in English")
     everything = str(answer)
+    if _BEHIND_THE_SCENES.search(everything) and not _BEHIND_THE_SCENES.search(text):
+        problems.append("it talks about the first reader")
     if any(name in everything and name not in text for name in EXAMPLE_NAMES):
         problems.append("something was copied from the examples in the instructions")
     if len(answer["claims"]) > 8:
@@ -105,13 +111,16 @@ async def draft(llm: LLMClient, text: Dict[str, Any]) -> Dict[str, Any]:
     row = {"id": text["id"], "model": llm.model, "prompt_version": PROMPT_VERSION}
     signals = run_heuristics(text["text"])[1]
     started = time.monotonic()
-    try:
-        result = await analyze_with_llm(
-            llm=llm, content=text["text"], metadata={}, byline_present=False, date_present=False,
-            source_type=text["source_type"], heuristic_signals=signals,
-        )
-    except ProviderError as e:
-        return {**row, "answer": None, "problems": [e.message], "seconds": round(time.monotonic() - started, 1)}
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            result = await analyze_with_llm(
+                llm=llm, content=text["text"], metadata={}, byline_present=False, date_present=False,
+                source_type=text["source_type"], heuristic_signals=signals,
+            )
+            break
+        except ProviderError as e:
+            if e.code != "truncated" or attempt == ATTEMPTS:
+                return {**row, "answer": None, "problems": [e.message], "seconds": round(time.monotonic() - started, 1)}
     row["seconds"] = round(time.monotonic() - started, 1)
     if result.ai_generated is None:  # only when analysis.py gave up
         return {**row, "answer": None, "problems": [f"no usable answer: {result.notes}"]}

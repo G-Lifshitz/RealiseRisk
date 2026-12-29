@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Tuple
 from backend.grounding import QuoteFinder
 
 from . import store
-from .draft import quoted
+from .draft import find_problems, quoted
 
 # Decided before any draft was reviewed. Below this, better drafts matter more than more of them.
 ENOUGH_GOOD = 0.8  # share of reviewed drafts that are usable, as they are or after small fixes
@@ -52,6 +52,9 @@ def span_agreement(pairs: List[Pair]) -> Tuple[int, int]:
 def main() -> None:
     texts = {t["id"]: t for t in store.read(store.TEXTS)}
     drafts = {k: d for k, d in store.latest(store.DRAFTS).items() if k in texts}
+    for key, row in drafts.items():  # drafts from before a check was added get it too
+        if row["answer"]:
+            row["problems"] = sorted({*row["problems"], *find_problems(row["answer"], texts[key]["text"])})
     pairs = [(texts[k], d["answer"]) for k, d in drafts.items() if d["answer"]]
     print(f"Drafts: {share(len(pairs), len(texts))} texts have one")
     print(f"Passed every automatic check: {share(sum(not d['problems'] for d in drafts.values()), len(drafts))}")

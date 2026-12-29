@@ -82,6 +82,12 @@ def test_failed_drafts_have_no_answer() -> None:
     assert unusable["answer"] is None and "no usable answer" in unusable["problems"][0]
 
 
+def test_an_answer_that_never_ends_is_tried_again() -> None:
+    endless = ProviderError("truncated", "The answer was cut off.")
+    assert make_draft(endless, endless, model_answer(), REVIEW)["answer"]
+    assert make_draft(endless, endless, endless)["answer"] is None
+
+
 def test_a_draft_without_a_second_check_is_marked() -> None:
     assert make_draft(model_answer(), ProviderError("x", "gone"))["problems"] == ["no second check"]
 
@@ -91,6 +97,7 @@ def test_a_draft_without_a_second_check_is_marked() -> None:
     (lambda a: a["claims"][0].update(quote="not there"), "a claim quote is not"),
     (lambda a: a.update(summary="This is a high-risk advert for a supplement."), "names the risk level"),
     (lambda a: a.update(summary="פרסומת לתוסף תזונה שמבטיח ריפוי"), "not in English"),
+    (lambda a: a["overall_risk"]["rationale"].append("The first reader rated it medium."), "talks about the first reader"),
     (lambda a: a.update(notes="As in Oskel Bay"), "copied from the examples"),
 ])
 def test_problems_code_can_see(change, problem: str) -> None:

@@ -169,7 +169,7 @@ curl -X POST http://localhost:8000/analyze/text \
 ```bash
 pip install -r backend/requirements-dev.txt
 pytest                        # no API key needed
-ruff check backend scripts
+ruff check backend scripts training
 node --test "tests/ui/*.test.mjs"  # needs Node 22 or newer
 cd mobile && npx tsc --noEmit && npm run lint
 ```
@@ -181,6 +181,7 @@ backend/     FastAPI service and tests
 extension/   Chrome extension (Manifest V3)
 web/         Web app, shared interface and sample results
 mobile/      Expo / React Native app
+training/    Experiment: data for training a small model of our own
 scripts/     Manual API client and the script that copies the shared interface
 tests/       Tests for the shared interface
 ```

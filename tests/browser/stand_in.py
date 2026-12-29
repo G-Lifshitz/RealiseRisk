@@ -49,6 +49,7 @@ class State:
     def __init__(self) -> None:
         self.sent: List[Dict[str, str]] = []  # requests to the AI provider
         self.problems: List[str] = []  # things that should never happen in a test
+        self.dropped = 0  # requests to the AI provider that were cancelled
         self.released = asyncio.Event()  # lets slow answers through
         self.is_over = False
 
@@ -139,7 +140,11 @@ async def provider(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="<html>Bad gateway</html>")
     if behavior == "slow":
         asked_in = state
-        await asked_in.released.wait()
+        try:
+            await asked_in.released.wait()
+        except asyncio.CancelledError:
+            asked_in.dropped += 1
+            raise
         if asked_in.is_over:  # left behind by a test that stopped waiting, so it must not reach the cache
             raise httpx.ReadTimeout("", request=request)
 
@@ -239,7 +244,7 @@ async def release(request: Request) -> Response:
 
 
 async def seen(request: Request) -> Response:
-    return JSONResponse({"sent": state.sent, "problems": state.problems})
+    return JSONResponse({"sent": state.sent, "dropped": state.dropped, "problems": state.problems})
 
 
 site = Starlette(routes=[

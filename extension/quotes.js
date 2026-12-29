@@ -12,7 +12,12 @@ const SAME = new Map([
 const SEPARATORS = '\u2014\u2015\uff0c\uff1a';
 const MIN_CHARS = 4; // shorter matches prove nothing
 const IS_SPACE = new RegExp(`[${SPACE}]`);
-const IS_LEFT_OUT = /[\p{Mn}\p{Cf}]/u; // combining marks, zero-width characters
+// In Thai, Hindi and other scripts with roots in India, marks are vowels and the like, and in Japanese they tell "ga" from
+// "ka", so without them different words look the same. Marks of other scripts are accents, which people often leave out.
+const SIGNS = '[\\u07a6-\\u07b0\\u0900-\\u0950\\u0955-\\u180a\\u1810-\\u1aaf\\u1b00-\\u1ccf\\u3099\\u309a\\ua800-\\uabff\\u{11000}-\\u{11fff}]';
+const SIGNS_TOGETHER = new RegExp(`${SIGNS}{2,}`, 'gu');
+const IS_LEFT_OUT = new RegExp(`(?!${SIGNS})[\\p{Mn}\\p{Cf}]`, 'u'); // accents, zero-width characters
+const SPLITS_LETTER = /[\p{Mn}\p{Mc}]/uy;
 
 /** Without upper and lower case, as Python's casefold(). By way of upper case, which also makes ß into ss. */
 const fold = char => (char === '\u0131' ? char : char.toLowerCase().toUpperCase().toLowerCase());
@@ -44,7 +49,9 @@ function normalize(text) {
     }
     at += original.length;
   }
-  return { plain, words, origin };
+  // Two signs on one letter can be typed in either order.
+  const inOrder = chars => chars.replace(SIGNS_TOGETHER, signs => signs.normalize('NFD'));
+  return { plain: inOrder(plain), words: inOrder(words), origin };
 }
 
 const without = (text, chars) => {
@@ -60,11 +67,17 @@ export function quoteFinder(source) {
   const startOf = placesIn(words);
   const charAt = at => String.fromCodePoint(source.codePointAt(at));
 
+  /** Whether a cut at this place would part a letter from its signs. */
+  const splitsLetter = at => {
+    SPLITS_LETTER.lastIndex = at;
+    return SPLITS_LETTER.test(plain);
+  };
+
   const search = wanted => {
     if (lengthOf(wanted) < MIN_CHARS) return null;
     for (let at = plain.indexOf(wanted); at >= 0; at = plain.indexOf(wanted, at + 1)) {
       const start = startOf(at, at + wanted.length);
-      if (start === null) continue;
+      if (start === null || splitsLetter(at) || splitsLetter(at + wanted.length)) continue;
       const last = origin[at + wanted.length - 1];
       let end = last + charAt(last).length;
       while (end < source.length && isCombining(charAt(end))) end += charAt(end).length;

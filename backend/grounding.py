@@ -15,14 +15,23 @@ _SAME = str.maketrans({
 _MIN_CHARS = 4  # shorter matches prove nothing
 _ELLIPSIS = re.compile(r"\.{3,}")
 
+# In Thai, Hindi and other scripts with roots in India, marks are vowels and the like, and in Japanese they tell "ga" from
+# "ka", so without them different words look the same. Marks of other scripts are accents, which people often leave out.
+_SIGNS = (
+    "[\u07a6-\u07b0\u0900-\u0950\u0955-\u180a\u1810-\u1aaf\u1b00-\u1ccf\u3099\u309a\ua800-\uabff\U00011000-\U00011fff]"
+)
+_IS_SIGN = re.compile(_SIGNS)
+_SIGNS_TOGETHER = re.compile(f"{_SIGNS}{{2,}}")
+_MARKS = "".join(ch for ch in map(chr, range(0x0300, 0x12000)) if unicodedata.category(ch) in ("Mn", "Mc"))
+WORD_CHAR = f"[\\w{_MARKS}]"  # in normalized text
+
 # --- Whole words and numbers. web/ui/words.js has the same rules, and tests/word_boundaries.json tests both. ---
 
 # Thai, Lao, Tibetan, Burmese, Khmer, Japanese and Chinese are written without spaces, so any place can start a word.
 _UNSPACED = (
     "\u0e00-\u109f\u1780-\u17ff\u3005-\u3007\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003ffff"
 )
-_VOWEL_SIGNS = "".join(ch for ch in map(chr, range(0x0900, 0x1D00)) if unicodedata.category(ch) == "Mc")
-_WORD = f"(?:(?![{_UNSPACED}])[\\w{_VOWEL_SIGNS}])+"
+_WORD = f"(?:(?![{_UNSPACED}]){WORD_CHAR})+"
 _LARGE = "百千万萬亿億"
 _JOIN = "|".join([
     "-",  # non-toxic, 10-20
@@ -66,11 +75,12 @@ def _normalize(text: str) -> Tuple[str, List[int]]:
                 if not chars or chars[-1] == " ":
                     continue
                 ch = " "
-            elif unicodedata.category(ch) in ("Mn", "Cf"):  # combining marks, zero-width characters
+            elif unicodedata.category(ch) in ("Mn", "Cf") and not _IS_SIGN.match(ch):  # accents, zero-width characters
                 continue
             chars.append(ch)
             origin.append(i)
-    return "".join(chars), origin
+    # Two signs on one letter can be typed in either order.
+    return _SIGNS_TOGETHER.sub(lambda signs: unicodedata.normalize("NFD", signs[0]), "".join(chars)), origin
 
 
 def normalize(text: str) -> str:
@@ -129,7 +139,8 @@ class QuoteFinder:
         while at >= 0:
             stop = at + len(wanted)
             start = self._word_start(at)
-            if start is not None and self._token_around(stop) is None:
+            is_whole = start is not None and self._token_around(stop) is None
+            if is_whole and not self._splits_letter(at) and not self._splits_letter(stop):
                 end = self._origin[stop - 1] + 1
                 while end < len(self.source) and unicodedata.combining(self.source[end]):
                     end += 1
@@ -146,6 +157,10 @@ class QuoteFinder:
         """The start of the word or number that a cut at `at` would split."""
         i = bisect_left(self._tokens, (at, 0)) - 1
         return self._tokens[i][0] if i >= 0 and at < self._tokens[i][1] else None
+
+    def _splits_letter(self, at: int) -> bool:
+        """Whether a cut at `at` would part a letter from its signs."""
+        return unicodedata.category(self._text[at : at + 1] or " ") in ("Mn", "Mc")
 
     def _word_start(self, at: int) -> Optional[int]:
         start = self._token_around(at)

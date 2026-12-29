@@ -10,7 +10,8 @@ test('a misquoted source is not shown, and a real quote comes with its whole sen
   await saveKey(page, KEYS.works);
   await checkText(page);
   await expectResult(page, STORY, 'high');
-  // One source says 14,000 where the AI quotes "4,000". Another says "There is no record that" before the quoted words.
+  // One source says 14,000 where the AI quotes "4,000". Another says "There is no record that" before the
+  // words that the AI takes for support.
   const mark = page.getByRole('button', { name: /^Claim 2, medium/ });
   await expect(page.locator('.tally li').nth(1)).toContainText(/settle/);
   await mark.click();
@@ -18,6 +19,7 @@ test('a misquoted source is not shown, and a real quote comes with its whole sen
   await expect(quotes).toHaveCount(1);
   await expect(quotes).toHaveText('There is no record that the stall sold 4,000 boxes of tea last winter, the association says.');
   await expect(quotes.locator('span')).toHaveText('the stall sold 4,000 boxes of tea last winter');
+  await expect(page.locator('.part.on')).toContainText('Context. Not counted: the rest of its sentence may deny this');
   await expect(page.locator('.part.on')).toContainText('Some quotes were left out because they are not on the page');
 });
 

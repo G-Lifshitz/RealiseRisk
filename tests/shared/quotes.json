@@ -1,0 +1,93 @@
+[
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "\"cures diabetes\""}, "gives": "cures diabetes"},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "A supplement cures ... days"}, "gives": "A supplement cures"},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "A supplement cures … 7 days"}, "gives": "A supplement cures"},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "A supplement ... cures cancer"}, "gives": null},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "cures cancer"}, "gives": null},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "a"}, "gives": null},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": ""}, "gives": null},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "   "}, "gives": null},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "BIG NEWS! a supplement"}, "gives": "Big news! A supplement"},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "in 7"}, "gives": "in 7"},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "7 days."}, "gives": "7 days."},
+{"given": {"text": "Big news! A supplement cures diabetes in 7 days.", "quote": "upplement cures"}, "gives": null},
+{"given": {"text": "They said:\n“It’s  a cure” — for everyone.", "quote": "it's a cure\" - for"}, "gives": "It’s  a cure” — for"},
+{"given": {"text": "They said:\n“It’s  a cure” — for everyone.", "quote": "It's a cure"}, "gives": "It’s  a cure"},
+{"given": {"text": "They said:\n“It’s  a cure” — for everyone.", "quote": "a cure” — for everyone"}, "gives": "a cure” — for everyone"},
+{"given": {"text": "They said:\n“It’s  a cure” — for everyone.", "quote": "said: \"It`s a cure\""}, "gives": "said:\n“It’s  a cure”"},
+{"given": {"text": "El café cura la gripé", "quote": "café cura la gripé"}, "gives": "café cura la gripé"},
+{"given": {"text": "El café cura la gripé", "quote": "CAFE CURA"}, "gives": "café cura"},
+{"given": {"text": "El café cura la gripé", "quote": "cura la gripe"}, "gives": "cura la gripé"},
+{"given": {"text": "Straße und STRASSE, ﬁne Ⅳ ½ ǅ", "quote": "strasse und"}, "gives": "Straße und"},
+{"given": {"text": "Straße und STRASSE, ﬁne Ⅳ ½ ǅ", "quote": "STRASSE UND strasse"}, "gives": "Straße und STRASSE"},
+{"given": {"text": "Straße und STRASSE, ﬁne Ⅳ ½ ǅ", "quote": "fine iv"}, "gives": "ﬁne Ⅳ"},
+{"given": {"text": "Straße und STRASSE, ﬁne Ⅳ ½ ǅ", "quote": "fine IV 1⁄2"}, "gives": "ﬁne Ⅳ ½"},
+{"given": {"text": "ΟΔΟΣ και οδός", "quote": "οδος και οδος"}, "gives": "ΟΔΟΣ και οδός"},
+{"given": {"text": "ΟΔΟΣ και οδός", "quote": "ΟΔΌΣ ΚΑΙ"}, "gives": "ΟΔΟΣ και"},
+{"given": {"text": "İstanbul’da ılık çay ISI", "quote": "istanbul'da ılık çay"}, "gives": "İstanbul’da ılık çay"},
+{"given": {"text": "İstanbul’da ılık çay ISI", "quote": "istanbul'da ilik cay"}, "gives": null},
+{"given": {"text": "İstanbul’da ılık çay ISI", "quote": "ılık çay isi"}, "gives": "ılık çay ISI"},
+{"given": {"text": "Well… it might work.", "quote": "Well... it might"}, "gives": "Well… it might"},
+{"given": {"text": "Well… it might work.", "quote": "might work…"}, "gives": "might work"},
+{"given": {"text": "Well… it might work.", "quote": "Well ... work"}, "gives": "Well"},
+{
+ "given": {
+  "text": "There is no evidence that this supplement cures diabetes in seven days, the agency said.",
+  "quote": "There is ... evidence that this supplement cures diabetes"
+ },
+ "gives": "evidence that this supplement cures diabetes"
+},
+{
+ "given": {
+  "text": "There is no evidence that this supplement cures diabetes in seven days, the agency said.",
+  "quote": "Doctors agree ... this supplement cures diabetes in seven days"
+ },
+ "gives": null
+},
+{
+ "given": {
+  "text": "There is no evidence that this supplement cures diabetes in seven days, the agency said.",
+  "quote": "this supplement ... cures diabetes in seven days"
+ },
+ "gives": "cures diabetes in seven days"
+},
+{"given": {"text": "There is no evidence that this supplement cures diabetes in seven days, the agency said.", "quote": "[this supplement] ... (seven days)"}, "gives": "this supplement"},
+{"given": {"text": "यह दवा की कीमत है", "quote": "यह दवा क"}, "gives": null},
+{"given": {"text": "यह दवा की कीमत है", "quote": "यह दवा की"}, "gives": "यह दवा की"},
+{"given": {"text": "यह दवा की कीमत है", "quote": "दवा की कीमत"}, "gives": "दवा की कीमत"},
+{"given": {"text": "Zero​width and soft­hyphen words﻿ here", "quote": "zerowidth and softhyphen"}, "gives": "Zero​width and soft­hyphen"},
+{"given": {"text": "Zero​width and soft­hyphen words﻿ here", "quote": "words here"}, "gives": "words﻿ here"},
+{"given": {"text": "Zero​width and soft­hyphen words﻿ here", "quote": "width and soft"}, "gives": null},
+{"given": {"text": "👩‍⚕️ says 👍👍 tea works 🎉!", "quote": "tea works 🎉"}, "gives": "tea works 🎉"},
+{"given": {"text": "👩‍⚕️ says 👍👍 tea works 🎉!", "quote": "👍👍"}, "gives": null},
+{"given": {"text": "👩‍⚕️ says 👍👍 tea works 🎉!", "quote": "👍👍 tea"}, "gives": "👍👍 tea"},
+{"given": {"text": "👩‍⚕️ says 👍👍 tea works 🎉!", "quote": "says 👍👍 tea works"}, "gives": "says 👍👍 tea works"},
+{"given": {"text": "Prices rose—50 people said—by 15 000, or １５，０００：全部。", "quote": "50 people said"}, "gives": "50 people said"},
+{"given": {"text": "Prices rose—50 people said—by 15 000, or １５，０００：全部。", "quote": "15 000"}, "gives": "15 000"},
+{"given": {"text": "Prices rose—50 people said—by 15 000, or １５，０００：全部。", "quote": "15,000"}, "gives": "１５，０００"},
+{"given": {"text": "Prices rose—50 people said—by 15 000, or １５，０００：全部。", "quote": "5,000"}, "gives": null},
+{"given": {"text": "Prices rose—50 people said—by 15 000, or １５，０００：全部。", "quote": "5 000, or"}, "gives": null},
+{"given": {"text": "한국어 문장은 이렇게 씁니다.", "quote": "한국어 문장"}, "gives": null},
+{"given": {"text": "한국어 문장은 이렇게 씁니다.", "quote": "국어 문장은"}, "gives": null},
+{"given": {"text": "한국어 문장은 이렇게 씁니다.", "quote": "문장은 이렇게"}, "gives": "문장은 이렇게"},
+{"given": {"text": "Tea is good. Tea is good for you.", "quote": "tea is good for"}, "gives": "Tea is good for"},
+{"given": {"text": "Tea is good. Tea is good for you.", "quote": "Tea is good"}, "gives": "Tea is good"},
+{"given": {"text": "L’eau n’est pas chère. Dell’acqua fresca, qu'on dit.", "quote": "est pas chère"}, "gives": "n’est pas chère"},
+{"given": {"text": "L’eau n’est pas chère. Dell’acqua fresca, qu'on dit.", "quote": "acqua fresca"}, "gives": "Dell’acqua fresca"},
+{"given": {"text": "L’eau n’est pas chère. Dell’acqua fresca, qu'on dit.", "quote": "eau n'est"}, "gives": "L’eau n’est"},
+{"given": {"text": "L’eau n’est pas chère. Dell’acqua fresca, qu'on dit.", "quote": "on dit"}, "gives": "qu'on dit"},
+{"given": {"text": "x\u001cy controlcharacters here", "quote": "y control characters"}, "gives": "y controlcharacters"},
+{"given": {"text": "x\u001cy controlcharacters here", "quote": "control characters here"}, "gives": "controlcharacters here"},
+{"given": {"text": "á́bcd efgh̸ ijkl⃝ mnop", "quote": "abcd efgh"}, "gives": "á́bcd efgh̸"},
+{"given": {"text": "á́bcd efgh̸ ijkl⃝ mnop", "quote": "efgh ijkl"}, "gives": "efgh̸ ijkl"},
+{"given": {"text": "á́bcd efgh̸ ijkl⃝ mnop", "quote": "ijkl mnop"}, "gives": null},
+{"given": {"text": "á́bcd efgh̸ ijkl⃝ mnop", "quote": "ijkl"}, "gives": "ijkl"},
+{"given": {"text": "السَّلامُ عليكم ورحمة الله", "quote": "السلام عليكم"}, "gives": "السَّلامُ عليكم"},
+{"given": {"text": "السَّلامُ عليكم ورحمة الله", "quote": "عليكم ورحمة"}, "gives": "عليكم ورحمة"},
+{"given": {"text": "السَّلامُ عليكم ورحمة الله", "quote": "رحمة الله"}, "gives": "ورحمة الله"},
+{"given": {"text": "כתוב: \"החיסון\" בטוח, אמר ד\"ר כהן", "quote": "ד\"ר כהן"}, "gives": "ד\"ר כהן"},
+{"given": {"text": "כתוב: \"החיסון\" בטוח, אמר ד\"ר כהן", "quote": "החיסון בטוח"}, "gives": null},
+{"given": {"text": "כתוב: \"החיסון\" בטוח, אמר ד\"ר כהן", "quote": "החיסון\" בטוח"}, "gives": "החיסון\" בטוח"},
+{"given": {"text": "כתוב: \"החיסון\" בטוח, אמר ד\"ר כהן", "quote": "ר כהן"}, "gives": null},
+{"given": {"text": "ไทยเป็นภาษา ที่ไม่มีช่องว่าง", "quote": "เป็นภาษา"}, "gives": "เป็นภาษา"}
+]

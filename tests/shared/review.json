@@ -1,0 +1,2422 @@
+[
+{
+ "name": "no corrections",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "high",
+   "confidence": 0.8,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.8,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "claims are removed and changed",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "remove",
+     "reason": "It is a joke.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    },
+    {
+     "claim_id": "C2",
+     "action": "change",
+     "reason": "Because.",
+     "claim_text": " Better wording. ",
+     "remove_items": [
+      "Invented signal",
+      "Who paid?",
+      "Search PubMed"
+     ],
+     "add_risk_signals": [
+      "New",
+      "No study cited",
+      "New"
+     ]
+    },
+    {
+     "claim_id": "C9",
+     "action": "remove",
+     "reason": "Because.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "high",
+   "confidence": 0.8,
+   "rationale": [],
+   "summary": " New summary. "
+  }
+ },
+ "gives": {
+  "summary": "New summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.8,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C2",
+    "claim_text": "Better wording.",
+    "risk_signals": [
+     "No study cited",
+     "New",
+     "New"
+    ],
+    "missing_context": [],
+    "recommended_verification_steps": [],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 removed: It is a joke. C2 changed: Because."
+ }
+},
+{
+ "name": "notes are kept, and the last of two corrections counts",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": "First note."
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "remove",
+     "reason": "Because.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    },
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "Second.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "high",
+   "confidence": 0.8,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.8,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "First note.\nSecond check: C1 changed: Second."
+ }
+},
+{
+ "name": "all claims removed",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "remove",
+     "reason": "Because.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    },
+    {
+     "claim_id": "C2",
+     "action": "remove",
+     "reason": "  ",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "low",
+   "confidence": 0.8,
+   "rationale": [
+    "Nothing is claimed."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.5,
+   "rationale": [
+    "One",
+    "Two",
+    "Nothing is claimed."
+   ]
+  },
+  "claims": [],
+  "uncertainty_and_limits": [
+   "Two checks of this content disagreed strongly. Treat the rating as tentative.",
+   "A limit"
+  ],
+  "notes": "Second check: C1 removed: Because. C2 removed."
+ }
+},
+{
+ "name": "a new level with a reason",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "medium",
+   "confidence": 0.6,
+   "rationale": [
+    "Well sourced"
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.6,
+   "rationale": [
+    "Well sourced"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "a new level without a reason",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "medium",
+   "confidence": 0.6,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.6,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "a new level without a reason, but surer",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "medium",
+   "confidence": 0.95,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.7,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "the same level with new reasons",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "high",
+   "confidence": 0.95,
+   "rationale": [
+    "Better reason"
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.95,
+   "rationale": [
+    "Better reason"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "high and low meet in the middle",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "low",
+   "confidence": 0.9,
+   "rationale": [
+    "A",
+    "B",
+    "C"
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.5,
+   "rationale": [
+    "One",
+    "Two",
+    "A",
+    "B"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "Two checks of this content disagreed strongly. Treat the rating as tentative.",
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "low and high meet in the middle",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "low",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "high",
+   "confidence": 0.4,
+   "rationale": [
+    "A"
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.4,
+   "rationale": [
+    "One",
+    "Two",
+    "A"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "Two checks of this content disagreed strongly. Treat the rating as tentative.",
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "low and high without a reason",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "low",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "high",
+   "confidence": 0.4,
+   "rationale": [],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "low",
+   "confidence": 0.4,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "from medium to unknown",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "medium",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [],
+   "risk_level": "unknown",
+   "confidence": 0.2,
+   "rationale": [
+    "A"
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "unknown",
+   "confidence": 0.2,
+   "rationale": [
+    "A"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": ""
+ }
+},
+{
+ "name": "a reason: The first reader rated this as medium risk, but the content is satire.",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "The first reader rated this as medium risk, but the content is satire.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "The first reader rated this as medium risk, but the content is satire."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "The content is satire."
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed: The content is satire."
+ }
+},
+{
+ "name": "a reason: The first reader rated it as medium. However, the content is satire.",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "The first reader rated it as medium. However, the content is satire.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "The first reader rated it as medium. However, the content is satire."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "However, the content is satire."
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed: However, the content is satire."
+ }
+},
+{
+ "name": "a reason: The content is satire, but the first reader missed that.",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "The content is satire, but the first reader missed that.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "The content is satire, but the first reader missed that."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "The content is satire"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed: The content is satire"
+ }
+},
+{
+ "name": "a reason: Readers are told to act first. Doctors disagree, but no name is given.",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "Readers are told to act first. Doctors disagree, but no name is given.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "Readers are told to act first. Doctors disagree, but no name is given."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "Readers are told to act first. Doctors disagree, but no name is given."
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed: Readers are told to act first. Doctors disagree, but no name is given."
+ }
+},
+{
+ "name": "a reason: The first reader misread the content.",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "The first reader misread the content.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "The first reader misread the content."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.7,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed."
+ }
+},
+{
+ "name": "a reason: the First Reader was wrong; however, élan is not proof!  no source is given",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "the First Reader was wrong; however, élan is not proof!  no source is given",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "the First Reader was wrong; however, élan is not proof!  no source is given"
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "Élan is not proof! No source is given"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed: Élan is not proof! No source is given"
+ }
+},
+{
+ "name": "a reason: It is satire. The first reader thought so but the first reader was unsure. ß is a letter.",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "It is satire. The first reader thought so but the first reader was unsure. ß is a letter.",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "It is satire. The first reader thought so but the first reader was unsure. ß is a letter."
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    "It is satire. SS is a letter."
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed: It is satire. SS is a letter."
+ }
+},
+{
+ "name": "a reason: ",
+ "given": {
+  "result": {
+   "summary": "First summary.",
+   "overall_risk": {
+    "level": "high",
+    "confidence": 0.7,
+    "rationale": [
+     "One",
+     "Two",
+     "Three"
+    ]
+   },
+   "claims": [
+    {
+     "claim_id": "C1",
+     "claim_text": "Claim C1.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    },
+    {
+     "claim_id": "C2",
+     "claim_text": "Claim C2.",
+     "risk_signals": [
+      "No study cited",
+      "Invented signal"
+     ],
+     "missing_context": [
+      "Who paid?"
+     ],
+     "recommended_verification_steps": [
+      "Search PubMed"
+     ],
+     "search_queries": [
+      "a"
+     ]
+    }
+   ],
+   "uncertainty_and_limits": [
+    "A limit"
+   ],
+   "notes": ""
+  },
+  "review": {
+   "corrections": [
+    {
+     "claim_id": "C1",
+     "action": "change",
+     "reason": "",
+     "claim_text": "",
+     "remove_items": [],
+     "add_risk_signals": []
+    }
+   ],
+   "risk_level": "medium",
+   "confidence": 0.8,
+   "rationale": [
+    ""
+   ],
+   "summary": ""
+  }
+ },
+ "gives": {
+  "summary": "First summary.",
+  "overall_risk": {
+   "level": "high",
+   "confidence": 0.7,
+   "rationale": [
+    "One",
+    "Two",
+    "Three"
+   ]
+  },
+  "claims": [
+   {
+    "claim_id": "C1",
+    "claim_text": "Claim C1.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   },
+   {
+    "claim_id": "C2",
+    "claim_text": "Claim C2.",
+    "risk_signals": [
+     "No study cited",
+     "Invented signal"
+    ],
+    "missing_context": [
+     "Who paid?"
+    ],
+    "recommended_verification_steps": [
+     "Search PubMed"
+    ],
+    "search_queries": [
+     "a"
+    ]
+   }
+  ],
+  "uncertainty_and_limits": [
+   "A limit"
+  ],
+  "notes": "Second check: C1 changed."
+ }
+}
+]

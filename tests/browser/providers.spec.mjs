@@ -1,5 +1,5 @@
 // Calls to the AI providers straight from the extension. Chrome decides what an extension may send and read, so this runs
-// in the real extension, as it ships and without permission for these sites.
+// in the real extension, as it ships and without permission for these sites. So do the files of the analysis.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -32,7 +32,7 @@ const test = base.extend({
     await context.close();
   },
 
-  /** Calls a function of extension/providers.js on a page of the extension. Returns what it gives back, or { error }. */
+  /** Calls a function of a file of the extension on one of its pages. Returns what it gives back, or { error }. */
   call: async ({ context, page }, use) => {
     const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
     const start = await worker.evaluate(() => {
@@ -40,17 +40,17 @@ const test = base.extend({
       return chrome.runtime.getURL(action?.default_popup ?? panel.default_path);
     });
     await page.goto(start);
-    await use((name, options) => page.evaluate(async ([fn, { image, stopAfter, ...rest }]) => {
-      const module = await import(chrome.runtime.getURL('providers.js'));
+    await use((name, options, file = 'providers.js') => page.evaluate(async ([fn, { image, stopAfter, ...rest }, from]) => {
+      const module = await import(chrome.runtime.getURL(from));
       const stop = new AbortController();
       if (stopAfter) setTimeout(() => stop.abort(), stopAfter);
-      const file = image && new File([Uint8Array.from(atob(image), char => char.charCodeAt(0))], 'image.png');
+      const picture = image && new File([Uint8Array.from(atob(image), char => char.charCodeAt(0))], 'image.png');
       try {
-        return await module[fn]({ ...rest, image: file, signal: stop.signal });
+        return await module[fn]({ ...rest, image: picture, signal: stop.signal });
       } catch (e) {
         return { error: { name: e.name, code: e.code, message: e.message, usage: e.usage } };
       }
-    }, [name, options]));
+    }, [name, options, file]));
   },
 });
 test.skip(({ app }) => app !== 'extension', 'Only the extension calls providers itself');
@@ -110,4 +110,17 @@ test('stops waiting when a check is stopped, and does not ask again', async ({ c
 test('gives up on a provider that never answers', async ({ call }) => {
   const { error } = await call('ask', { ...question('openrouter', KEYS.slow), timeoutMs: 300 });
   expect(error).toMatchObject({ code: 'timeout', usage: { calls: 1, cost_usd: null } });
+});
+
+test('a whole check gives the same result in Chrome as in the backend', async ({ call, providers }) => {
+  const examples = JSON.parse(readFileSync(new URL('../shared/checks.json', import.meta.url), 'utf8'));
+  const ai = { provider: 'anthropic', key: KEYS.works, model: 'claude-opus-5-6' };
+  for (const name of ['text, with stored and reused instructions', 'an image']) {
+    const { given, gives } = examples.find(example => example.name === name);
+    providers.answers.push(...given.answers.map(({ body }) => body));
+    const { text, image: { data, filename } = {} } = given;
+    const result = await call(data ? 'analyzeImage' : 'analyzeText', { text, image: data && btoa(data), filename, ai }, 'analysis.js');
+    expect(result).toEqual(gives.result);
+  }
+  expect(providers.answers).toEqual([]);
 });

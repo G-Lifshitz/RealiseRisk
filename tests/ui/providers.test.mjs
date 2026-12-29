@@ -211,6 +211,24 @@ test('a cost is only given when it is known for every call', async () => {
   }
 });
 
+test('the cost of Claude is worked out from its prices, for the model that answered', async () => {
+  reply({ ...ANSWERS.anthropic('{}'), model: 'claude-opus-5-6' });
+  const { usage } = await run('anthropic');
+  assert.ok(Math.abs(usage.cost_usd - (20 * 4 + 7 * 20 + 60 * 0.2 + 10 * 5) / 1e6) < 1e-12);
+});
+
+test('the format can go into the instructions from the start', async () => {
+  reply(ANSWERS.openai('{"risk": "low"}'));
+  assert.deepEqual((await run('openai', { inWords: true })).answer, { risk: 'low' });
+  assert.ok(!('text' in bodyOf()) && sent[0].body.includes('JSON schema'));
+});
+
+test('an answer that is not JSON can be kept instead of asking again', async () => {
+  reply(ANSWERS.openai('A photo of a dog.'));
+  const { answer, text, usage } = await run('openai', { keepText: true });
+  assert.deepEqual([answer, text, usage.calls], [null, 'A photo of a dog.', 1]);
+});
+
 // ── Failures ──
 
 const UNUSABLE = [

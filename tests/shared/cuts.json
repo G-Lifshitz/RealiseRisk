@@ -1,0 +1,80 @@
+[
+{"given": {"text": "Short.", "limit": 100}, "gives": "Short."},
+{
+ "given": {
+  "text": "One more sentence. One more sentence. One more sentence. One more sentence. One more sentence. One more sentence. ",
+  "limit": 100
+ },
+ "gives": "One more sentence. One more sentence. One more sentence. One more sentence. One more sentence."
+},
+{
+ "given": {
+  "text": "一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。",
+  "limit": 100
+ },
+ "gives": "一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。一二三。"
+},
+{
+ "given": {
+  "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+  "limit": 100
+ },
+ "gives": "word word word word word word word word word word word word word word word word word word word word"
+},
+{
+ "given": {
+  "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "limit": 100
+ },
+ "gives": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+},
+{
+ "given": {
+  "text": "👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! ",
+  "limit": 100
+ },
+ "gives": "👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes! 👍 yes!"
+},
+{
+ "given": {
+  "text": "👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍",
+  "limit": 100
+ },
+ "gives": "👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍👍"
+},
+{
+ "given": {
+  "text": "He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" ",
+  "limit": 100
+ },
+ "gives": "He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\" He said \"stop.\""
+},
+{
+ "given": {
+  "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa. b",
+  "limit": 100
+ },
+ "gives": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+},
+{
+ "given": {
+  "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "limit": 100
+ },
+ "gives": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+},
+{
+ "given": {
+  "text": "Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 ",
+  "limit": 100
+ },
+ "gives": "Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5 Rate is 3.5"
+},
+{
+ "given": {
+  "text": "Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… ",
+  "limit": 97
+ },
+ "gives": "Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?) Well… Is it so?)"
+}
+]

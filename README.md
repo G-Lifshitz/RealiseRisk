@@ -184,7 +184,7 @@ npm test                      # or one part, such as: npm test -- --project=exte
 
 They use the Python in `.venv`, or the one in `PYTHON`, and ports of their own, so a backend that is already running is left alone. Screenshots of failed tests are in `tests/browser/test-results`.
 
-The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats and prices in `backend/`. After changing those, run `python scripts/export_prompts.py`.
+The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats, prices and word lists in `backend/`. After changing those, run `python scripts/export_prompts.py`.
 
 ```text
 backend/     FastAPI service and tests

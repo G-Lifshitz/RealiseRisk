@@ -11,7 +11,7 @@ RealiseRisk sends the same instructions to every AI provider. They live in [`bac
 
 `PROMPT_VERSION` in `__init__.py` changes whenever the wording does.
 
-The extension is learning to run the analysis itself, without the backend ([#8](https://github.com/G-Lifshitz/RealiseRisk/issues/8)). [`scripts/export_prompts.py`](../scripts/export_prompts.py) copies the instructions, the wording, the formats of answers and the prices of Claude into `extension/` for it. The examples in [`tests/shared/`](../tests/shared) make sure that both versions send the same messages and turn the same answers into the same result.
+The extension is learning to run the analysis itself, without the backend ([#8](https://github.com/G-Lifshitz/RealiseRisk/issues/8)). [`scripts/export_prompts.py`](../scripts/export_prompts.py) copies the instructions, the wording, the formats of answers, the prices of Claude and the word lists for cut-off quotes into `extension/` for it. The examples in [`tests/shared/`](../tests/shared) make sure that both versions send the same messages and turn the same answers into the same result.
 
 ## What happens to a piece of content
 

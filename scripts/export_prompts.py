@@ -1,8 +1,9 @@
 """
 Copy what the extension needs to know from the backend: the instructions, the wording of messages, the formats of
-answers and the prices. Python is the original. Run this after changing any of them:
+answers, the prices, and the words that show whether a quote was cut off from what changes its meaning. Python is the
+original. Run this after changing any of them:
 
-    python scripts/export_prompts.py            # writes extension/prompts.json and extension/prices.json
+    python scripts/export_prompts.py            # writes prompts.json, prices.json and cutoff_words.json in extension/
     python scripts/export_prompts.py --check    # changes nothing, and fails if a copy is out of date
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from backend import prompts, vision  # noqa: E402
+from backend.cutoff_words import OTHERS, WORDS  # noqa: E402
 from backend.models import ImageDescription, ModelAnalysis, Review, SourceReading  # noqa: E402
 from backend.prompts.definitions import SOURCE_TYPE  # noqa: E402
 from backend.prompts.wording import WORDING  # noqa: E402
@@ -60,6 +62,7 @@ def exported() -> Dict[str, Dict[str, Any]]:
             },
         },
         "prices.json": {"tokens": usage.PRICES, "long": usage.LONG_PRICES, "search": usage.SEARCH_PRICE},
+        "cutoff_words.json": {"words": WORDS, "others": OTHERS},  # for look-ups, which the extension doesn't have yet
     }
 
 

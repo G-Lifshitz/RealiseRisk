@@ -64,7 +64,8 @@
 [data-look=receipts] .verdict h1::before{content:'Total'/'';color:var(--ink)}
 [data-look=receipts] .verdict .conf{text-align:right}
 [data-look=receipts] .verdict .sum{margin-top:12px}
-[data-look=receipts] .looked{order:3;margin-top:12px}
+[data-look=receipts] :is(.looked,.cost){order:3;margin-top:12px}
+[data-look=receipts] .cost :is(.listed,b){color:var(--soft);font-weight:400}
 [data-look=receipts] .verdict .grow:last-child{order:4}
 [data-look=receipts] .sample-note{margin-top:8px}
 [data-look=receipts] .clip figure{clip-path:none!important}

@@ -227,7 +227,7 @@ async def reset(request: Request) -> Response:
     state.is_over = True
     state.released.set()
     state = State()
-    for cache in (backend.cache, backend.pages, pages._articles, search._titles):
+    for cache in (backend.cache, backend.pages, pages._articles, search._titles, search._found):
         cache.__init__(max_items=cache.max_items)
     backend.limiter._buckets.clear()
     return Response()

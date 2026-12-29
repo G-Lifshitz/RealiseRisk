@@ -67,7 +67,7 @@
 [data-look=tabloid] .tally .found.low{background:var(--low)}
 [data-look=tabloid] .tally li:not(:first-child) .harm{flex-direction:column;align-items:flex-start;gap:4px}
 [data-look=tabloid] .looked{margin-top:14px}
-[data-look=tabloid] .sample-note{margin-top:6px}
+[data-look=tabloid] :is(.cost,.sample-note){margin-top:6px}
 [data-look=tabloid] :is([data-state=marking],[data-state=results]) .strip{border-top:3px solid var(--ink)}
 [data-look=tabloid] .finding{font-size:30px;line-height:1}
 [data-look=tabloid] .settings h3{font-size:30px;line-height:1}

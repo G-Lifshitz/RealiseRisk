@@ -104,7 +104,7 @@ async function lookUp({ claim }) {
   const { claim_id } = claim;
   const turn = await ask('check', { id: kept?.id, claim });
   const check = await until(({ checks }) => checks[claim_id]?.turn >= turn && checks[claim_id].state !== 'busy' && checks[claim_id]);
-  if (check.state === 'failed') throw new Error(check.message);
+  if (check.state === 'failed') throw Object.assign(new Error(check.message), { usage: check.usage });
   return check.result;
 }
 
@@ -174,10 +174,10 @@ chrome.tabs.onActivated.addListener(info => { if (info.windowId === windowId) sh
 chrome.tabs.onUpdated.addListener((id, change) => { if (id === tab?.id && (change.status || change.title || change.url)) showTab(); });
 
 if (kept && (!clicked || clicked.kind === 'button')) {
-  const { input, result, since, checks } = kept;
+  const { input, result, since, checks, used } = kept;
   const isImage = input.kind === 'image';
   const picture = isImage && await (await fetch(input.value)).blob();
   const value = isImage ? new File([picture], input.name, { type: picture.type }) : input.value;
-  screen.resume({ ...input, value, since, checks, isDone: Boolean(result) });
+  screen.resume({ ...input, value, since, checks, used, isDone: Boolean(result) });
 }
 if (clicked) await takeClick(clicked);

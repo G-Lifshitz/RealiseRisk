@@ -167,6 +167,19 @@ class Transparency(SourceEvidence):
     date_present: StrictBool
 
 
+# What the AI calls behind one answer used. Only numbers, never content or keys.
+class Usage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    calls: int = 0
+    input_tokens: int = 0  # all of them, reused ones too
+    reused_tokens: int = 0  # read from the provider's cache, at a lower price
+    output_tokens: int = 0
+    searches: int = 0  # web searches the provider charges for
+    cost_usd: Optional[float] = None  # an estimate. None when the price is not known, 0 for a local model
+    from_earlier: bool = False  # the answer was saved from an earlier check, so nothing was used now
+
+
 class AnalyzeResponse(BaseModel):
     """
     MUST match the required output schema exactly.
@@ -183,6 +196,11 @@ class AnalyzeResponse(BaseModel):
     ai_generated: Optional[AiGenerated] = None
     # The text that was analyzed, so apps can mark claims in it. For images, the text read from the picture.
     source_text: Optional[StrictStr] = None
+
+
+# What the API sends. analysis.py doesn't know about costs, and training/ uses its answers without them.
+class AnalyzeReply(AnalyzeResponse):
+    usage: Optional[Usage] = None
 
 
 # --- Checking one claim against other sources (POST /check) ---
@@ -232,6 +250,7 @@ class CheckResponse(BaseModel):
     checked_on: StrictStr
     # A strongly disputed claim should not sit under a lower rating than this.
     minimum_risk: Optional[Literal["medium", "high"]] = None
+    usage: Optional[Usage] = None
 
 
 # --- What we ask the AI model for. The JSON schemas are made from these, and docstrings would end up in them. ---

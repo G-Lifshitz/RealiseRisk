@@ -172,14 +172,17 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 /* the result */
 .verdict h1{outline-offset:6px}
 .verdict h1:focus{outline:0}
-.verdict .conf,.looked,.sample-note{color:var(--soft)}
+.verdict .conf,.looked,.cost,.sample-note{color:var(--soft)}
 .cut{font-weight:600}
 .elsewhere{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--rule);color:var(--soft)}
 .elsewhere .link{margin-left:8px;color:var(--ink)}
 .cut:empty{display:none}
 .verdict .grow{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--part)}
 .verdict .grow.on{grid-template-rows:1fr}
-.verdict .grow>div{overflow:hidden;min-height:0}
+/* hidden once closed, so screen readers don't read it out either */
+.verdict .grow>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .5s}
+.verdict .grow.on>div{visibility:visible}
+.verdict .grow.on>div,.verdict .grow.on>div *{transition:none} /* visible at once, because the headline gets the focus */
 .tally button{display:block;width:100%}
 .tally .t{display:block;overflow-wrap:anywhere}
 .tally button:hover .t{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}

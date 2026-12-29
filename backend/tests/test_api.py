@@ -160,6 +160,23 @@ def test_video_is_transcribed_and_analyzed(client, llm_calls, monkeypatch):
     assert llm_calls[0]["source_type"] == "video_transcript"
 
 
+def test_a_video_is_transcribed_once_even_if_the_analysis_fails(client, monkeypatch, analysis):
+    transcribed = []
+
+    async def fake(url, llm):
+        transcribed.append(url)
+        return "Drink this and be cured"
+
+    async def failing(**kwargs):
+        raise ProviderError("rate_limited", "Wait a minute.", 429)
+
+    monkeypatch.setattr(app_module, "download_and_transcribe", fake)
+    monkeypatch.setattr(app_module, "analyze_with_llm", failing)
+    for _ in range(2):
+        assert client.post("/analyze/url", json={"url": VIDEO_URL}).status_code == 429
+    assert len(transcribed) == 1
+
+
 def test_provider_without_transcription_says_so(client, llm_calls):
     r = client.post("/analyze/url", json={"url": VIDEO_URL}, headers={"X-AI-Provider": "anthropic", "X-AI-Key": "k"})
     assert r.status_code == 422

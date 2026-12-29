@@ -5,9 +5,10 @@ export const keyOf = windowId => `check:${windowId}`;
 const INTERRUPTED = 'Chrome stopped this check before it was done. Start it again.';
 
 /**
- * What is kept is { id, since, input, page, result, error, checks }.
+ * What is kept is { id, since, input, page, result, error, checks, used }.
  * input: { kind, value, name, sourceUrl }, where the value of an image is a data URL. page: { text, title } of a link.
- * checks: claim_id -> { turn, state: 'busy' | 'done' | 'failed', result, message }, what other sources say.
+ * checks: claim_id -> { turn, state: 'busy' | 'done' | 'failed', result, message, usage }, what other sources say.
+ * used: the `usage` of everything that has ended, so the cost stays the same when the panel is opened again.
  */
 export class Keeper {
   #running = new Map(); // window -> { kept, stop }
@@ -20,7 +21,7 @@ export class Keeper {
   /** Check something. The page's HTML is only passed on, never kept. */
   async start(windowId, { id, input, html }) {
     await this.stop(windowId);
-    const run = { kept: { id, since: Date.now(), input, page: null, result: null, error: null, checks: {} }, stop: new AbortController() };
+    const run = { kept: { id, since: Date.now(), input, page: null, result: null, error: null, checks: {}, used: [] }, stop: new AbortController() };
     this.#running.set(windowId, run);
     await this.#save(windowId, run);
     this.awake(this.#analyze(windowId, run, html));
@@ -38,6 +39,7 @@ export class Keeper {
           this.#save(windowId, run);
         },
       });
+      kept.used.push(kept.result.usage);
     } catch (e) {
       kept.error = { message: e.message, code: e.code };
     }
@@ -54,10 +56,21 @@ export class Keeper {
     const check = { turn: (before?.turn ?? 0) + 1, state: 'busy' };
     kept.checks[claim.claim_id] = check;
     await this.#save(windowId, run);
-    this.awake(this.lookUp({ claim, sourceUrl: kept.input.sourceUrl, signal: stop.signal })
-      .then(result => Object.assign(check, { state: 'done', result }), e => Object.assign(check, { state: 'failed', message: e.message }))
-      .then(() => this.#save(windowId, run)));
+    this.awake(this.#lookUp(windowId, run, claim, check));
     return check.turn;
+  }
+
+  async #lookUp(windowId, run, claim, check) {
+    const { kept, stop } = run;
+    try {
+      const result = await this.lookUp({ claim, sourceUrl: kept.input.sourceUrl, signal: stop.signal });
+      Object.assign(check, { state: 'done', result });
+      kept.used.push(result.usage);
+    } catch (e) {
+      Object.assign(check, { state: 'failed', message: e.message, usage: e.usage });
+      if (e.usage) kept.used.push(e.usage); // it can fail after a part was paid for
+    }
+    await this.#save(windowId, run);
   }
 
   /** Stop what is running and forget it. */

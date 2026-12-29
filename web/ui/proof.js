@@ -1,5 +1,6 @@
 // The RealiseRisk screen, shared by the web app and the extension: input, reading, results and settings.
 import { checksSummary, checkStatus, findingAmount, ratingAfter, worthChecking } from './checks.js';
+import { costLine } from './cost.js';
 import { articlePieces, linkPieces, picturePieces, withoutSite } from './cuttings.js';
 import { el, link, logo, pen, prefersStill, wait } from './dom.js';
 import { buildDoc, confidence, cutNote, factsFor, headline, levelLabel, missingFrom, typeLabel } from './marks.js';
@@ -24,6 +25,11 @@ const MAX_TEXT = 200_000; // characters, as in backend/models.py
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
 const TITLE_ROOM = 236; // pixels
+/** The same words as a sentence, and as a row with an amount. Each look shows one of the two. */
+const saidAndListed = (text, name, amount) => [
+  el('span', { class: 'said', textContent: text }),
+  el('span', { class: 'listed' }, el('span', { textContent: name }), el('i'), el('b', { textContent: amount })),
+];
 const siteOf = url => new URL(url).hostname.replace(/^www\./, '');
 
 /**
@@ -83,6 +89,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       named('cut', el('p', { class: 'cut' }))),
     named('tally', el('ol', { class: 'tally' })),
     named('looked', el('p', { class: 'looked', role: 'status' })),
+    named('cost', el('p', { class: 'cost', hidden: true })),
     grow('footnote', 'grow', el('p', { class: 'sample-note', textContent: 'This is a sample result, written in advance.' }))));
 
   const settingsPart = named('settings', el('section', { class: 'part settings', id: 'settings', 'aria-label': 'Settings' },
@@ -358,7 +365,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     return carryOut(value, { resumed });
   }
 
-  /** resumed: { since, checks, isDone }, for a check that was started before. */
+  /** resumed: { since, checks, used, isDone }, for a check that was started before. */
   async function carryOut(value, { sample, resumed }) {
     const isLink = kind === 'url' || kind === 'page';
     const id = ++run;
@@ -374,6 +381,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.verdict.hidden = $.status.hidden = false;
     $.tally.replaceChildren();
     $.looked.textContent = '';
+    $.cost.hidden = true;
     $.rating.classList.remove('on');
     $.footnote.classList.remove('on');
     $.go.textContent = 'Stop';
@@ -421,7 +429,11 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     // What was analyzed. That is only the start of a long text, and nothing at all when there was no usable answer.
     const text = result.source_text ?? (kind === 'text' ? value.slice(0, MAX_READ) : '');
     $.cut.textContent = cutNote(text.length, kind === 'text' ? value.length : whole);
-    doc = { ...buildDoc(text, result), sample, kind, sourceUrl, known: resumed?.checks || {}, isExcerpt: Boolean(selectedOn), risk: result.overall_risk };
+    doc = {
+      ...buildDoc(text, result), sample, kind, sourceUrl, isExcerpt: Boolean(selectedOn), risk: result.overall_risk,
+      known: resumed?.checks || {}, // look-ups from before this screen was opened
+      used: resumed?.isDone ? resumed.used : [result.usage], // and of every look-up that has ended
+    };
     setState('marking');
     $.status.textContent = 'Marking';
     layPage(doc);
@@ -539,10 +551,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const wanted = saved ? doc.claims.filter(claim => saved[claim.claim_id]) : settings.lookUp.on ? worthChecking(doc.claims) : [];
     const waiting = [...doc.claims.filter(claim => known(claim)?.state === 'busy'), ...wanted.filter(claim => !known(claim))];
     if (!waiting.length) return;
-    request = new AbortController();
     const id = run;
+    request = new AbortController();
     waiting.forEach(claim => setCheck(claim, { state: 'busy' }));
-    const next = async () => {
+    const next = async () => { // until all are done, or the reader has left this result: each one costs money
       while (waiting.length && id === run) await lookUpClaim(waiting.shift());
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
@@ -566,8 +578,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       request ??= new AbortController();
       const result = saved || await lookUp({ claim, sourceUrl: doc.sourceUrl, signal: request.signal });
       check = { state: 'done', result };
+      if (id === run) doc.used.push(result.usage);
     } catch (e) {
       check = { state: 'failed', message: e.message || 'Something went wrong.' };
+      if (id === run && e.usage) doc.used.push(e.usage); // it can fail after a part was paid for
     }
     if (id === run) setCheck(claim, check);
   }
@@ -578,16 +592,23 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const { text, tone } = checkStatus(check);
     const found = $.tally.querySelector(`[data-key="${claim.key}"] .found`);
     const [name, amount] = check.state === 'done' ? findingAmount(check.result) : [text, ''];
-    // Each look shows one of the two.
-    found.replaceChildren(el('span', { class: 'said', textContent: text }),
-      el('span', { class: 'listed' }, el('span', { textContent: name }), el('i'), el('b', { textContent: amount })));
+    found.replaceChildren(...saidAndListed(text, name, amount));
     found.className = `found ${tone}`;
     const checks = [...doc.checks.values()];
     $.looked.textContent = checksSummary(checks);
+    showCost();
     const risk = ratingAfter(doc.result.overall_risk, checks);
     if (risk.level === doc.risk.level) return;
     doc.risk = risk;
     showRating();
+  }
+
+  /** What the reader pays their AI provider for this result, look-ups included. */
+  function showCost() {
+    const isBusy = [...doc.checks.values()].some(check => check.state === 'busy');
+    const cost = !doc.sample && costLine(doc.used, isBusy);
+    $.cost.hidden = !cost;
+    if (cost) $.cost.replaceChildren(...saidAndListed(`${cost.label}: ${cost.amount}`, cost.label, cost.amount));
   }
 
   function showRating() {
@@ -607,6 +628,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.rating.classList.add('on');
     $.footnote.classList.toggle('on', Boolean(doc.sample));
     showRating();
+    showCost();
 
     const missing = missingFrom(doc, kind);
     $.missingList.replaceChildren(...missing.map(text => {

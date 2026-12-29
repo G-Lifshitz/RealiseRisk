@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import re
 from dataclasses import dataclass
+from datetime import date
 from html import unescape
 from typing import Any, Awaitable, Dict, Iterable, List, Optional, Sequence
 from urllib.parse import quote
@@ -24,9 +25,11 @@ _SERPAPI = "https://serpapi.com/search.json"
 _RESEARCH_TOPICS = ("public_health", "science", "climate")
 
 RETRY_DELAY_S = 1.5
+SEARCH_FAILED = "This search failed: "  # how a limit starts
 
 transport: Optional[httpx.AsyncBaseTransport] = None  # tests put a mock here
 _titles = LRUCache(max_items=256)
+_found = LRUCache(max_items=256)  # by the AI provider's search, which costs money
 
 
 @dataclass
@@ -113,10 +116,16 @@ async def search_google(query: str, api_key: str) -> List[Hit]:
 
 
 async def _search_with_provider(llm: LLMClient, claim: ClaimToCheck, queries: Sequence[str]) -> List[Hit]:
-    try:
-        urls = await llm.search_web(system=SEARCH_SYSTEM, user=search_message(claim.claim_text, queries))
-    except ProviderError:
-        raise SearchFailed from None
+    """If something goes wrong after this search, trying again the same day doesn't pay for it again."""
+    message = search_message(claim.claim_text, queries)
+    key = str((date.today(), llm.provider, llm.model, message))
+    urls = _found.get(key)
+    if not urls:
+        try:
+            urls = await llm.search_web(system=SEARCH_SYSTEM, user=message)
+        except ProviderError:
+            raise SearchFailed from None
+        _found.set(key, urls)
     return [Hit(url) for url in urls]
 
 
@@ -140,7 +149,7 @@ async def find_pages(llm: LLMClient, claim: ClaimToCheck, serpapi_key: Optional[
     return Found(
         hits=_take_turns(*worked.values()),
         searched=list(worked),
-        limits=[f"This search failed: {place}." for place in searches if place not in worked],
+        limits=[f"{SEARCH_FAILED}{place}." for place in searches if place not in worked],
         wider_web=any(place in worked for place in wider),
     )
 

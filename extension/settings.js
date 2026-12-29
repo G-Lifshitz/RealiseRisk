@@ -139,7 +139,7 @@ globalThis.RealiseRiskSettings = (() => {
     }
     if (!res.ok) {
       const message = data?.error?.details?.error || data?.error?.message || `The backend answered with an error (${res.status}).`;
-      throw Object.assign(new Error(message), { code: data?.error?.code });
+      throw Object.assign(new Error(message), { code: data?.error?.code, usage: data?.error?.details?.usage });
     }
     return data;
   }

@@ -175,7 +175,8 @@ async def analyze_with_llm(
         try:
             reply = await llm.complete(
                 system=REVIEW_SYSTEM,
-                user=request.review_message(analysis.model_dump_json()),
+                # The reviewer can't change the searches, so it doesn't need them.
+                user=request.review_message(analysis.model_dump_json(exclude={"claims": {"__all__": {"search_queries"}}})),
                 schema=Review.model_json_schema(),
             )
             review, _ = parse_json(Review, reply)

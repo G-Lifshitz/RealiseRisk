@@ -92,6 +92,13 @@ def test_unusable_review_keeps_the_first_analysis_and_says_so(reply):
     assert "checked only once" in result.uncertainty_and_limits[0]
 
 
+def test_the_reviewer_is_not_sent_the_searches_it_cannot_change(reply):
+    reply["claims"][0]["search_queries"] = ["supplement diabetes trial"]
+    llm = FakeLLM(reply, review())
+    assert analyze(llm).claims[0].search_queries == ["supplement diabetes trial"]
+    assert "supplement diabetes trial" not in llm.requests[1]["user"] and '"claim_id":"C1"' in llm.requests[1]["user"]
+
+
 def test_nothing_to_assess_skips_the_review(reply):
     reply.update(claims=[], overall_risk={"level": "unknown", "confidence": 0.2, "rationale": ["Too short"]})
     llm = FakeLLM(reply)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { cutUp, shorten, spotFor } from '../../web/ui/cuttings.js';
+import { cutUp, shorten, spotFor, withoutSite } from '../../web/ui/cuttings.js';
 
 test('an article is cut at its sentences, and short ones join the next', () => {
   const pieces = cutUp('Prices rose 3.5 percent in the U.S. last year. Why? Nobody knows for sure, said “the expert.” Shops closed early on Monday.');
@@ -36,5 +36,13 @@ test('cuttings come from the side they lie on', () => {
     assert.equal(Math.sign(swing), side);
     if (x === 0) assert.equal(side, -1);
     if (x === 1) assert.equal(side, 1);
+  }
+});
+
+test('the name of the site is taken off a title, but parts of the title are not', () => {
+  assert.equal(withoutSite('Old bridge to close for two years | The Daily Note'), 'Old bridge to close for two years');
+  assert.equal(withoutSite('Old bridge to close for two years - BBC News'), 'Old bridge to close for two years');
+  for (const title of ['Spider-Man returns to cinemas this summer', 'Bridge | Daily Note', 'A long title about bridges \u2013 and why the council decided to close all of them', '']) {
+    assert.equal(withoutSite(title), title);
   }
 });

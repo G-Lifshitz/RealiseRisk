@@ -55,6 +55,12 @@ export function spotFor(i, random) {
 
 const site = url => url?.match(/^https?:\/\/(?:www\.)?([^/?#]+)/i)?.[1];
 
+/** A page's title without the name of the site that many put after it. */
+export function withoutSite(title) {
+  const [, rest] = title.match(/^(.{20,}?\S)\s+[|\u2013\u2014\u00b7-]\s+[^|\u2013\u2014\u00b7]{2,30}$/) || [];
+  return rest || title;
+}
+
 /** Cuttings of an article: its headline first, then its sentences. `url` is the page it is on, if any. */
 export const articlePieces = (text, title, url) =>
   [...(title ? [{ title: shorten(title, 90), from: site(url) }] : []), ...cutUp(text).map(piece => ({ text: piece, from: site(url) }))];

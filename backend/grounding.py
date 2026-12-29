@@ -78,6 +78,11 @@ def normalize(text: str) -> str:
     return _normalize(text)[0].strip()
 
 
+def is_unspaced(text: str) -> bool:
+    """Whether some of the text is in a language that is written without spaces, such as Chinese."""
+    return re.search(f"[{_UNSPACED}]", text) is not None
+
+
 class QuoteFinder:
     def __init__(self, source: str) -> None:
         self.source = source

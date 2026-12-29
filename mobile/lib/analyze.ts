@@ -96,10 +96,10 @@ export async function analyze(
   return post(path, body, signal);
 }
 
-/** Compare one claim with other sources. `sourceUrl` is where the claim was found, which can't back itself up. */
+/** Compare one claim with other sources. `sourceUrl` is where the claim was found, which can't back itself up. Its `quote` shows which pages only repeat it. */
 export async function checkClaim(claim: Claim, sourceUrl: string | undefined, signal: AbortSignal): Promise<Findings> {
-  const { claim_id, claim_text, claim_type, topic, potential_harm, search_queries = [] } = claim;
-  const sent = { claim_id, claim_text, claim_type, topic, potential_harm, search_queries };
+  const { claim_id, quote = '', claim_text, claim_type, topic, potential_harm, search_queries = [] } = claim;
+  const sent = { claim_id, quote, claim_text, claim_type, topic, potential_harm, search_queries };
   return post('/check', { claim: sent, source_url: sourceUrl }, signal);
 }
 

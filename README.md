@@ -128,7 +128,7 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 | `POST /page` | The same. Returns only the text of the page, without using AI |
 | `POST /analyze/image` | Multipart form with a `file` field |
 | `POST /analyze/image/bytes` | `{"base64": "...", "filename": "photo.jpg"}` |
-| `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources |
+| `POST /check` | `{"claim": {...}, "source_url": "https://..."}`, with a claim from an analysis. Compares it with other sources. The claim's `quote` and the `source_url` are optional, and keep a text from being backed by its own source |
 | `GET /providers` | None. Lists the AI providers |
 | `POST /providers/test` | None. Checks the key in the headers and lists its models |
 | `GET /healthz` | None |

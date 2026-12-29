@@ -24,14 +24,14 @@ export const analyzeWith = (settings, platform, { pageHtml } = {}) => async ({ k
   return post('/analyze/url', { ...link, metadata });
 };
 
-/** Compare one claim with other sources. `sourceUrl` is where the claim was found, which can't back itself up. */
+/** Compare one claim with other sources. `sourceUrl` is where the claim was found, which can't back itself up. Its `quote` shows which pages only repeat it. */
 export const checkWith = settings => async ({ claim, sourceUrl, signal }) => {
-  const { claim_id, claim_text, claim_type, topic, potential_harm, search_queries = [] } = claim;
+  const { claim_id, quote = '', claim_text, claim_type, topic, potential_harm, search_queries = [] } = claim;
   return settings.call('/check', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await settings.headers()) },
     body: JSON.stringify({
-      claim: { claim_id, claim_text, claim_type, topic, potential_harm, search_queries }, source_url: sourceUrl,
+      claim: { claim_id, quote, claim_text, claim_type, topic, potential_harm, search_queries }, source_url: sourceUrl,
     }),
     signal,
   });

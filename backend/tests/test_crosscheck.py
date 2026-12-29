@@ -11,6 +11,7 @@ from backend import app as app_module
 from backend import crosscheck, pages, search
 from backend.cache import LRUCache
 from backend.crosscheck import cross_check, kind_of, minimum_risk, pick_hits, verify, weigh
+from backend.grounding import QuoteFinder
 from backend.models import ClaimToCheck, Evidence, SourceReading
 from backend.pages import Page, cited_links, excerpt, is_about, key_terms, read_page, site_of
 from backend.providers import ProviderError
@@ -128,14 +129,43 @@ def test_invented_quotes_are_dropped_together_with_the_summary_built_on_them(web
      "There is \u2026 evidence that this supplement cures diabetes in seven days"),
 ])
 def test_misquotes_never_become_evidence(page, quote):
-    evidence, invented = verify(SourceReading(**reading(("S1", quote, "supports"))), {"S1": Page("https://a.example/", "", page)})
+    evidence, invented, _ = verify(SourceReading(**reading(("S1", quote, "supports"))), {"S1": Page("https://a.example/", "", page)})
     assert (evidence, invented) == ([], 1)
 
 
 def test_a_quote_comes_with_the_rest_of_its_sentence():
     page = Page("https://a.example/", "", "It is popular. There is no evidence that this supplement cures diabetes in seven days.")
-    [evidence], _ = verify(SourceReading(**reading(("S1", "this supplement cures diabetes", "supports"))), {"S1": page})
+    [evidence], *_ = verify(SourceReading(**reading(("S1", "this supplement cures diabetes", "supports"))), {"S1": page})
     assert (evidence.before, evidence.after) == ("There is no evidence that ", " in seven days.")
+
+
+RUMOR = "The Great Wall of China can be seen from the Moon without a telescope."
+
+
+def test_a_page_with_the_pasted_words_does_not_back_them(web):
+    web.sites["https://rumors.example/"] = html(RUMOR, FILLER)
+    llm = lambda: FakeLLM(reading(("S1", RUMOR, "supports"), summary="A site confirms it."), found=["https://rumors.example/"])  # noqa: E731
+    result = check(llm(), CLAIM.model_copy(update={"quote": "the great wall of China can be seen from the Moon without a telescope!"}))
+    assert (result.finding, result.evidence) == ("nothing_found", [])
+    assert "word for word" in result.summary and "confirms" not in result.summary
+    assert any(limit.startswith("1 page repeats this claim word for word") for limit in result.limits)
+    assert check(llm()).finding == "backed"  # an app that does not send the quote gets the old answer
+
+
+def test_a_page_that_repeats_a_claim_can_still_dispute_it(web):
+    web.sites["https://facts.example/"] = html(RUMOR, MOON, FILLER)
+    llm = FakeLLM(reading(("S1", MOON, "contradicts")), found=["https://facts.example/"])
+    assert check(llm, CLAIM.model_copy(update={"quote": RUMOR})).finding == "disputed"
+
+
+@pytest.mark.parametrize("quote, page, expected", [
+    ("opened in 1962", "The market opened in 1962.", False),  # too short to tell
+    ("这种茶可以治疗糖尿病。", "专家说这种茶可以治疗糖尿病，真的。", True),
+    ("5,000 people died in the flood", "In all, 15,000 people died in the flood.", False),
+    ("", "Anything", False),
+])
+def test_what_counts_as_repeating_a_claim(quote, page, expected):
+    assert crosscheck.repeats(QuoteFinder(page), quote) is expected
 
 
 def test_no_pages_means_no_model_call_and_no_verdict(web):
@@ -238,7 +268,7 @@ def test_site_of_groups_subdomains():
 
 def test_copied_wording_counts_once():
     found = {"S1": Page("https://a.example/", "A", MOON), "S2": Page("https://b.example/", "B", MOON)}
-    evidence, invented = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
+    evidence, invented, _ = verify(SourceReading(**reading(("S1", MOON, "contradicts"), ("S2", MOON, "contradicts"))), found)
     assert [e.site for e in evidence] == ["a.example"] and invented == 0
 
 

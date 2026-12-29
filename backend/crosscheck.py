@@ -13,7 +13,7 @@ import asyncio
 from datetime import date
 from typing import Dict, List, Optional, Set, Tuple
 
-from .grounding import QuoteFinder, normalize
+from .grounding import QuoteFinder, is_unspaced, normalize
 from .models import CheckResponse, ClaimToCheck, Evidence, Finding, SourceKind, SourceReading
 from .pages import Page, cited_links, coverage, excerpt, is_about, is_wikipedia, key_terms, read_page, site_of
 from .prompts import READING_SYSTEM, reading_message, retry_message
@@ -31,6 +31,8 @@ SOURCE_CHARS = 14_000  # for all sources together
 MAX_EXCERPT_CHARS = 3500
 MIN_QUOTE_CHARS = 20
 MAX_QUOTE_CHARS = 500
+MIN_COPIED_CHARS = 20  # a claim with fewer, such as "opened in 1962", is easily worded the same by chance
+MIN_COPIED_CHARS_UNSPACED = 8  # in Chinese and the like, where a character says more
 
 # Anyone can post here, so a page says nothing about whether a claim holds up.
 _POSTS = (
@@ -58,6 +60,7 @@ _NOTHING = {
     "nothing_found": "No page we could open says anything about this claim. That does not make it true or false.",
     "unsettled": "The sources touch on this subject but don't settle the claim.",
 }
+_ONLY_COPIES = "The pages that say this repeat it word for word, so they may be where it was copied from. That does not confirm it."
 
 
 def kind_of(url: str) -> SourceKind:
@@ -91,16 +94,25 @@ def pick_hits(hits: List[Hit], source_url: Optional[str]) -> List[Hit]:
     return picked[:MAX_OPENED]
 
 
-def verify(reading: SourceReading, pages: Dict[str, Page]) -> Tuple[List[Evidence], int]:
+def repeats(finder: QuoteFinder, claim_quote: str) -> bool:
+    """Whether a page has the claim word for word, whatever punctuation it ends with."""
+    wording = normalize(claim_quote).strip(" .,;:!?\u3002\uff01\uff1f\"'")
+    shortest = MIN_COPIED_CHARS_UNSPACED if is_unspaced(wording) else MIN_COPIED_CHARS
+    return len(wording) >= shortest and finder.locate(wording) is not None
+
+
+def verify(reading: SourceReading, pages: Dict[str, Page], claim_quote: str = "") -> Tuple[List[Evidence], int, int]:
     """
     Keep only quotes that are on their page from the first word to the last, in the page's own spelling, with the rest
-    of the sentence around them. Also returns how many were not.
+    of the sentence around them. Also returns how many were not, and how many pages were left out as support because they
+    repeat the claim word for word. They can still dispute it, as a fact-check that quotes a rumor does.
     The same words on two sites are one source that was copied, so only the first counts.
     """
     finders = {name: QuoteFinder(page.text) for name, page in pages.items()}
     evidence: List[Evidence] = []
     wordings: List[str] = []
     invented = 0
+    copies: Set[str] = set()
     for item in reading.quotes:
         page = pages.get(item.source.strip())
         finder = finders.get(item.source.strip())
@@ -108,6 +120,9 @@ def verify(reading: SourceReading, pages: Dict[str, Page]) -> Tuple[List[Evidenc
         quote = page.text[at[0] : at[1]] if page and at else ""
         if not page or not finder or not at or not MIN_QUOTE_CHARS <= len(quote) <= MAX_QUOTE_CHARS:
             invented += 1
+            continue
+        if item.stance == "supports" and repeats(finder, claim_quote):
+            copies.add(page.url)
             continue
         wording = normalize(quote)
         if any(wording in other or other in wording for other in wordings):
@@ -118,7 +133,7 @@ def verify(reading: SourceReading, pages: Dict[str, Page]) -> Tuple[List[Evidenc
             url=page.url, title=page.title, site=site_of(page.url), kind=kind_of(page.url), date=page.date,
             before=before, quote=quote, after=after, stance=item.stance, note=item.note,
         ))
-    return evidence, invented
+    return evidence, invented, len(copies)
 
 
 def weigh(evidence: List[Evidence]) -> Finding:
@@ -189,19 +204,25 @@ async def cross_check(
 
     evidence: List[Evidence] = []
     summary = ""
+    copies = 0
     if pages:
         reading = await _read_sources(llm, claim, pages, terms, today)
         if reading is None:
             raise ProviderError("empty", "The AI model could not compare the sources. Try again or pick another model.")
-        evidence, invented = verify(reading, pages)
+        evidence, invented, copies = verify(reading, pages, claim.quote)
         limits += reading.gaps
         if invented:
             limits.append("Some quotes were left out because they are not on the page they were said to come from.")
-        else:
-            summary = reading.summary.strip()  # rests only on quotes that exist
+        if copies:
+            limits.append(
+                f"{copies} {'page repeats' if copies == 1 else 'pages repeat'} this claim word for word and may be where it "
+                "was copied from, so that does not count as support."
+            )
+        if not invented and not copies:
+            summary = reading.summary.strip()  # rests only on quotes that count
     finding = weigh(evidence)
     if finding == "nothing_found":
-        summary = ""
+        summary = _ONLY_COPIES if copies else ""
     return CheckResponse(
         claim_id=claim.claim_id,
         finding=finding,

@@ -185,6 +185,8 @@ class AnalyzeResponse(BaseModel):
 # The claim as /analyze returned it. Its other fields are accepted and ignored.
 class ClaimToCheck(BaseModel):
     claim_id: StrictStr = Field("", max_length=20)
+    # The words of the checked text. A page that repeats them may be where the text was copied from.
+    quote: StrictStr = Field("", max_length=24_000)
     claim_text: StrictStr = Field(..., min_length=5, max_length=1000)
     claim_type: ClaimType = "other"
     topic: Topic = "other"

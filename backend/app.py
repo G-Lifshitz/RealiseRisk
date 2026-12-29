@@ -4,10 +4,8 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-import logging
 import os
 import re
-import traceback
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
@@ -19,6 +17,7 @@ from .analysis import analyze_with_llm
 from .cache import LRUCache
 from .crosscheck import cross_check
 from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
+from .middleware import AnswerErrors
 from .models import (
     AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
     PageRequest, PageResponse,
@@ -31,11 +30,10 @@ from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stabl
 from .video import download_and_transcribe, is_video_url, may_be_text_post, platform_from_url
 from .vision import describe_image
 
-log = logging.getLogger("realiserisk")
-
 app = FastAPI(title="RealiseRisk API", version="0.1.0")
 
 _ORIGINS = allowed_origins()
+app.add_middleware(AnswerErrors)  # inside the CORS layer, so browsers can read the message
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=_ORIGINS.pattern,
@@ -80,16 +78,7 @@ def _cache_key(mode: str, llm: ProviderClient, payload: Dict[str, Any]) -> str:
 
 
 async def _analyze(key: str, **kwargs: Any) -> JSONResponse:
-    try:
-        resp = await analyze_with_llm(**kwargs)
-    except ProviderError:
-        raise
-    except Exception as e:
-        # The exception text could quote a request, so only its type and location are logged.
-        log.error("Analysis failed: %s\n%s", type(e).__name__, "".join(traceback.format_tb(e.__traceback__)))
-        return JSONResponse(
-            status_code=500, content=error_envelope(code="llm_error", message="The analysis failed. Try again.")
-        )
+    resp = await analyze_with_llm(**kwargs)
     payload = resp.model_dump()
     if resp.overall_risk.level != "unknown":  # a failed analysis should be possible to retry
         cache.set(key, payload)

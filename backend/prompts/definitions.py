@@ -36,7 +36,7 @@ CLAIM_TYPE = {
     "numerical_claim": "a number, rate or ranking carries the claim, and no type above fits",
     "causal_claim": "one thing causes or prevents another",
     "identity_claim": "who someone is, what they belong to, or that an account or image is who it says it is",
-    "prediction": "about the future, so it cannot be settled yet",
+    "prediction": "about the future, so it cannot be settled yet; a report that something was agreed, announced or decided is a verifiable_fact",
     "call_to_action": "urges the reader to do something that has consequences, such as pay, share, stop a treatment or not vote",
     "opinion_or_value": "a judgment of taste, morality or policy; include one only when the content's main message depends on it",
     "verifiable_fact": "any other statement about an event or state of the world that evidence could settle",
@@ -65,7 +65,7 @@ SPECIFICITY = {
 CHECKABILITY = {
     "high": "an ordinary reader could settle it with a public source in a few minutes",
     "medium": "it takes several sources, specialist knowledge or a request to someone",
-    "low": "no public evidence could settle it, for example private events, anonymous sources or the far future",
+    "low": "no public evidence could settle it, for example private events or the far future",
 }
 
 TIME_SENSITIVITY = {

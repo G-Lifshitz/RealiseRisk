@@ -2,7 +2,24 @@
 import { lookUpNote } from './checks.js';
 import { el, link } from './dom.js';
 
-export async function renderSettings(root, settings) {
+const LOOKS = { tabloid: 'Tabloid', receipts: 'Receipts' };
+
+/** Both looks as small pictures. Choosing one changes the page behind the settings at once. */
+function lookPicker(look, onLook) {
+  return el('fieldset', { class: 'set-looks', onchange: e => {
+    look.now = e.target.value;
+    onLook();
+  } }, el('legend', { class: 'set-label', textContent: 'Look' }),
+  Object.entries(LOOKS).map(([id, name]) => el('label', {},
+    el('input', { class: 'sr', type: 'radio', name: 'look', value: id, checked: look.now === id }),
+    el('span', { class: `mini ${id}`, 'aria-hidden': 'true' }, el('i'), el('b'), el('b'), el('u')),
+    el('span', { textContent: name }))));
+}
+
+/** `onLook` is called after the reader chose another look. */
+export async function renderSettings(box, settings, onLook) {
+  const root = el('div');
+  box.replaceChildren(lookPicker(settings.look, onLook), root);
   const message = text => root.replaceChildren(el('p', { textContent: text }));
   if (settings.HOSTED) {
     message('This online demo has no backend, so it does not take API keys. Never paste a key into a hosted copy. '
@@ -20,7 +37,7 @@ export async function renderSettings(root, settings) {
 
   const byId = Object.fromEntries(list.providers.map(p => [p.id, p]));
   const field = (label, control) => el('label', { class: 'set-field' }, el('span', { class: 'set-label', textContent: label }), control);
-  const providers = el('fieldset', { class: 'set-provs' }, el('legend', { class: 'sr', textContent: 'AI provider' }),
+  const providers = el('fieldset', { class: 'set-provs' }, el('legend', { class: 'set-label', textContent: 'AI provider' }),
     list.providers.map(p => el('label', {}, el('input', { type: 'radio', name: 'provider', value: p.id }), p.name)));
   const key = el('input', { type: 'password', autocomplete: 'off', spellcheck: false });
   const show = link('Show', () => showKey(key.type === 'password'));

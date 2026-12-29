@@ -6,6 +6,7 @@ import binascii
 import json
 import os
 import re
+from dataclasses import asdict
 from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
@@ -276,14 +277,12 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
     url = body.url.strip()
 
     llm = await client_from_request(request)
-    # The page behind a URL can change, but results are only kept in memory.
-    key = _cache_key("url", llm, {"url": url, "html": body.html, "metadata": meta})
-    cached = cache.get(key)
-    if cached is not None:
-        return JSONResponse(content=cached)
-
     video_error: Optional[ProviderError] = None
     if is_video_url(url):
+        key = _cache_key("video", llm, {"url": url, "metadata": meta})
+        cached = cache.get(key)
+        if cached is not None:
+            return JSONResponse(content=cached)
         try:
             transcript = await download_and_transcribe(url, llm)
         except ProviderError as e:
@@ -310,6 +309,11 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
     page_meta: Dict[str, Any] = {**meta, "url": url, "extraction": {"title": ex.title}}
     if video_error:
         page_meta["note"] = "Only the page text was read. Any video on the page was not transcribed."
+    # Everything the analysis gets to see. The page's HTML is left out: it differs a little on every visit.
+    key = _cache_key("url", llm, {"page": asdict(ex), "metadata": page_meta})
+    cached = cache.get(key)
+    if cached is not None:
+        return JSONResponse(content=cached)
     _, heuristic_signals = run_heuristics(ex.text)
     is_post = matching_domain(url, _SOCIAL_DOMAINS) is not None
     return await _analyze(

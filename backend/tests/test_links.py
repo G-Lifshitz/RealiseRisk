@@ -127,3 +127,17 @@ def test_failed_pages_are_tried_again(client, site):
     assert client.post("/page", json={"url": URL}).status_code == 422
     site[0][URL] = httpx.Response(200, html=PAGE)
     assert client.post("/page", json={"url": URL}).status_code == 200
+
+
+def test_the_same_article_is_analyzed_once_however_its_html_changes(client, site, analyzed):
+    def check(html, url=URL):
+        return client.post("/analyze/url", json={"url": url, "html": html}).status_code
+
+    assert check(PAGE) == check(PAGE.replace("<body>", '<body data-visit="2"><!-- ad -->')) == 200
+    assert len(analyzed) == 1
+    # Everything that can change the answer still leads to a new one.
+    check(PAGE.replace("two years", "six years"))
+    check(PAGE.replace("<head>", '<head><meta name="author" content="Ann Lee">'))
+    check(PAGE.replace("Bridge to close", "Bridge closes"))
+    check(PAGE, "https://other.example/story")
+    assert len(analyzed) == 5

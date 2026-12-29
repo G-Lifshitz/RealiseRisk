@@ -50,6 +50,22 @@ const RealiseRiskSettings = (() => {
     set on(value) { localStorage.setItem(LOOK_UP_KEY, value ? 'on' : 'off'); },
   };
 
+  // How the app looks. Set on the page at once, so it never shows the wrong one first.
+  const LOOK_KEY = 'realiserisk-look';
+  const LOOKS = ['tabloid', 'receipts'];
+  const look = {
+    get now() {
+      const saved = localStorage.getItem(LOOK_KEY);
+      return LOOKS.includes(saved) ? saved : LOOKS[0];
+    },
+    set now(value) {
+      localStorage.setItem(LOOK_KEY, value);
+      look.show();
+    },
+    show() { document.documentElement.dataset.look = look.now; },
+  };
+  if (typeof document !== 'undefined') look.show(); // the extension's background worker has no page
+
   const KEY_CHARS = /^[!-~]*$/;
   let providerList = null;
 
@@ -130,5 +146,5 @@ const RealiseRiskSettings = (() => {
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, headers, call, providers, test };
+  return { API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, look, headers, call, providers, test };
 })();

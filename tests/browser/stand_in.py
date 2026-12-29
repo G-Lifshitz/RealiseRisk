@@ -196,8 +196,8 @@ async def story(request: Request) -> Response:
 
 
 async def members(request: Request) -> Response:
-    """A story that only shows up in the reader's own browser, next to a form with something private in it."""
-    script = f"""<form><input value=""><textarea></textarea></form><script>
+    """A story that only shows up in the reader's own browser, next to fields with private things in them."""
+    script = f"""<input value="private address"><textarea>private draft</textarea><div contenteditable></div><script>
       document.querySelector('article').innerHTML = {json.dumps("".join(f"<p>{escape(p)}</p>" for p in STORY["paragraphs"]))};
     </script>"""
     return HTMLResponse(_page(STORY["title"], [MEMBERS], AUTHOR, script))

@@ -7,10 +7,7 @@ test('checks the open page as the reader sees it, without what they typed', asyn
   context.on('request', request => sent.push([request.url(), request.postData() ?? '']));
   const popup = await open({
     path: '/members', // a stranger who opens this address gets a login page
-    async prepare(page) {
-      await page.locator('input').fill('private note');
-      await page.locator('textarea').fill('private message');
-    },
+    prepare: page => page.locator('[contenteditable]').fill('private message'),
   });
   await expect(popup.getByText('You\u2019re reading news.example')).toBeVisible();
   await expect(popup.getByRole('heading', { name: STORY.title })).toBeVisible();
@@ -22,7 +19,7 @@ test('checks the open page as the reader sees it, without what they typed', asyn
   expect(pages).toHaveLength(2);
   for (const [, body] of pages) {
     expect(body).toContain(STORY.claims[0].quote);
-    expect(body).not.toMatch(/private (note|message)/);
+    expect(body).not.toMatch(/private (address|draft|message)/);
   }
 });
 

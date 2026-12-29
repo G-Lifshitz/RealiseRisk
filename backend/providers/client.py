@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
+from . import usage
 from .base import ImageInput, ProviderError
 from .http import refused, request_json
 from .registry import ProviderInfo
@@ -113,10 +114,13 @@ class ProviderClient:
     async def _send(
         self, method: str, path: str, *, headers: Optional[Dict[str, str]] = None, images: bool = False, **body: Any
     ) -> Dict[str, Any]:
-        return await request_json(
+        data = await request_json(
             self.info.name, method, self.base_url + path,
             headers={**self._headers(), **(headers or {})}, images=images, **body,
         )
+        if method == "POST" and isinstance(data, dict):
+            usage.report((body.get("json") or {}).get("model") or self.model, data.get("usage"))
+        return data
 
     def _answer(self, text: str, *, truncated: bool = False, blocked: bool = False) -> str:
         """Check a reply before handing it on."""

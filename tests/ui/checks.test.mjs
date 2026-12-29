@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
-  checkedLine, checksSummary, findingLabel, quoteLink, ratingAfter, shortDate, sortedEvidence, worthChecking,
+  checkedLine, checksSummary, findingAmount, findingLabel, quoteLink, ratingAfter, shortDate, sortedEvidence, worthChecking,
 } from '../../web/ui/checks.js';
 
 const samples = JSON.parse(readFileSync(new URL('../../web/samples.json', import.meta.url)));
@@ -62,4 +62,12 @@ test('dates and places read well', () => {
 test('evidence against a claim comes first', () => {
   const { checks } = samples.find(s => s.id === 'health-hoax');
   assert.deepEqual(sortedEvidence(checks.C1).map(e => e.stance), ['contradicts', 'contradicts', 'context']);
+});
+
+test('a finding can be listed as a word and an amount', () => {
+  const evidence = [from('a', 'contradicts'), from('a', 'contradicts'), from('b', 'context')];
+  assert.deepEqual(findingAmount({ finding: 'disputed', evidence }), ['Disputed', '1 source']);
+  assert.deepEqual(findingAmount({ finding: 'mixed', evidence: [...evidence, from('c', 'supports')] }), ['Sources disagree', '3 sources']);
+  assert.deepEqual(findingAmount({ finding: 'unsettled', evidence }), ['Not settled', '2 sources']);
+  assert.deepEqual(findingAmount({ finding: 'nothing_found', evidence: [] }), ['No source found', '0 sources']);
 });

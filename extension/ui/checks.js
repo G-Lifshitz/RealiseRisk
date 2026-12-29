@@ -50,6 +50,16 @@ export function findingLabel({ finding, evidence }) {
   }
 }
 
+/** The same as two columns, for a list with amounts: ['Disputed', '3 sources']. */
+export function findingAmount({ finding, evidence }) {
+  const words = { disputed: 'Disputed', backed: 'Backed', mixed: 'Sources disagree', unsettled: 'Not settled' };
+  const count = {
+    disputed: () => sites(evidence, 'contradicts', 'supports'),
+    backed: () => sites(evidence, 'supports', 'contradicts'),
+  }[finding]?.() ?? new Set(evidence.map(e => e.site)).size;
+  return words[finding] ? [words[finding], `${count} ${count === 1 ? 'source' : 'sources'}`] : ['No source found', '0 sources'];
+}
+
 /** Short text for a check in any state, and the color it goes with. */
 export function checkStatus(check) {
   if (!check) return null;

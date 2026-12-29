@@ -1,0 +1,12 @@
+{
+  "name": "realiserisk-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "playwright install chromium --no-shell",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

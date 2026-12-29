@@ -8,6 +8,9 @@ __pycache__/
 # Node
 node_modules/
 
+# Browser tests
+tests/browser/test-results/
+
 # Secrets
 .env
 .env.*

@@ -449,10 +449,10 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const checks = [...doc.checks.values()];
     $.looked.textContent = checksSummary(checks);
     const risk = ratingAfter(doc.result.overall_risk, checks);
+    showFacts();
     if (risk.level === doc.risk.level) return;
     doc.risk = risk;
     showRating();
-    showFacts();
   }
 
   function showRating() {

@@ -310,7 +310,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   function showSource(value, pictureAt) {
     $.source.classList.toggle('on', kind !== 'text');
-    if (kind === 'url') $.sourceLine.replaceChildren(value);
+    if (kind === 'url') $.sourceLine.replaceChildren(el('span', { textContent: value, title: value }));
     if (kind !== 'image') return;
     const image = el('img', { src: picture.url, alt: 'The image you checked' });
     $.sourceLine.replaceChildren(image, 'Text found in this image');

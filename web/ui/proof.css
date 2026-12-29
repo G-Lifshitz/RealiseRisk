@@ -308,3 +308,6 @@ button.mnote:hover{color:#fff}
 .popup{width:380px;overflow-x:clip}
 .popup body{width:380px;min-height:0;overflow-x:clip}
 .popup .table{min-height:480px;grid-template-rows:auto auto 1fr}
+.popup .source-in{padding-bottom:12px}
+.popup .source-in span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.popup .pile{height:250px}

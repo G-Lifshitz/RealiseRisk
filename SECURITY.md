@@ -13,7 +13,7 @@ If you posted a key by accident, delete it at the provider first. Removing it fr
   - Chrome extension: in extension storage that websites and content scripts can't read. You can choose to have it forgotten when Chrome closes. Chrome does not encrypt this storage.
   - Mobile app: in the iOS Keychain or Android's encrypted storage.
 - **On the way:** apps send the key to the backend in the `X-AI-Key` header, never in a URL or a request body. This is plain HTTP, meant for a backend on the same computer. Put HTTPS in front of it for anything else.
-- **In the backend:** a key is used for that one request. It is not stored, logged or cached. Error messages are written by RiskLens, because providers sometimes repeat part of a key in theirs.
+- **In the backend:** a key is used for that one request. It is not stored, logged or cached. Error messages are written by RealiseRisk, because providers sometimes repeat part of a key in theirs.
 - **Hosted demo:** it has no backend and does not accept keys.
 
 ## Who can use the backend

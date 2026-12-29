@@ -1,25 +1,28 @@
 <div align="center">
 
-<img src="extension/icons/icon128.png" width="72" alt="">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+  <img src="docs/brand/logo-light.svg" width="230" alt="">
+</picture>
 
-# RiskLens
+# RealiseRisk
 
 **Marks the claims in articles, images and videos, and shows what other sources say about them.**
 
-[![CI](https://github.com/G-Lifshitz/RiskLens/actions/workflows/ci.yml/badge.svg)](https://github.com/G-Lifshitz/RiskLens/actions/workflows/ci.yml)
+[![CI](https://github.com/G-Lifshitz/RealiseRisk/actions/workflows/ci.yml/badge.svg)](https://github.com/G-Lifshitz/RealiseRisk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e8a020)](LICENSE)
 
-[**Try the demo**](https://g-lifshitz.github.io/RiskLens/) · [Quick start](#quick-start) · [How it works](#how-it-works)
+[**Try the demo**](https://g-lifshitz.github.io/RealiseRisk/) · [Quick start](#quick-start) · [How it works](#how-it-works)
 
-<img src="docs/demo.webp" width="820" alt="RiskLens marking three claims about the Great Wall of China, then opening one to show quotes from NASA, Snopes and Scientific American">
+<img src="docs/demo.webp" width="820" alt="RealiseRisk marking three claims about the Great Wall of China, then opening one to show quotes from NASA, Snopes and Scientific American">
 
 </div>
 
-Give RiskLens a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Then it looks the claims up. Open a mark to read what other sources say, in their own words, with a link to each quote. It works as a Chrome extension, a web app and a mobile app, all using the same API.
+Give RealiseRisk a link, some text or an image. It marks the claims right on the text, the way an editor marks a proof. Then it looks the claims up. Open a mark to read what other sources say, in their own words, with a link to each quote. It works as a Chrome extension, a web app and a mobile app, all using the same API.
 
 It reports **risk signals and sources, not verdicts**. You see who backs a claim and who disputes it, and you decide.
 
-The online demo shows prewritten sample results. Run RiskLens yourself to analyze your own content.
+The online demo shows prewritten sample results. Run RealiseRisk yourself to analyze your own content.
 
 ## Features
 
@@ -61,7 +64,7 @@ The model's answer must match a strict [Pydantic schema](backend/models.py). The
 
 Each claim is then compared with other sources:
 
-1. **Search.** Your AI provider's web search if it has one, plus Wikipedia. Health and science claims are also searched in Europe PMC, which includes PubMed. Without a web search, RiskLens follows the sources that Wikipedia cites.
+1. **Search.** Your AI provider's web search if it has one, plus Wikipedia. Health and science claims are also searched in Europe PMC, which includes PubMed. Without a web search, RealiseRisk follows the sources that Wikipedia cites.
 2. **Read.** Up to 12 pages are opened. The site a claim came from can't back itself up, and social media posts don't count.
 3. **Quote.** The model picks the passages that matter. A passage that isn't on the page is thrown away.
 4. **Count.** The model labels each quote as for, against or context. Code then counts the sites on each side, and that count is the finding. Solid evidence against a claim can raise the risk rating, and nothing can lower it.
@@ -73,8 +76,8 @@ Each claim is then compared with other sources:
 You need Python 3.11 and an API key from one of the [supported providers](#ai-providers), or [Ollama](https://ollama.com), which needs no key.
 
 ```bash
-git clone https://github.com/G-Lifshitz/RiskLens.git
-cd RiskLens
+git clone https://github.com/G-Lifshitz/RealiseRisk.git
+cd RealiseRisk
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
 uvicorn backend.app:app --port 8000

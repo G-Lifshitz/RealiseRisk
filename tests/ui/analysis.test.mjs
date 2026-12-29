@@ -77,7 +77,7 @@ test('a second pass that never answers keeps the first, but the cost is no longe
 
 test('an error in the analysis of an image also counts its description', async () => {
   replies.push('A photo of a dog.', { choices: [{ finish_reason: 'content_filter', message: {} }], usage: { cost: 0.5 } });
-  await assert.rejects(check({ image: new Blob(['x']) }, analyzeImage), ({ code, usage }) => {
+  await assert.rejects(check({ image: new Blob(['GIF89a']) }, analyzeImage), ({ code, usage }) => {
     assert.deepEqual([code, usage.calls, usage.cost_usd], ['refused', 2, 0.75]);
     return true;
   });

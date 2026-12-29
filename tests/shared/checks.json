@@ -1761,7 +1761,7 @@
  "name": "an image",
  "given": {
   "image": {
-   "data": "not a real picture",
+   "data": "GIF89a, not a real picture",
    "filename": "שלט 1.png"
   },
   "answers": [
@@ -1932,7 +1932,7 @@
  "name": "an image that is described in plain text",
  "given": {
   "image": {
-   "data": "not a real picture",
+   "data": "GIF89a, not a real picture",
    "filename": "שלט 1.png"
   },
   "answers": [
@@ -2036,7 +2036,7 @@
  "name": "an image with nothing to see",
  "given": {
   "image": {
-   "data": "not a real picture",
+   "data": "GIF89a, not a real picture",
    "filename": "שלט 1.png"
   },
   "answers": [
@@ -2083,7 +2083,7 @@
  "name": "an image, and then the provider fails",
  "given": {
   "image": {
-   "data": "not a real picture",
+   "data": "GIF89a, not a real picture",
    "filename": "שלט 1.png"
   },
   "answers": [
@@ -2141,6 +2141,31 @@
     "output_tokens": 600,
     "searches": 0,
     "cost_usd": 0.0216,
+    "from_earlier": false
+   }
+  }
+ }
+},
+{
+ "name": "a file that is not an image",
+ "given": {
+  "image": {
+   "data": "<svg/>",
+   "filename": "drawing.svg"
+  },
+  "answers": []
+ },
+ "gives": {
+  "asked": [],
+  "result": {
+   "error": "vision_failed",
+   "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "reused_tokens": 0,
+    "output_tokens": 0,
+    "searches": 0,
+    "cost_usd": 0.0,
     "from_earlier": false
    }
   }

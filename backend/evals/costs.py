@@ -263,11 +263,13 @@ async def measure(only: str = "") -> List[Tuple[str, Checks, Checks]]:
             patch.object(provider_http, "transport", httpx.MockTransport(stand_in.anthropic)),
             patch.object(pages, "transport", web), patch.object(search, "transport", web),
             patch.object(pages, "is_public_host", _yes), patch.object(api, "_SERPAPI_KEY", None),
-            patch.object(api, "cache", LRUCache(max_items=16)),
+            patch.object(api, "cache", LRUCache(max_items=64)),
+            patch.object(search, "_found", LRUCache(max_items=64), create=True),  # older versions don't have it
             patch.object(api, "limiter", TokenBucketLimiter(rate_per_sec=100, burst=100)),
         ):
             alone = await run(first, stand_in)
-            api.cache = LRUCache(max_items=16)  # the stand-in always finds the same claims, so forget them
+            api.cache = LRUCache(max_items=64)  # the stand-in always finds the same claims, so forget them
+            search._found = LRUCache(max_items=64)
             rows.append((first.name, alone, await run(second, stand_in)))
     return rows
 

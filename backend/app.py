@@ -250,12 +250,18 @@ async def _analyze_image(
 async def _describe_and_analyze(
     key: str, llm: ProviderClient, image_bytes: bytes, filename: Optional[str], meta: Dict[str, Any]
 ) -> Any:
-    description, vision_err = await describe_image(llm, image_bytes)
+    # Kept apart from the analysis: if that fails, trying again should not pay for the description again.
+    description_key = _cache_key("description", llm, {"image": sha256_hex(image_bytes)})
+    description, vision_err = cache.get(description_key), None
+    if not description:
+        description, vision_err = await describe_image(llm, image_bytes)
+        cache.set(description_key, description)
     if not description:
         return JSONResponse(
             status_code=422,
             content=error_envelope(
-                code="vision_failed", message="Could not analyze image content.", details={"error": vision_err}
+                code="vision_failed", message="Could not analyze image content.",
+                details={"error": vision_err, "usage": llm.meter.used.model_dump()},
             ),
         )
 
@@ -332,7 +338,9 @@ async def _open_and_analyze(
     video_error: Optional[ProviderError] = None
     if is_video_url(url):
         try:
-            transcript = await download_and_transcribe(url, llm)
+            transcript_key = _cache_key("transcript", llm, {"url": url})
+            transcript = cache.get(transcript_key) or await download_and_transcribe(url, llm)
+            cache.set(transcript_key, transcript)
         except ProviderError as e:
             if e.code not in ("video_failed", "unsupported") or not may_be_text_post(url):
                 raise

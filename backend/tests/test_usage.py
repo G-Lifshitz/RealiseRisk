@@ -209,3 +209,17 @@ def test_an_answer_that_nothing_can_be_rated_is_paid_once(client, provider, anal
     for _ in range(2):
         assert client.post("/analyze/text", json={"text": "Hm."}, headers=CLAUDE).json()["overall_risk"]["level"] == "unknown"
     assert len(provider.requests) == 1
+
+
+def test_an_image_is_described_once_even_if_the_analysis_fails(client, provider, analysis):
+    analysis["claims"] = []
+    seen = {"format": "Photo", "visible_text": "", "scene": "A dog.", "ai_labels": [], "ai_artifacts": [], "limits": []}
+    provider.reply(answer(seen, input_tokens=1000))
+    provider.reply({}, status=400)
+    provider.reply({}, status=400)  # without structured output
+    body = {"base64": "aW1hZ2U="}
+    failed = client.post("/analyze/image/bytes", json=body, headers=CLAUDE)
+    assert failed.json()["error"]["details"]["usage"]["calls"] == 1  # only the description was paid for
+    for value in (model_answer(analysis), REVIEW):
+        provider.reply(answer(value, input_tokens=10))
+    assert client.post("/analyze/image/bytes", json=body, headers=CLAUDE).json()["usage"]["calls"] == 2

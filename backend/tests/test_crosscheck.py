@@ -80,6 +80,7 @@ def web(monkeypatch):
     monkeypatch.setattr(pages, "is_public_host", is_public)
     monkeypatch.setattr(search, "RETRY_DELAY_S", 0)
     monkeypatch.setattr(search, "_titles", LRUCache(max_items=9))
+    monkeypatch.setattr(search, "_found", LRUCache(max_items=9))
     monkeypatch.setattr(pages, "_articles", LRUCache(max_items=9))
     sites["https://en.wikipedia.org/w/api.php"] = {"query": {"search": []}}
     sites["https://www.ebi.ac.uk/europepmc/webservices/rest/search"] = {"resultList": {"result": []}}
@@ -368,6 +369,23 @@ def test_a_result_that_reading_again_would_not_change_is_paid_once(client, provi
         result = client.post("/check", json={"claim": claim}).json()
         assert (result["finding"], result["pages_read"]) == ("nothing_found", 1)
     assert len(provider.requests) == 2
+
+
+def test_trying_again_after_a_failure_does_not_pay_for_the_search_again(web):
+    web.sites["https://www.nasa.gov/wall"] = html(MOON, FILLER)
+    llm = FakeLLM(ProviderError("rate_limited", "Wait.", 429), reading(), found=["https://www.nasa.gov/wall"])
+    searches = []
+    search_web = llm.search_web
+
+    async def counted(**request):
+        searches.append(request)
+        return await search_web(**request)
+
+    llm.search_web = counted
+    with pytest.raises(ProviderError):
+        check(llm)
+    assert check(llm).pages_read == 1
+    assert len(searches) == 1
 
 
 def test_check_needs_a_claim(client):

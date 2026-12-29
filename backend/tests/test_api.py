@@ -36,7 +36,7 @@ def test_text_is_analyzed_once_then_cached(client, llm_calls):
 
 
 def test_url_passes_extracted_article_to_llm(client, llm_calls, monkeypatch):
-    async def fake_extract(url):
+    async def fake_extract(url, **_):
         return ExtractResult(ok=True, text="Article body", title="Title", byline_present=False, date_present=True)
 
     monkeypatch.setattr(app_module, "fetch_and_extract", fake_extract)
@@ -48,7 +48,7 @@ def test_url_passes_extracted_article_to_llm(client, llm_calls, monkeypatch):
 
 
 def test_url_reports_extraction_failure(client, monkeypatch):
-    async def fake_extract(url):
+    async def fake_extract(url, **_):
         return ExtractResult(ok=False, text="", error="blocked")
 
     monkeypatch.setattr(app_module, "fetch_and_extract", fake_extract)
@@ -165,7 +165,7 @@ def test_failed_video_on_a_post_falls_back_to_the_page_text(client, llm_calls, m
     async def no_video(url, llm):
         raise ProviderError("video_failed", "No video", 422)
 
-    async def fake_extract(url):
+    async def fake_extract(url, **_):
         return ExtractResult(ok=True, text="Post text")
 
     monkeypatch.setattr(app_module, "download_and_transcribe", no_video)

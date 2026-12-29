@@ -18,12 +18,13 @@ from .ai_detect import run_heuristics
 from .analysis import analyze_with_llm
 from .cache import LRUCache
 from .crosscheck import cross_check
-from .extract import fetch_and_extract
+from .extract import ExtractResult, extract_html, fetch_and_extract, is_twitter_url
 from .models import (
     AnalyzeImageBytesRequest, AnalyzeResponse, AnalyzeTextRequest, AnalyzeUrlRequest, CheckRequest, CheckResponse,
+    PageRequest, PageResponse,
 )
 from .origins import OriginGuard, allowed_origins
-from .providers import HEADERS, ProviderError, client_from_request, describe_providers
+from .providers import HEADERS, ProviderError, client_from_request, describe_providers, is_local
 from .providers.client import ProviderClient
 from .ratelimit import TokenBucketLimiter
 from .utils import client_ip, error_envelope, matching_domain, sha256_hex, stable_json_dumps
@@ -45,6 +46,7 @@ app.add_middleware(
 app.add_middleware(OriginGuard, allowed=_ORIGINS)  # added last, so it runs first
 
 cache = LRUCache(max_items=512)
+pages = LRUCache(max_items=32)  # so /page and the analysis that follows it open a link only once
 limiter = TokenBucketLimiter(rate_per_sec=0.5, burst=20.0, cost=1.0)  # one analysis is followed by several checks
 _SOCIAL_DOMAINS = ("twitter.com", "x.com", "instagram.com", "facebook.com", "reddit.com", "threads.net", "bsky.app")
 _SERPAPI_KEY: Optional[str] = os.getenv("SERPAPI_KEY", "").strip() or None
@@ -233,6 +235,47 @@ async def _analyze_image(
     )
 
 
+async def _read_link(request: Request, url: str, html: Optional[str]) -> ExtractResult:
+    """The text behind a link: from the reader's own browser if it sent the page, otherwise by opening the link."""
+    local = is_local(request)
+    key = sha256_hex(stable_json_dumps([url, html, local]).encode("utf-8"))
+    saved = pages.get(key)
+    if saved is not None:
+        return saved
+    ex = None
+    if html and not is_twitter_url(url):  # a post is surrounded by other people's posts
+        ex = extract_html(html)
+    if ex is None or not ex.ok:
+        ex = await fetch_and_extract(url, public_only=not local)
+    if ex.ok:
+        pages.set(key, ex)
+    return ex
+
+
+def _unreadable(url: str, ex: ExtractResult) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content=error_envelope(
+            code="extraction_failed",
+            message=ex.error or "This page could not be read. Try pasting the text instead.",
+            details={"url": url, "details": ex.details, "title": ex.title},
+        ),
+    )
+
+
+@app.post("/page", response_model=PageResponse)
+async def read_page(request: Request, body: PageRequest) -> Any:
+    """The text of a link, so apps can show it while the analysis runs. Uses no AI."""
+    rl = _rate_limit_or_429(request)
+    if rl:
+        return rl
+    url = body.url.strip()
+    if is_video_url(url):
+        return PageResponse()
+    ex = await _read_link(request, url, body.html)
+    return PageResponse(title=ex.title, text=ex.text) if ex.ok else _unreadable(url, ex)
+
+
 @app.post("/analyze/url", response_model=AnalyzeResponse)
 async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse:
     rl = _rate_limit_or_429(request)
@@ -244,7 +287,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
 
     llm = await client_from_request(request)
     # The page behind a URL can change, but results are only kept in memory.
-    key = _cache_key("url", llm, {"url": url, "metadata": meta})
+    key = _cache_key("url", llm, {"url": url, "html": body.html, "metadata": meta})
     cached = cache.get(key)
     if cached is not None:
         return JSONResponse(content=cached)
@@ -268,18 +311,11 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> JSONResponse
                 source_type="video_transcript",
             )
 
-    ex = await fetch_and_extract(url)
+    ex = await _read_link(request, url, body.html)
     if not ex.ok:
         if video_error:
             raise video_error
-        return JSONResponse(
-            status_code=422,
-            content=error_envelope(
-                code="extraction_failed",
-                message="Could not extract article text from the URL. Consider using paste-text workflow.",
-                details={"url": url, "error": ex.error, "details": ex.details, "title": ex.title},
-            ),
-        )
+        return _unreadable(url, ex)
 
     page_meta: Dict[str, Any] = {**meta, "url": url, "extraction": {"title": ex.title}}
     if video_error:

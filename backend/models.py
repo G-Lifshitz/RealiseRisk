@@ -78,7 +78,22 @@ class AnalyzeUrlRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     url: StrictStr = Field(..., min_length=5, max_length=2048)
+    # The page as the reader's browser shows it. Without it, the backend opens the link itself.
+    html: Optional[StrictStr] = Field(None, max_length=5_000_000)
     metadata: Optional[AnalyzeMetadata] = None
+
+
+class PageRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: StrictStr = Field(..., min_length=5, max_length=2048)
+    html: Optional[StrictStr] = Field(None, max_length=5_000_000)
+
+
+class PageResponse(BaseModel):
+    title: Optional[str] = None
+    # None when the text comes later, as for a video that has to be transcribed first.
+    text: Optional[str] = None
 
 
 class AnalyzeImageBytesRequest(BaseModel):

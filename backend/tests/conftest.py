@@ -66,6 +66,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("OPENAI_API_KEY", "server-key")
     monkeypatch.setattr(app_module, "_SERPAPI_KEY", None)
     monkeypatch.setattr(app_module, "cache", LRUCache(max_items=16))
+    monkeypatch.setattr(app_module, "pages", LRUCache(max_items=16))
     monkeypatch.setattr(app_module, "limiter", TokenBucketLimiter(rate_per_sec=0.5, burst=10.0))
     return TestClient(app_module.app, client=("127.0.0.1", 50000))
 

@@ -1,19 +1,19 @@
 import pytest
 
-from backend.extract import _is_twitter_url
+from backend.extract import is_twitter_url
 from backend.video import is_video_url, platform_from_url
 
 
 @pytest.mark.parametrize("url", ["https://x.com/a/status/1", "https://mobile.twitter.com/a/status/1", "X.com/a"])
 def test_detects_tweets(url):
-    assert _is_twitter_url(url)
+    assert is_twitter_url(url)
 
 
 @pytest.mark.parametrize(
     "url", ["https://www.vox.com/politics", "https://netflix.com/title/1", "https://news.site/?via=x.com"]
 )
 def test_other_sites_are_not_tweets(url):
-    assert not _is_twitter_url(url)
+    assert not is_twitter_url(url)
 
 
 def test_video_hosts_match_exactly():

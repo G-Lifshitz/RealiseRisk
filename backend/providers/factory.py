@@ -94,7 +94,7 @@ async def client_from_request(request: Request, *, need_model: bool = True) -> P
         if not info.client_base_url:
             raise _bad_request(f"{info.name} does not take a base URL. Choose \"Other (OpenAI-compatible)\" instead.")
         # The server's own key is never sent to an address that a client picked.
-        url = await _check_client_url(base_url, has_key=bool(key), local=_is_local(request))
+        url = await _check_client_url(base_url, has_key=bool(key), local=is_local(request))
     elif key:
         # The server's <ID>_BASE_URL is for the server's key. A user's key goes to the provider they chose.
         url = info.base_url
@@ -123,7 +123,7 @@ def _with_version(url: str) -> str:
     return url if urlsplit(url).path else f"{url}/v1"
 
 
-def _is_local(request: Request) -> bool:
+def is_local(request: Request) -> bool:
     """True when the request was made on this computer, not through a proxy or from the network."""
     if any(h in request.headers for h in ("x-forwarded-for", "x-real-ip", "forwarded")):
         return False

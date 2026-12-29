@@ -24,6 +24,7 @@
 [data-look=receipts] .from{border-bottom:1.5px dashed var(--ink);padding-bottom:12px;margin-bottom:14px}
 [data-look=receipts] .this-page h2{font:700 calc(26px*var(--fit,1))/1.25 var(--body);letter-spacing:-.03em}
 [data-look=receipts] .drop b{font-size:19px}
+[data-look=receipts] .about h2{font:700 21px/1.35 var(--body);letter-spacing:-.03em}
 [data-look=receipts] .notice h2{font:700 21px/1.3 var(--body);letter-spacing:-.03em;border-bottom:1.5px dashed var(--ink);padding-bottom:12px}
 [data-look=receipts] .go{font-weight:700;font-size:17px;padding:15px 16px 16px}
 [data-look=receipts] .samples{color:var(--ink)}
@@ -63,7 +64,7 @@
 [data-look=receipts] .verdict h1{display:flex;justify-content:space-between;gap:12px;font:700 23px/1.3 var(--body);letter-spacing:-.03em;padding-top:14px}
 [data-look=receipts] .verdict h1::before{content:'Total'/'';color:var(--ink)}
 [data-look=receipts] .verdict .conf{text-align:right}
-[data-look=receipts] .verdict .sum{margin-top:12px}
+[data-look=receipts] .verdict :is(.sum,.cut){margin-top:12px}
 [data-look=receipts] :is(.looked,.cost){order:3;margin-top:12px}
 [data-look=receipts] .cost :is(.listed,b){color:var(--soft);font-weight:400}
 [data-look=receipts] .verdict .grow:last-child{order:4}
@@ -86,3 +87,5 @@
 }
 @media (max-width:620px){[data-look=receipts]{--size:15.5px;--lead:31px}[data-look=receipts] body{font-size:14px}}
 .panel[data-look=receipts] .show{height:290px}
+.panel[data-look=receipts] .kinds{align-self:start;column-gap:12px}
+[data-look=receipts] .demo{grid-template-rows:auto auto auto auto auto 1fr}

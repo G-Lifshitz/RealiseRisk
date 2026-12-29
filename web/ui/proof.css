@@ -72,6 +72,9 @@ textarea::placeholder,.linkfield::placeholder{color:var(--unread);opacity:1}
 .samples button{display:block;width:100%;padding:9px 0}
 .samples b,.samples button span{display:block}
 .samples span{color:var(--soft)}
+.samples .own{margin-top:20px;max-width:60ch}
+.own a{color:var(--ink);text-underline-offset:4px;text-decoration-thickness:1px}
+.demo :is(.kinds,.go),.demo[data-state=input] :is(.field,.actions),.demo:not([data-state=input]) .about{display:none!important}
 
 @keyframes blink{50%{visibility:hidden}}
 

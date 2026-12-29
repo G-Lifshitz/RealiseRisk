@@ -15,6 +15,7 @@
 :is([data-look=tabloid] textarea,[data-look=tabloid] .linkfield):focus::placeholder{color:#a3a3a3}
 [data-look=tabloid] .linkfield{height:calc(var(--title)*.72 + 24px)}
 [data-look=tabloid] .drop b{font-size:40px;line-height:1}
+[data-look=tabloid] .about h2{font:400 calc(var(--title)*.76)/.96 var(--head);text-transform:uppercase;text-wrap:balance}
 [data-look=tabloid] .notice h2{font:400 calc(var(--title)*.8)/.94 var(--head);text-transform:uppercase;text-wrap:balance}
 [data-look=tabloid] .go{font-size:34px;line-height:1;padding:14px 16px 13px}
 [data-look=tabloid] .kinds{display:flex;align-self:start}
@@ -50,7 +51,7 @@
 [data-look=tabloid] .verdict h1{font-size:calc(var(--title)*1.2);line-height:.92}
 [data-look=tabloid] .verdict h1.high{color:var(--accent)}
 [data-look=tabloid] .verdict .conf{margin:4px 0 10px}
-[data-look=tabloid] .verdict .sum{margin-bottom:16px}
+[data-look=tabloid] .verdict :is(.sum,.cut){margin-bottom:16px}
 [data-look=tabloid] [data-state=marking] .status{margin-bottom:14px}
 [data-look=tabloid] .listed{display:none}
 [data-look=tabloid] .tally{display:grid;grid-template-columns:1fr 1fr;row-gap:18px;border-top:3px solid var(--ink);padding-top:14px}
@@ -89,9 +90,6 @@
   .cutting b{font-size:27px}
   .cutting p{font-size:14px}
 }
-.panel[data-look=tabloid] .table[data-state=input]{grid-template-rows:auto auto 0 1fr auto 0}
-.panel[data-look=tabloid] [data-state=input] .strip{display:flex;flex-direction:column}
-.panel[data-look=tabloid] [data-state=input] .actions{margin-top:auto}
 .panel[data-look=tabloid] .status{font-size:46px}
 .panel[data-look=tabloid] [data-state=waiting] .verdict{padding-bottom:4px}
 .panel[data-look=tabloid] .show{height:262px}

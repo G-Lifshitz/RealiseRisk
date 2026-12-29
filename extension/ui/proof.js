@@ -25,6 +25,7 @@ const MAX_TEXT = 200_000; // characters, as in backend/models.py
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
 const TITLE_ROOM = 236; // pixels
+const REPOSITORY = 'https://github.com/G-Lifshitz/RealiseRisk';
 /** The same words as a sentence, and as a row with an amount. Each look shows one of the two. */
 const saidAndListed = (text, name, amount) => [
   el('span', { class: 'said', textContent: text }),
@@ -127,7 +128,13 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       el('p', { class: 'pane-note' }, removeImage))),
     named('file', el('input', { type: 'file', accept: 'image/*,.heic,.heif', hidden: true }))));
 
+  // A hosted copy has no backend, so it only shows the samples: what RealiseRisk does, and then a choice.
+  const isDemo = settings.HOSTED;
+  const about = isDemo && el('div', { class: 'about' },
+    el('h2', { textContent: 'RealiseRisk marks the claims in what you read, says how risky each one is, and shows what other sources say.' }));
+
   const strip = named('strip', el('main', { class: 'strip' },
+    about,
     el('div', { class: 'field' },
       grow('source', 'source', named('sourceLine', el('div', { class: 'source-in' }))),
       grow('missing', 'missing', named('missingList', el('ul'))),
@@ -140,13 +147,14 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     named('foot', el('section', { class: 'foot', hidden: true, 'aria-label': 'About the whole text' }))));
 
   const tools = el('div', { class: 'tools' },
-    named('again', link('New check', () => back(), { hidden: true })),
+    named('again', link(isDemo ? 'All samples' : 'New check', () => back(), { hidden: true })),
     named('settingsButton', link('Settings', () => showSettings(!isSettingsOpen()), {
       'aria-expanded': 'false', 'aria-controls': 'settings',
     })));
 
   function trySample(sample) {
     fill('text', sample.text);
+    if (isDemo) return carryOut(sample.text, { sample });
     if (!prefersStill()) {
       $.text.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }],
         { duration: 420, easing: 'cubic-bezier(.3,.6,.2,1)' });
@@ -154,11 +162,13 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.go.focus({ preventScroll: true });
   }
   const sampleList = named('samples', el('section', { class: 'samples', hidden: !samples.length },
-    el('h2', { textContent: 'Or try a sample' }),
+    el('h2', { textContent: isDemo ? 'Pick a sample to see it at work' : 'Or try a sample' }),
     samples.map(sample => el('button', { type: 'button', onclick: () => trySample(sample) },
-      el('b', { textContent: sample.label }), el('span', { textContent: sample.about })))));
+      el('b', { textContent: sample.label }), el('span', { textContent: sample.about }))),
+    isDemo && el('p', { class: 'own' }, 'Their results were written in advance. To check your own articles, posts and images, ',
+      el('a', { href: REPOSITORY, textContent: 'run RealiseRisk on your computer' }), '.')));
 
-  const table = el('div', { class: 'table' },
+  const table = el('div', { class: isDemo ? 'table demo' : 'table' },
     el('header', { class: 'mast' }, logo(), tools), settingsPart, verdict, strip, kindSwitch, sampleList);
   root.replaceChildren(table);
 
@@ -338,10 +348,6 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     hint('');
     const same = text => text.replace(/\s+/g, ' ').trim();
     const sample = kind === 'text' ? samples.find(s => same(s.text) === same(value)) : undefined;
-    if (!sample && settings.HOSTED) {
-      warn('This online demo only shows the samples. To check your own content, run RealiseRisk on your computer.');
-      return;
-    }
     if (!sample) {
       isAsking = true;
       try {
@@ -471,7 +477,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   function layPage(content) {
     page = new Page($.lines, content, {
-      onToggle: toggle, ticked, onLookUp: settings.HOSTED ? null : claim => lookUpClaim(claim),
+      onToggle: toggle, ticked, onLookUp: isDemo ? null : claim => lookUpClaim(claim),
     });
     page.onTick = showTicks;
     $.lines.style.visibility = 'visible';
@@ -642,7 +648,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.foot.replaceChildren(
       ...factsFor(doc).map(({ title, answer, items }) => el('div', {}, el('h2', { textContent: title }),
         answer && el('p', { class: 'a', textContent: answer }), el('ul', {}, items.map(item => el('li', { textContent: item }))))),
-      el('p', { class: 'end' }, link('Check something else', () => back())));
+      el('p', { class: 'end' }, link(isDemo ? 'Try another sample' : 'Check something else', () => back())));
     $.headline.focus({ preventScroll: true });
     lookUpClaims();
   }
@@ -679,7 +685,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       page = null;
     };
     const still = prefersStill();
-    if (wasMarked && kind === 'text' && !still) {
+    if (wasMarked && kind === 'text' && !still && !isDemo) {
       // The marks are pulled back off the page before the text can be edited again.
       $.textPane.style.visibility = 'hidden';
       page.erase(300);
@@ -729,7 +735,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   }
   document.addEventListener('paste', e => {
     const file = [...e.clipboardData.files].find(f => f.type.startsWith('image/'));
-    if (file && state === 'input') fill('image', file);
+    if (file && state === 'input' && !isDemo) fill('image', file);
   });
 
   $.lines.addEventListener('click', e => {

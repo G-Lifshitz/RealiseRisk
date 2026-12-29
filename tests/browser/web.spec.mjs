@@ -39,3 +39,21 @@ test('shows a sample without a backend', async ({ open, door }) => {
   await expect(page.locator('.verdict h1')).toHaveText(/risk$/);
   await expect(page.getByText('This is a sample result, written in advance.')).toBeVisible();
 });
+
+test('a hosted copy says what RealiseRisk does, and offers only what works there', async ({ page, door }) => {
+  await door.to(null);
+  const asked = [];
+  page.on('request', request => asked.push(new URL(request.url()).origin));
+  await page.goto('http://news.example/'); // any address but this computer's own
+  await expect(page.getByRole('heading', { name: /^RealiseRisk marks the claims in what you read/ })).toBeVisible();
+  for (const field of [page.getByRole('textbox'), page.locator('.go'), page.getByText('Paste link'), page.getByText('Add image')]) {
+    await expect(field.filter({ visible: true })).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: /^Great Wall trivia/ }).click(); // and no second click
+  await expect(page.locator('.verdict h1')).toHaveText(/risk$/, { timeout: 20_000 });
+  await expect(page.getByText('This is a sample result, written in advance.')).toBeVisible();
+  await page.getByRole('button', { name: 'All samples' }).click();
+  await expect(page.getByRole('button', { name: /^Miracle cure post/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'run RealiseRisk on your computer' })).toBeVisible();
+  expect(new Set(asked)).toEqual(new Set(['http://news.example']));
+});

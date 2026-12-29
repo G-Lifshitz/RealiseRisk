@@ -167,7 +167,7 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 /* the result */
 .verdict h1{outline-offset:6px}
 .verdict h1:focus{outline:0}
-.verdict .conf,.looked,.sample-note{color:var(--soft)}
+.verdict .conf,.looked,.cost,.sample-note{color:var(--soft)}
 .verdict .grow{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s var(--part)}
 .verdict .grow.on{grid-template-rows:1fr}
 .verdict .grow>div{overflow:hidden;min-height:0}

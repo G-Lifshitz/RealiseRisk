@@ -36,7 +36,8 @@ async function startBackend() {
   return {
     site: `http://127.0.0.1:${ports.site}`,
     ports,
-    log: () => log,
+    // Without the tests' own requests: the line about a reset can come after the log was cleared.
+    log: () => log.split('\n').filter(line => !line.includes('/stand-in/')).join('\n'),
     release: () => control('release'),
     seen: () => control('seen', 'GET').then(res => res.json()),
     reset: () => control('reset').then(() => { log = ''; }),

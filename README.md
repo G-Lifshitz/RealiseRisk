@@ -12,7 +12,7 @@
 [![CI](https://github.com/G-Lifshitz/RealiseRisk/actions/workflows/ci.yml/badge.svg)](https://github.com/G-Lifshitz/RealiseRisk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-e8a020)](LICENSE)
 
-[**Try the demo**](https://g-lifshitz.github.io/RealiseRisk/) · [Quick start](#quick-start) · [How it works](#how-it-works)
+[**Website**](https://g-lifshitz.github.io/RealiseRisk/) · [**Try a sample**](https://g-lifshitz.github.io/RealiseRisk/app.html) · [Quick start](#quick-start) · [How it works](#how-it-works)
 
 <img src="docs/demo.webp" width="820" alt="RealiseRisk marking three claims about the Great Wall of China, then opening one to show quotes from NASA, Snopes and Scientific American">
 
@@ -24,7 +24,7 @@ It reports **risk signals and sources, not verdicts**. You see who backs a claim
 
 In Chrome it opens in the side panel, so a result stays next to the page while you read its sources.
 
-The online demo shows prewritten sample results. Run RealiseRisk yourself to analyze your own content.
+The [online samples](https://g-lifshitz.github.io/RealiseRisk/app.html) show results that were written in advance. Run RealiseRisk yourself to analyze your own content.
 
 ## Features
 
@@ -225,6 +225,8 @@ npm test                      # or one part, such as: npm test -- --project=exte
 
 They use the Python in `.venv`, or the one in `PYTHON`, and ports of their own, so a backend that is already running is left alone. Screenshots of failed tests are in `tests/browser/test-results`.
 
+The website is the `web/` folder, published on every push to `main`. `index.html` is its landing page and `app.html` the app, which shows only the samples there. On your own computer, http://localhost:5500 goes straight to the app. See the landing page at http://localhost:5500/index.html.
+
 The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats, prices, providers and word lists in `backend/`. After changing those, run `python scripts/export_prompts.py`.
 
 `python scripts/pack_extension.py` makes the zip for the Chrome Web Store. It stops if a file is missing, if code would be loaded from the internet, or if something looks like a key. The texts and pictures for the store are in [`docs/store`](docs/store).
@@ -232,7 +234,7 @@ The web app and the extension share the interface in `web/ui`, and the mobile ap
 ```text
 backend/     FastAPI service and tests
 extension/   Chrome extension (Manifest V3)
-web/         Web app, shared interface and sample results
+web/         Web app, shared interface, sample results and landing page
 mobile/      Expo / React Native app
 training/    Experiment: data for training a small model of our own
 scripts/     Manual API client, and the scripts that copy the shared parts and get the extension ready for the store

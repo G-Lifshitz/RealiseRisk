@@ -74,9 +74,9 @@ These services see your IP address, as with any visit. They do not receive your 
 
 **Nobody else.** All apps have their typefaces and scripts built in, so opening them contacts no other site.
 
-## The online demo
+## The website
 
-The [demo](https://g-lifshitz.github.io/RealiseRisk/) shows prewritten samples. It has no backend and no fields to type in, and does not accept API keys. It is hosted on GitHub Pages, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visit.
+The [website](https://g-lifshitz.github.io/RealiseRisk/) describes RealiseRisk and has [prewritten samples](https://g-lifshitz.github.io/RealiseRisk/app.html). It has no backend and no fields to type in, and does not accept API keys. It is hosted on GitHub Pages, so [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to your visit.
 
 ## What we do not do
 

@@ -60,6 +60,8 @@ python -m backend.evals.costs            # add --calls to list every AI call
 
 **Review.** The second call returns a short list of corrections, which code applies. It can't add claims. A change of risk level needs a reason. The reasons are shown as the report's own, so they may not mention the first pass, and code removes it if they do. If this call fails, the first result is still shown, with a note. If the two calls say `high` and `low`, the result is `medium` with confidence of at most 0.5.
 
+**Named sources.** Naming a source is not enough for a low rating. A report that something works, such as a treatment or an investment, is rated at least medium when it leaves out most of these: how big the benefit is, the harms, and how strong the evidence is. Models used to rate such stories low because they quoted an expert or a journal. This helps only partly: on 25 health stories that expert reviewers had scored, a local Gemma model caught 5 of 15 weak ones instead of 1, and still rated all 10 good ones low.
+
 **Sources.** The model reads passages from up to 8 pages, and readers can check its work:
 
 - Code finds each quote on the full page, from its first word to its last, and shows the page's own words with the rest of the sentence around them. Quotes that aren't there, start inside a word or number, or leave words out with "..." are dropped, along with the model's summary.
@@ -96,7 +98,7 @@ python -m backend.evals.compare --dry-run        # free: shows what would run
 python -m backend.evals.compare                  # paid: asks for your key, stops before $10
 ```
 
-It adds 12 look-ups with a known answer. The key is hidden while you type, stays in memory and is only sent to Anthropic. The answers are saved in `backend/evals/results/`, which Git ignores. With `--stories`, it also compares the ratings of health news with those of expert reviewers (see [`training/`](../training)).
+It adds 12 look-ups with a known answer. The key is hidden while you type, stays in memory and is only sent to Anthropic. The answers are saved in `backend/evals/results/`, which Git ignores. With `--before` and a commit, it compares that commit's instructions with those of now. With `--stories`, it also compares the ratings of health news with those of expert reviewers (see [`training/`](../training)).
 
 ## Changing the instructions
 

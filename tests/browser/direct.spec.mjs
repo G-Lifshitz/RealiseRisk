@@ -104,6 +104,7 @@ test('checks selected text and an image', async ({ open, providers }) => {
   await saveKey(panel, KEYS.works);
   await button(panel, 'Paste text').click();
   await button(panel, 'Use selected text').click();
+  await expect(panel.getByLabel('Text to check')).toHaveValue(STORY.paragraphs[0]);
   await start(panel, 'text');
   await expect(headlineOf(panel)).toHaveText('High risk');
   await expect(panel.getByText('Only the selected text was checked')).toBeVisible();

@@ -1,6 +1,8 @@
 """The paid comparison must stay under its limit and keep the key to itself, so these use the stand-ins from costs.py."""
 import asyncio
 import json
+import re
+from collections import Counter
 
 import httpx
 import pytest
@@ -9,7 +11,7 @@ from backend import pages, search
 from backend.cache import LRUCache
 from backend.evals import compare
 from backend.evals.cases import Case
-from backend.evals.costs import StandIn, _public, write_text
+from backend.evals.costs import STEPS, THINKING, StandIn, _public, write_text
 from backend.providers import ProviderError
 from backend.providers import http as provider_http
 
@@ -72,7 +74,7 @@ def test_stops_when_nothing_works(anthropic, monkeypatch, capsys):
 
     monkeypatch.setattr(compare, "analyze_case", broken)
     monkeypatch.setattr(compare, "LOOK_UPS", [])
-    monkeypatch.setattr(compare, "AT_ONCE", 1)
+    monkeypatch.setattr(compare, "AT_ONCE", 3)  # one case
     assert compare.main([]) == 0
     out = capsys.readouterr().out
     assert "6 of 24 done" in out and "7 of 24 done" not in out
@@ -143,3 +145,36 @@ def test_health_stories_count_as_right_when_they_agree_with_the_reviewers(anthro
     assert len(rows) == 3 * 20
     assert all(row["right"] == (row["got"] in row["expected"]) for row in rows)
     assert {tuple(row["expected"]) for row in rows} == {("low",), ("medium", "high")}
+    lines = {line[:34].strip(): line[34:].split() for line in capsys.readouterr().out.splitlines()}
+    [level] = {row["got"] for row in rows}
+    assert lines["Health news, weak ones caught"][0] == ("0" if level == "low" else "10")
+    assert lines["good ones rated low"][0] == ("10" if level == "low" else "0")
+
+
+def test_compares_the_instructions_of_an_earlier_commit_with_those_of_now(anthropic, tmp_path, monkeypatch, capsys):
+    older = {compare.prompts.ANALYSIS_SYSTEM: "Old analysis.", compare.prompts.REVIEW_SYSTEM: "Old review."}
+    monkeypatch.setattr(compare, "instructions_of", lambda commit: ("1.0", older))
+    monkeypatch.setitem(STEPS, "old analysis", "Old analysis.")
+    monkeypatch.setitem(STEPS, "old review", "Old review.")
+    monkeypatch.setitem(THINKING, "old analysis", 0)
+    monkeypatch.setitem(THINKING, "old review", 0)
+    real = StandIn._answer
+    names = {"old analysis": "analyze", "old review": "review"}
+    monkeypatch.setattr(StandIn, "_answer", lambda self, step, message: real(self, names.get(step, step), message))
+    assert compare.main(["--model", "claude-haiku-5-5", "--before", "abc", "--only", "case", "--repeat", "2"]) == 0
+    [file] = tmp_path.iterdir()
+    rows = [json.loads(line) for line in file.read_text().splitlines()]
+    assert Counter((row["entry"], row["instructions"], row["turn"]) for row in rows) == {
+        (name, version, turn): 8 for name, version in (("haiku v1.0", "1.0"), (f"haiku v{compare.PROMPT_VERSION}", compare.PROMPT_VERSION))
+        for turn in (0, 1)
+    }
+    assert Counter(call.step for call in anthropic.calls) == {"analyze": 16, "review": 16, "old analysis": 16, "old review": 16}
+    assert {call.model for call in anthropic.calls} == {"claude-haiku-5-5"}
+    report = capsys.readouterr().out
+    assert re.search(r"Invented cases, right level +\d+ of 16 +\d+ of 16\n", report)
+    assert re.search(r"Failed \(case\) +0 of 16 +0 of 16\n", report)
+
+
+def test_reads_the_instructions_of_a_commit():
+    version, older = compare.instructions_of("HEAD")
+    assert version and compare.prompts.ANALYSIS_SYSTEM in older and all(len(text) > 1000 for text in older.values())

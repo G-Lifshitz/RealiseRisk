@@ -15,10 +15,13 @@ RISK_LEVEL = {
     ),
     "medium": (
         "a claim that matters lacks support or important context, or the framing goes clearly beyond the evidence, but either "
-        "the stakes are modest or part of the support holds up."
+        "the stakes are modest or part of the support holds up. This includes a report that names its source but says or "
+        "suggests that a treatment, test, product or investment works, and leaves out most of what a reader needs to judge "
+        "that: how big the benefit is, the harms or risks, and how strong the evidence is."
     ),
     "low": (
-        "the main claims are attributed to sources a reader could find, or are everyday statements with little at stake, or "
+        "the main claims are attributed to sources a reader could find and nothing important about them is left out, or are "
+        "everyday statements with little at stake, or "
         "the content is plainly opinion, personal experience, fiction or recognizable satire, and no deception tactic is used."
     ),
     "unknown": (

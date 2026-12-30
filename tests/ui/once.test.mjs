@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 
 import { Once } from '../../extension/once.js';
+
+// Node works this out on another thread. On a busy computer that can take longer than settle() waits.
+crypto.subtle.digest = async (_, bytes) => createHash('sha256').update(bytes).digest();
 
 const COST = { calls: 2, cost_usd: 0.05, from_earlier: false };
 

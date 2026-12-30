@@ -28,6 +28,24 @@ function backendSwitch(settings, onChange) {
       el('a', { class: 'link', href: BACKEND, target: '_blank', rel: 'noreferrer', textContent: 'How to set it up' })));
 }
 
+/** For the extension: get a key by approving it on OpenRouter's site. onPaste is called when the reader has one already. */
+function connectPart(onConnect, onPaste) {
+  return el('div', { class: 'set-connect', hidden: true },
+    el('button', { type: 'button', class: 'go', textContent: 'Connect with OpenRouter', onclick: onConnect }),
+    el('p', { class: 'quiet', textContent: 'OpenRouter runs AI models from many companies. You buy credit there and pay for what you '
+      + 'use. Sign in on its own site and approve RealiseRisk. We suggest a spending limit of $5, which you can change on that page.' }),
+    link('Paste a key instead', onPaste));
+}
+
+/** For the extension: free models, with what they cost in other ways. */
+function freePart(isOn) {
+  return el('div', { class: 'set-free', hidden: true },
+    el('label', { class: 'set-check' }, isOn, 'Use free models'),
+    el('p', { class: 'quiet', textContent: 'They cost nothing, but are slower and make more mistakes. OpenRouter picks one for each '
+      + 'request and allows 50 requests a day, which is about 10 checks. The companies that run them may keep what you check and '
+      + 'train their AI on it, so don\u2019t use them for anything private.' }));
+}
+
 /** `onLook` is called after the reader chose another look. */
 export async function renderSettings(box, settings, onLook) {
   const root = el('div');
@@ -68,6 +86,10 @@ export async function renderSettings(box, settings, onLook) {
   const note = el('p', { class: 'quiet' });
   const lookUpText = el('p', { class: 'quiet' });
   const urlField = field('Base URL', baseUrl);
+  const keyField = field('API key', el('span', { class: 'set-key' }, key, show));
+  const keyRow = el('div', { class: 'set-row' }, test, remove, getKey);
+  const free = el('input', { type: 'checkbox', name: 'free' });
+  const freeModels = settings.isFree && freePart(free);
 
   let id; // the provider on screen
 
@@ -83,6 +105,12 @@ export async function renderSettings(box, settings, onLook) {
     show.textContent = visible ? 'Hide' : 'Show';
   }
 
+  /** Offer to connect, or ask for a key. */
+  function offerConnect(isOffered) {
+    if (connect) connect.hidden = !isOffered;
+    keyField.hidden = keyRow.hidden = isOffered;
+  }
+
   function fillModels(models, chosen) {
     const fallback = byId[id].default_model;
     const options = models.map(m => el('option', { value: m.id, textContent: m.name }));
@@ -90,6 +118,7 @@ export async function renderSettings(box, settings, onLook) {
     options.unshift(el('option', { value: '', textContent: fallback ? `Default (${fallback})` : 'Test first, then pick a model' }));
     model.replaceChildren(...options);
     model.value = chosen || '';
+    free.checked = Boolean(settings.isFree?.(model.value));
   }
 
   async function showProvider(nextId) {
@@ -102,6 +131,8 @@ export async function renderSettings(box, settings, onLook) {
     remove.hidden = !saved.key;
     key.placeholder = info.server_key ? 'Not needed, the backend has a key' : info.needs_key ? 'Paste your key' : 'Optional';
     showKey(false);
+    offerConnect(id === 'openrouter' && Boolean(connect) && !saved.key && !info.server_key);
+    if (freeModels) freeModels.hidden = id !== 'openrouter';
     getKey.hidden = !info.key_url;
     getKey.href = info.key_url || '';
     urlField.hidden = !info.custom_base_url;
@@ -122,7 +153,24 @@ export async function renderSettings(box, settings, onLook) {
       say(e.message, 'bad');
     }
   };
-  const saveFields = () => settings.save(id, { key: key.value, model: model.value, baseUrl: baseUrl.value.trim() });
+  // Without a field for it there is no key to save, and one may have come from OpenRouter in the meantime.
+  const saveFields = () => settings.save(id, { ...(!keyField.hidden && { key: key.value }), model: model.value, baseUrl: baseUrl.value.trim() });
+
+  const connect = settings.connect && connectPart(change(async () => {
+    const button = connect.querySelector('button');
+    button.disabled = true;
+    say('Go on in the window that OpenRouter opened. Closing it cancels.');
+    try {
+      await settings.connect();
+      await showProvider('openrouter');
+      say('Connected. Close Settings and start a check.', 'good');
+    } finally {
+      button.disabled = false;
+    }
+  }), () => {
+    offerConnect(false);
+    key.focus();
+  });
 
   providers.onchange = change(async () => {
     const next = providers.querySelector(':checked').value;
@@ -133,8 +181,15 @@ export async function renderSettings(box, settings, onLook) {
     await saveFields();
     await settings.select(id);
     remove.hidden = !key.value;
+    free.checked = Boolean(settings.isFree?.(model.value));
     say('Saved.');
   });
+  free.onchange = () => {
+    const chosen = free.checked ? settings.FREE_MODEL : '';
+    if (![...model.options].some(option => option.value === chosen)) model.append(el('option', { value: chosen, textContent: chosen }));
+    model.value = chosen;
+    model.onchange();
+  };
   remember.onchange = change(async () => {
     await settings.setRemember(remember.checked);
     note.textContent = settings.storageNote(remember.checked, receiver(byId[id]));
@@ -162,10 +217,12 @@ export async function renderSettings(box, settings, onLook) {
 
   root.replaceChildren(el('div', { class: 'set-cols' }, providers, el('div', { class: 'set-fields' },
     urlField,
-    field('API key', el('span', { class: 'set-key' }, key, show)),
-    el('div', { class: 'set-row' }, test, remove, getKey),
+    connect,
+    keyField,
+    keyRow,
     status,
     field('Model', model),
+    freeModels,
     el('label', { class: 'set-check' }, remember, 'Remember on this device'),
     note,
     el('label', { class: 'set-check' }, lookUp, 'Look up claims in other sources'),

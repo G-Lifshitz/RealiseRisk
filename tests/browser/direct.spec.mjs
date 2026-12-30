@@ -12,6 +12,7 @@ const questions = providers => providers.sent.filter(({ body }) => body);
 async function useProvider(panel, name, key = KEYS.works) {
   await openSettings(panel);
   await settingsOf(panel).getByRole('radio', { name }).check();
+  await expect(settingsOf(panel).getByText(`It goes only to ${name}.`)).toBeVisible();
   await enterKey(panel, key);
   await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
 }
@@ -133,8 +134,9 @@ test('says what to do with a link to another page', async ({ open, providers }) 
 test('says what to do without a key and with a wrong one', async ({ open, providers }) => {
   const panel = await open();
   await checkText(panel);
-  await expect(hintOf(panel)).toContainText('No AI provider is set up yet. Open Settings and add an API key.');
+  await expect(hintOf(panel)).toContainText('No AI provider is set up yet. Open Settings to connect one.');
   await button(panel, 'Open settings').click();
+  await settingsOf(panel).getByRole('button', { name: 'Paste a key instead' }).click();
   await settingsOf(panel).getByLabel('API key').fill(KEYS.refused);
   await settingsOf(panel).getByRole('button', { name: 'Test key' }).click();
   await expect(settingsOf(panel).getByText('OpenRouter did not accept this API key. Check it in Settings.')).toBeVisible();

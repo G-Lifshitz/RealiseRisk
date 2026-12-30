@@ -80,6 +80,32 @@ globalThis.RealiseRiskSettings = (() => {
     return { ai: info ? { provider: info.id, key, model: model || info.default_model } : null };
   }
 
+  // ── OpenRouter ──
+
+  let connecting = null;
+
+  /** Get a key from OpenRouter after the reader approved it there. Until that worked, the settings stay as they are. */
+  function connect() {
+    connecting ??= (async () => {
+      const { connectOpenRouter } = await import('./connect.js');
+      const key = cleanKey(await connectOpenRouter());
+      const { saved } = await load(); // now, because they may have changed in the meantime
+      await storage.write({ provider: 'openrouter', saved: { ...saved, openrouter: { ...saved.openrouter, key } } });
+    })().finally(() => { connecting = null; });
+    return connecting;
+  }
+
+  /** Picks one of OpenRouter's free models for each call, and only one that can do what the call needs. */
+  const FREE_MODEL = 'openrouter/free';
+  const isFree = model => model === FREE_MODEL || /:free$/.test(model);
+
+  /** Whether checks go to a free model. The companies behind those may keep what they get. */
+  async function usesFreeModel() {
+    const { ai, headers: sent = {} } = await route();
+    const { provider, model } = ai ?? { provider: sent['X-AI-Provider'], model: sent['X-AI-Model'] };
+    return provider === 'openrouter' && isFree(model ?? '');
+  }
+
   // ── Same in web/settings.js and extension/settings.js ──
 
   // Not a secret, so it is always remembered.
@@ -220,7 +246,7 @@ globalThis.RealiseRiskSettings = (() => {
 
   return {
     API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
-    route, useBackend,
+    route, useBackend, connect, FREE_MODEL, isFree, usesFreeModel,
     get isDirect() { return isDirect; },
   };
 })();

@@ -4,6 +4,7 @@
 // What browsers are allowed is copied from the real services, asked with a made-up key on 29 December 2026.
 // The key in a request decides how the AI behaves, as in stand_in.py.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import https from 'node:https';
 import { tmpdir } from 'node:os';
@@ -105,6 +106,34 @@ function readingOf(content) {
   return { quotes, summary: 'What the sources say.', gaps: [] };
 }
 
+/**
+ * OpenRouter's own page for approving an app, and the exchange of the code it gives for a key, as described at
+ * https://openrouter.ai/docs/guides/overview/auth/oauth. A code works once, and only with the verifier of its attempt.
+ */
+function approvals() {
+  const challenges = new Map(); // code -> challenge
+  return {
+    page(url) {
+      const asked = new URL(url, 'https://openrouter.ai').searchParams;
+      const code = `code-${challenges.size + 1}`;
+      challenges.set(code, asked.get('code_challenge'));
+      const back = answer => `${asked.get('callback_url')}?${new URLSearchParams(answer)}`;
+      const links = {
+        Approve: back({ code, state: asked.get('state') }),
+        Deny: back({ error: 'access_denied' }),
+        'Approve for somebody else': back({ code, state: 'another' }),
+      };
+      return `<!doctype html><title>OpenRouter</title><p>Limit: $${asked.get('limit')}</p>${Object.entries(links)
+        .map(([name, link]) => `<a href="${link.replaceAll('&', '&amp;')}">${name}</a>`).join(' ')}`;
+    },
+    exchange({ code, code_verifier: verifier, code_challenge_method: method }) {
+      const isRight = method === 'S256' && challenges.get(code) === createHash('sha256').update(verifier).digest('base64url');
+      challenges.delete(code);
+      return isRight ? [200, { key: ANSWERS.keys.works }] : [403, { error: { code: 403, message: `Invalid code or code_verifier: ${verifier}` } }];
+    },
+  };
+}
+
 /** A certificate for a server that only exists during the test. Chrome is told to accept it. */
 export function certificate() {
   const folder = mkdtempSync(join(tmpdir(), 'realiserisk-'));
@@ -119,13 +148,16 @@ export function certificate() {
 }
 
 /**
- * Returns { port, sent, answers, dropped, release, slowOnly, stop }. `sent` has every request except the browser's own questions about
+ * Returns { port, sent, answers, dropped, release, slowOnly, breakExchange, stop }. `sent` has every request except the browser's own questions about
  * permission. `answers`: whole answers to give first, one for each question. dropped(): how many requests the browser gave
  * up. release(): lets slow answers through. slowOnly(field): only answers with this field are slow.
+ * breakExchange(): approving works, but getting a key for it doesn't.
  */
 export async function startProviders() {
   const sent = [];
   const answers = [];
+  const approval = approvals();
+  let isExchangeBroken = false;
   let dropped = 0;
   let slowStep; // a field of the answers that are slow, or all of them
   let release;
@@ -148,6 +180,13 @@ export async function startProviders() {
     const request = { host: req.headers.host, path: req.url, headers: req.headers, body: '' };
     sent.push(request);
     for await (const chunk of req) request.body += chunk;
+
+    if (request.host === 'openrouter.ai' && req.url.startsWith('/auth?')) {
+      return res.writeHead(200, { 'Content-Type': 'text/html' }).end(approval.page(req.url));
+    }
+    if (request.host === 'openrouter.ai' && req.url === '/api/v1/auth/keys') {
+      return isExchangeBroken ? reply(500, '<html>Bad gateway</html>') : reply(...approval.exchange(JSON.parse(request.body)));
+    }
 
     const key = req.headers.authorization?.replace('Bearer ', '');
     const behavior = BEHAVIOR[key];
@@ -178,6 +217,7 @@ export async function startProviders() {
     dropped: () => dropped,
     release,
     slowOnly: field => { slowStep = field; },
+    breakExchange: () => { isExchangeBroken = true; },
     stop: () => {
       server.closeAllConnections();
       return new Promise(done => { server.close(done); });

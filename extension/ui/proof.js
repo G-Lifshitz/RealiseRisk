@@ -312,12 +312,18 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   // ── Checking ──
 
+  /** Who gets what is checked, as notice.js calls them, or null. */
+  async function receiverNow(options) {
+    const receiver = receiverOf(await settings.providers(options), await settings.load());
+    return receiver && { ...receiver, isFree: await settings.usesFreeModel?.() };
+  }
+
   /**
    * Before the first check, and again when the provider changes: say where things go, and wait for a yes.
    * Returns false if the reader doesn't agree. Nothing is sent before.
    */
   async function mayGo() {
-    const receiver = receiverOf(await settings.providers({ fresh: true }), await settings.load());
+    const receiver = await receiverNow({ fresh: true });
     if (!receiver || settings.agreed.to === receiverKey(receiver)) return true; // without a provider, the check says what to do
     const { title, lines, yes } = noticeFor(receiver, {
       lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect,
@@ -327,7 +333,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       $.notice.replaceChildren(
         el('h2', { tabIndex: -1, textContent: title }),
         ...lines.map(textContent => el('p', { textContent })),
-        el('p', { class: 'quiet', textContent: 'We ask once, and again if you change the AI provider.' }),
+        el('p', { class: 'quiet', textContent: `We ask once, and again if you change the AI provider${settings.usesFreeModel ? ' or start using free models' : ''}.` }),
         el('button', { type: 'button', class: 'go', textContent: yes, onclick: () => answer(true) }),
         el('div', { class: 'notice-other' }, link('Cancel', () => answer(false)), link('Change the provider', () => showSettings(true))));
       showNotice(true);
@@ -575,7 +581,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   /** Whether what is sent now goes to the one the reader agreed to. */
   async function isAgreed() {
-    const receiver = receiverOf(await settings.providers(), await settings.load());
+    const receiver = await receiverNow();
     return !receiver || settings.agreed.to === receiverKey(receiver);
   }
 
@@ -620,7 +626,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   /** What the reader pays their AI provider for this result, look-ups included. */
   function showCost() {
     const isBusy = [...doc.checks.values()].some(check => check.state === 'busy');
-    const cost = !doc.sample && costLine(doc.used, isBusy);
+    const cost = !doc.sample && costLine(doc.used, isBusy, settings.isDirect ? 'free model' : undefined);
     $.cost.hidden = !cost;
     if (cost) $.cost.replaceChildren(...saidAndListed(`${cost.label}: ${cost.amount}`, cost.label, cost.amount));
   }

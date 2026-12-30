@@ -79,11 +79,11 @@ Each claim is then compared with other sources:
 
 ## Quick start
 
-You need Chrome 123 or newer and an API key from [OpenRouter](https://openrouter.ai/settings/keys), [OpenAI](https://platform.openai.com/api-keys) or [Claude](https://platform.claude.com/settings/keys).
+You need Chrome 123 or newer and an account at [OpenRouter](https://openrouter.ai), or an API key from [OpenAI](https://platform.openai.com/api-keys) or [Claude](https://platform.claude.com/settings/keys).
 
 1. [Download this project](https://github.com/G-Lifshitz/RealiseRisk/archive/refs/heads/main.zip) and unpack it.
 2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `extension/` folder.
-3. Click the RealiseRisk button, open **Settings**, choose your provider, paste your key and click **Test key**.
+3. Click the RealiseRisk button, open **Settings** and click **Connect with OpenRouter**. Approve it on OpenRouter's site, where you can limit what RealiseRisk may spend. For another provider, choose it, paste your key and click **Test key**.
 4. Open an article, click the button and press **Check this story**.
 
 You can also check text and images. For anything else, add the backend:
@@ -145,6 +145,16 @@ Providers without a web search still look claims up in Wikipedia, its sources an
 Keys stay in the app you typed them into and are passed on only to the provider you chose. [SECURITY.md](SECURITY.md) has the details.
 
 To add a provider with an OpenAI-compatible API, add an entry to [`backend/providers/registry.py`](backend/providers/registry.py).
+
+### Free models
+
+With OpenRouter, the extension can use free models. Turn on **Use free models** in Settings. It is off until you do, and before the first check it asks again. What you should know:
+
+- **Your text may be kept.** OpenRouter lets the companies behind these models [keep prompts and train on them](https://openrouter.ai/docs/guides/privacy/provider-logging). Don't use them for anything private.
+- **There is a daily limit.** OpenRouter [allows 50 free requests a day](https://openrouter.ai/docs/api_reference/limits#rate-limits), or 1,000 once you have bought 10 credits. A check with look-ups takes five or more.
+- **They are weaker.** OpenRouter's [free router](https://openrouter.ai/docs/guides/routing/routers/free-router) picks a model at random from those that take our answer format, and images if you check one. The list changes often, answers are slower, and more checks fail.
+
+Your [privacy settings at OpenRouter](https://openrouter.ai/settings/privacy) decide whether companies that train on prompts may be used at all.
 
 ## API
 

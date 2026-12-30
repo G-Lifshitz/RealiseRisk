@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "description": "Check articles, text and images for misinformation risk and AI-generated content.",
   "minimum_chrome_version": "123",
-  "permissions": ["activeTab", "contextMenus", "offscreen", "scripting", "sidePanel", "storage"],
+  "permissions": ["activeTab", "contextMenus", "identity", "offscreen", "scripting", "sidePanel", "storage"],
   "host_permissions": ["http://127.0.0.1:8000/*"],
   "action": {
     "default_title": "Check this page with RealiseRisk",

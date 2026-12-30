@@ -47,6 +47,14 @@ test('without the backend, it names what can be checked and searched then', () =
   assert.doesNotMatch(direct, /video|link/);
 });
 
+test('free models are said to keep what they get, and are another receiver', () => {
+  const [paid, free] = [receiver('openai'), { ...receiver('openai'), isFree: true }];
+  assert.match(words(free), /may keep what you check and train their AI on it/);
+  assert.doesNotMatch(words(paid), /train their AI/);
+  assert.notEqual(receiverKey(free), receiverKey(paid));
+  assert.equal(receiverKey({ ...paid, isFree: undefined }), receiverKey(paid)); // so nobody is asked again without a reason
+});
+
 test('another receiver has another key, another model does not', () => {
   const key = (...of) => receiverKey(receiver(...of));
   assert.equal(key('openai'), key('openai', { model: 'gpt-x' }));

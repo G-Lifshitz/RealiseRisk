@@ -28,14 +28,14 @@ export function receiverOf({ default_provider: byDefault, providers }, { provide
   return named(info.custom_base_url ? `the AI server at ${host || 'the address in Settings'}` : info.name, 'company');
 }
 
-/** Tells one receiver from another, to ask again when it changes. */
-export const receiverKey = ({ id, host, where }) => [id, where, host].join(' ');
+/** Tells one receiver from another, to ask again when it changes. isFree: see noticeFor. */
+export const receiverKey = ({ id, host, where, isFree }) => [id, where, host, ...(isFree ? ['free'] : [])].join(' ');
 
 /**
  * The words of the notice: { title, lines, yes }. `readsPages` is true where the page you are on can be checked, and
- * `isDirect` where that, a text or an image is all that can be.
+ * `isDirect` where that, a text or an image is all that can be. `isFree` is true for OpenRouter's free models.
  */
-export function noticeFor({ name, where }, { lookUp, readsPages, isDirect = false }) {
+export function noticeFor({ name, where, isFree }, { lookUp, readsPages, isDirect = false }) {
   const searches = isDirect ? 'Wikipedia and, for health and science, to Europe PMC' : 'Wikipedia and other search services';
   const words = `Search words from its claims still go to ${searches}. You can turn that off in Settings.`;
   if (where === 'computer') {
@@ -50,6 +50,8 @@ export function noticeFor({ name, where }, { lookUp, readsPages, isDirect = fals
     lines: [
       `RealiseRisk sends what you check to ${name}: ${isDirect ? 'the text of a page, text you paste, or an image.'
         : 'the text of a page or link, text you paste, an image, or a video\u2019s sound.'}`,
+      ...(isFree ? ['You chose its free models. The companies that run them may keep what you check and train their AI on it, so don\u2019t '
+        + 'check anything private.'] : []),
       ...(readsPages ? ['On a page where you are logged in, that includes what only you can see.'] : []),
       ...(where === 'own server' ? ['Where it goes from there depends on how that server is set up.'] : []),
       ...(lookUp ? [words.replace('still go', 'go')] : []),

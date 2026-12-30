@@ -43,7 +43,7 @@ async function fileOf({ value, name }) {
 const isUsable = result => result.overall_risk.level !== 'unknown' || Boolean(result.ai_generated);
 
 function ready(ai) {
-  if (!ai) throw new ProviderError('not_configured', 'No AI provider is set up yet. Open Settings and add an API key.');
+  if (!ai) throw new ProviderError('not_configured', 'No AI provider is set up yet. Open Settings to connect one.');
   return [ai.provider, ai.model];
 }
 

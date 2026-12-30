@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 process.env.PW_CHROMIUM_ATTACH_TO_OTHER = '1';
 
 const phone = { width: 390, height: 844 };
-const extensionOnly = ['direct', 'extension', 'panel', 'providers', 'reader'].map(name => `${name}.spec.mjs`);
+const extensionOnly = ['connect', 'direct', 'extension', 'panel', 'providers', 'reader'].map(name => `${name}.spec.mjs`);
 const desktop = { width: 1440, height: 900 };
 
 export default defineConfig({

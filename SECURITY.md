@@ -47,7 +47,7 @@ When you check a link, the backend opens that link too, in the same way and up t
 
 When you check the page you are on, the Chrome extension reads that page itself, or sends it to the backend if you use one, so pages behind a login work too. It does this only after you press "Check this story" or "Get the receipts", or "Check this link" with the address of that page. It leaves out anything typed into form fields, and scripts, except for data about the author and date. No script of a page runs in the extension. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
 
-Before the first check, the extension and the web app name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes, or when you turn on the backend in the extension.
+Before the first check, the apps name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes, or when you turn on the backend in the extension.
 
 Images from the right-click menu can be on a site that keeps extensions out. The backend, if you use one, then opens the image with the same limits as other pages, up to 20 MB, and returns it as a download that a browser won't run.
 

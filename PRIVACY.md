@@ -10,7 +10,7 @@ RealiseRisk checks an article, a text or an image when you ask it to. This page 
 - We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
 - There are no accounts, no ads and no tracking. The apps send us no usage data.
 - To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches other sources. Both are described below.
-- Before the first check, the extension and the web app say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, or turn on the backend in the extension.
+- Before the first check, the apps say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, or turn on the backend in the extension.
 
 ## When the extension looks at a page
 
@@ -31,7 +31,7 @@ It does not run on pages by itself, does not read tabs you didn't click it on an
 | Chrome extension without the backend, in memory only | The last 20 answers, so the same check is not paid for twice: analyses, descriptions of images, and what look-ups found, with the quotes in them | Newer ones take their place, or you close Chrome |
 | Web app | The same provider settings | You close the tab. If you turn on "Remember on this device", they stay until you remove them |
 | Mobile app | The same provider settings, in the iOS Keychain or Android's encrypted storage | You remove the key in Settings. iOS can keep the other settings after you delete the app |
-| Chrome extension and web app | The AI provider you agreed to send things to | You agree to another one, clear the app's data or remove the extension |
+| All apps | The AI provider you agreed to send things to | You agree to another one, clear the app's data or remove the extension |
 | All apps | The look you chose, and whether claims are looked up | You clear the app's data or remove the extension |
 | Backend on your computer, in memory only | The last 512 results, which include the text that was checked, the last 32 pages it read, and recent Wikipedia articles and searches | Newer ones take their place, or you stop the backend |
 | Backend on your computer, in memory only | The network addresses of the apps that called it, to limit how often they can | You stop the backend |

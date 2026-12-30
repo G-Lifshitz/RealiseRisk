@@ -19,6 +19,7 @@ export interface Provider {
   default_base_url: string | null;
   capabilities: { images: boolean; video: boolean; web_search: boolean };
   server_key: boolean;
+  server_address: 'this_computer' | 'elsewhere' | null;
 }
 export interface Saved { key?: string; model?: string; baseUrl?: string }
 export interface Model { id: string; name: string }
@@ -81,6 +82,12 @@ export async function load(provider: string): Promise<Saved> {
   return JSON.parse((await read(entryFor(provider))) ?? '{}');
 }
 
+/** The chosen provider with its settings, as lib/ui/notice.js wants them. */
+export async function chosen(): Promise<{ provider: string; saved: Record<string, Saved> }> {
+  const provider = await selected();
+  return { provider, saved: provider ? { [provider]: await load(provider) } : {} };
+}
+
 /** Save settings for one provider. Fields you leave out stay as they are. */
 export async function save(provider: string, fields: Saved): Promise<void> {
   const next = { ...(await load(provider)), ...fields };
@@ -108,6 +115,18 @@ export async function looksUp(): Promise<boolean> {
 export async function setLooksUp(on: boolean): Promise<void> {
   if (CAN_FORGET) localStorage.setItem(LOOK_UP_ENTRY, on ? 'on' : 'off');
   else await SecureStore.setItemAsync(LOOK_UP_ENTRY, on ? 'on' : 'off');
+}
+
+// Who the reader agreed to send things to, as lib/ui/notice.js calls them. Another receiver means asking again.
+const AGREED_ENTRY = 'realiserisk-agreed';
+
+export async function agreedTo(): Promise<string | null> {
+  return CAN_FORGET ? localStorage.getItem(AGREED_ENTRY) : SecureStore.getItemAsync(AGREED_ENTRY);
+}
+
+export async function agreeTo(receiver: string): Promise<void> {
+  if (CAN_FORGET) localStorage.setItem(AGREED_ENTRY, receiver);
+  else await SecureStore.setItemAsync(AGREED_ENTRY, receiver);
 }
 
 const LOOK_ENTRY = 'realiserisk-look';

@@ -186,7 +186,7 @@ curl -X POST http://localhost:8000/analyze/text \
 - Only about the first 24,000 characters of a text are analyzed, and the result says so. A text can have up to 200,000.
 - Looking claims up works best with the backend and a provider that has web search. Without them, recent news is often missing. Finding no source doesn't make a claim false.
 - Several sites can repeat the same mistake. Open the quotes before you rely on them.
-- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. These services and the pages found see your IP address. You can turn look-ups off in Settings. The extension and the web app ask before the first check.
+- Content you analyze is sent to the AI provider you choose. Search words from the claims go to Wikipedia and Europe PMC, and to SerpAPI if you set a key for it. These services and the pages found see your IP address. You can turn look-ups off in Settings. The apps ask before the first check.
 - An analysis makes two or three calls to the provider, plus one for an image or a video. Each claim that is looked up adds one call, or two with web search, which providers may charge for separately.
 - Every result shows what it cost: an estimated price for Claude models, tokens for others. OpenRouter says the price itself when the extension calls it. The backend's terminal lists each call. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
 - **Stop** ends the AI's answer. Some providers still charge for all of it, and all charge for what was written until then.

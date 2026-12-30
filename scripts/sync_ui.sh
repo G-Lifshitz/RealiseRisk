@@ -14,7 +14,7 @@ copy() { # mode, from, to
 }
 
 copy "$1" web/ui extension/ui
-for file in checks.js cost.js cuttings.js lines.js logo.js marks.js pen.js words.js; do
+for file in checks.js cost.js cuttings.js lines.js logo.js marks.js notice.js pen.js words.js; do
   copy "$1" "web/ui/$file" "mobile/lib/ui/$file"
 done
 copy "$1" web/samples.json mobile/lib/samples.json

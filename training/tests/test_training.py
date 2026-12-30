@@ -3,8 +3,10 @@ from __future__ import annotations
 import asyncio
 import copy
 import http.client
+import io
 import json
 import random
+import tarfile
 import threading
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -16,7 +18,7 @@ from backend.evals.cases import CASES
 from backend.models import ModelAnalysis
 from backend.providers.base import ProviderError
 from backend.tests.conftest import ANALYSIS
-from training import report, review, store
+from training import checked, report, review, store
 from training.collect import Picker, clean_news
 from training.draft import draft, find_problems
 from training.ollama import OllamaClient
@@ -195,3 +197,62 @@ def test_span_agreement_counts_overlaps() -> None:
     tagged = text(spans=[[start, start + 5, "Appeal_to_fear-prejudice"]])
     assert report.span_agreement([(tagged, model_answer())]) == (1, 1)
     assert report.span_agreement([(text(spans=[[0, 3, "Loaded_Language"]]), model_answer())]) == (0, 1)
+
+
+def criteria(**answers: str) -> list[dict]:
+    asked = {
+        "benefits": "Does the story adequately quantify the benefits of the treatment?",
+        "harms": "Does the story adequately explain/quantify the harms of the intervention?",
+        "evidence": "Does the story seem to grasp the quality of the evidence? ",
+        "sources": "Does the story use independent sources and identify conflicts of interest?",
+        "alarm": "Does the story commit disease-mongering?",
+    }
+    return [{"question": asked[name], "answer": answer} for name, answer in answers.items()]
+
+
+YES, NO = "Satisfactory", "Not Satisfactory"
+
+
+@pytest.mark.parametrize(("answers", "kind"), [
+    ({"benefits": YES, "harms": YES, "evidence": YES, "sources": YES, "alarm": YES}, "well supported"),
+    ({"benefits": YES, "harms": YES, "evidence": YES, "sources": YES, "alarm": NO}, None),
+    ({"benefits": YES, "harms": YES, "evidence": YES, "sources": NO}, None),
+    ({"benefits": NO, "harms": NO, "evidence": NO, "sources": YES}, "poorly supported"),
+    ({"benefits": NO, "harms": NO, "evidence": YES, "sources": NO}, None),
+    ({"benefits": NO, "harms": "Not Applicable", "evidence": NO}, None),
+])
+def test_health_reviews_count_only_when_they_are_clear(answers: dict, kind: str | None) -> None:
+    assert checked.health_kind(criteria(**answers)) == kind
+
+
+def test_health_stories_leave_out_web_page_leftovers_and_phone_numbers() -> None:
+    bad = criteria(benefits=NO, harms=NO, evidence=NO)
+    bodies = {"a": "A pill works.", "b": "Title\nA pill works.", "c": "A pill works. Read more", "d": "Call 612-673-0000."}
+    files = {"x/dataset/reviews/HealthStory.json": [{"news_id": k, "original_title": "Title", "criteria": bad} for k in bodies]}
+    files |= {f"x/dataset/content/HealthStory/{k}.json": {"text": body} for k, body in bodies.items()}
+    packed = io.BytesIO()
+    with tarfile.open(fileobj=packed, mode="w:gz") as archive:
+        for name, data in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(body := json.dumps(data).encode())
+            archive.addfile(info, io.BytesIO(body))
+    found = checked.health_stories(random.Random(1), lambda _: packed.getvalue(), lambda _: True)
+    assert {t["id"]: t["text"] for t in found} == {"health-a": "Title\n\nA pill works.", "health-b": "Title\nA pill works."}
+
+
+def test_debate_passages_know_where_each_sentence_is() -> None:
+    lines = ["Sentence_id,Text,Speaker,File_id,Line_number,Verdict"]
+    lines += [f"{i},Sentence number {i}.,{'Ann' if i < 6 else 'Ben'},f.txt,{i},{1 if i < 4 else -1}" for i in range(12)]
+    [passage] = checked.debate_passages(random.Random(1), "\n".join(lines))
+    assert passage["text"].startswith("Ann: Sentence number 0. Sentence") and "\n\nBen: Sentence number 6." in passage["text"]
+    assert [passage["text"][start:end] for start, end, _ in passage["human"]["sentences"]] == [f"Sentence number {i}." for i in range(12)]
+
+    answer = {"claims": [{"quote": "number 0. Sentence number 1"}, {"quote": "Sentence number 9."}, {"quote": "not there"}]}
+    assert checked.claims_against_people(passage, answer) == (1, 3, 2, 4)
+
+
+def test_report_compares_each_kind_with_the_people_who_judged_it() -> None:
+    answer = model_answer()  # high risk
+    pairs = [(text(label="scam"), answer), (text(label="safe"), answer), (text(label="spam"), answer), (text(kind="satire"), answer)]
+    results = report.against_people([*pairs, (text(kind="poorly supported"), answer), (text(kind="well supported"), answer)])
+    assert [r[:2] for r in results.values()] == [(1, 1), (0, 1), (0, 1), (1, 1), (0, 0), (0, 0)]

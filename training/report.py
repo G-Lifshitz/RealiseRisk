@@ -3,7 +3,8 @@ How good are the drafts?
 
     python -m training.report
 
-Compares them with the labels people made for the original datasets, and with your reviews once there are any.
+Compares them with the judgments of the people who labeled the original datasets, using the fixed rules in checked.py.
+Reviews of your own are shown too, but don't decide anything: they are one person's opinion.
 """
 from __future__ import annotations
 
@@ -13,12 +14,13 @@ from typing import Any, Dict, List, Tuple
 from backend.grounding import QuoteFinder
 
 from . import store
+from .checked import LEVELS, claims_against_people, expected_levels
 from .draft import find_problems, quoted
 from .review import same_draft
 
-# Decided before any draft was reviewed. Below this, better drafts matter more than more of them.
-ENOUGH_GOOD = 0.8  # share of reviewed drafts that are usable, as they are or after small fixes
-ENOUGH_SAME_LEVEL = 0.8  # share with the risk level the reviewer chose
+# Decided before any of these texts was drafted, except the messages. Below this, better drafts matter more than more of them.
+ENOUGH = 0.8  # for each kind of text on its own, so that easy scams can't make up for bad judgment of news
+ENOUGH_FOUND = 0.6  # of the sentences worth checking. A draft may leave out some: it lists only what matters most
 
 Pair = Tuple[Dict[str, Any], Dict[str, Any]]
 
@@ -50,6 +52,24 @@ def span_agreement(pairs: List[Pair]) -> Tuple[int, int]:
     return hits, total
 
 
+def against_people(pairs: List[Pair]) -> Dict[str, Tuple[int, int, float]]:
+    """How many drafts agree with people, out of how many, and the share that is enough."""
+    levels = {name: [0, 0] for name in LEVELS}
+    counts = [0, 0, 0, 0]
+    for text, answer in pairs:
+        if expected := expected_levels(text):
+            tally = levels[text["human"].get("label") or text["human"]["kind"]]
+            tally[0] += answer["overall_risk"]["level"] in expected
+            tally[1] += 1
+        if "sentences" in text["human"]:
+            counts = [a + b for a, b in zip(counts, claims_against_people(text, answer))]
+    return {
+        **{f"risk level, {name}: {' or '.join(LEVELS[name])}": (right, total, ENOUGH) for name, (right, total) in levels.items()},
+        "claims that people also call factual": (counts[0], counts[1], ENOUGH),
+        "sentences worth checking that it found": (counts[2], counts[3], ENOUGH_FOUND),
+    }
+
+
 def main() -> None:
     texts = {t["id"]: t for t in store.read(store.TEXTS)}
     drafts = {k: d for k, d in store.latest(store.DRAFTS).items() if k in texts}
@@ -74,21 +94,22 @@ def main() -> None:
     hits, total = span_agreement([p for p in pairs if "spans" in p[0]["human"]])
     print(f"\nPhrases marked as manipulative that people also tagged: {share(hits, total)}")
 
+    print("\nAgainst the people who judged these texts")
+    results = against_people(pairs)
+    for name, (part, whole, needed) in results.items():
+        print(f"  {name:45} {share(part, whole):18} needs {needed:.0%}")
+    if any(not whole for _, whole, _ in results.values()):
+        print("Some of these have no drafts yet. Run training.collect and training.draft.")
+    elif all(part / whole >= needed for part, whole, needed in results.values()):
+        print("Good enough to draft more.")
+    else:
+        print("Not good enough yet: improve the drafts before making more.")
+
     reviews = [r for k, r in store.latest(store.REVIEWS).items() if k in drafts and drafts[k]["answer"] and same_draft(r, drafts[k])]
-    if not reviews:
-        print("\nNo reviews yet. Run training.review.")
-        return
-    count = len(reviews)
-    good = sum(r["verdict"] != "bad" for r in reviews)
-    same = sum(r["level"] == drafts[r["id"]]["answer"]["overall_risk"]["level"] for r in reviews)
-    claims = sum(len(drafts[r["id"]]["answer"]["claims"]) for r in reviews)
-    print(f"\nYour reviews: {count}")
-    print(f"  usable: {share(good, count)}, {sum(r['verdict'] == 'good' for r in reviews)} of them as they are")
-    print(f"  same risk level as you: {share(same, count)}")
-    print(f"  wrong claims: {share(sum(len(r['wrong_claims']) for r in reviews), claims)}")
-    print(f"  missed an important claim: {share(sum(r['missing_claim'] for r in reviews), count)}")
-    enough = good / count >= ENOUGH_GOOD and same / count >= ENOUGH_SAME_LEVEL
-    print("\n" + ("Good enough to draft more." if enough else "Not good enough yet: improve the drafts before making more."))
+    if reviews:
+        good = sum(r["verdict"] != "bad" for r in reviews)
+        same = sum(r["level"] == drafts[r["id"]]["answer"]["overall_risk"]["level"] for r in reviews)
+        print(f"\nYour own reviews: usable {share(good, len(reviews))}, same risk level as you {share(same, len(reviews))}")
 
 
 if __name__ == "__main__":

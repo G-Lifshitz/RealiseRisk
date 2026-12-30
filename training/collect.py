@@ -1,5 +1,5 @@
 """
-Collect the pilot's 200 texts from openly licensed sources.
+Collect the pilot's 270 texts: 200 that could be trained on, and 70 that only check the drafts (see checked.py).
 
     python -m training.collect            # writes training/data/texts.jsonl
     python -m training.collect --seed 2   # another selection
@@ -20,6 +20,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, Iterable, List
@@ -27,11 +28,13 @@ from typing import Any, Callable, Dict, Iterable, List
 from backend.evals.cases import CASES
 from backend.grounding import normalize
 
-from . import store
+from . import checked, store
 from .gaps import write_gap_texts
 
 ARTICLES, NEWS_EN, NEWS_ES, NEWS_DE, NEWS_HE = 60, 30, 10, 10, 10
 MESSAGES = {"scam": 30, "safe": 20, "spam": 10}
+HEALTH = {"well supported": 25, "poorly supported": 25}
+DEBATES = 20
 MIN_ARTICLE, MAX_ARTICLE = 600, 7000  # characters; longer texts make drafting and reviewing slow
 MIN_MESSAGE = 40  # shorter ones, such as "ok see you", have nothing to analyze
 
@@ -182,6 +185,16 @@ def hebrew_news(rng: random.Random) -> List[Text]:
     return result
 
 
+def health_stories(rng: random.Random) -> List[Text]:
+    return checked.health_stories(rng, fetch, _fits)
+
+
+def debate_passages(rng: random.Random) -> List[Text]:
+    with zipfile.ZipFile(io.BytesIO(fetch(checked.DEBATES))) as archive:  # read in memory, nothing is unpacked
+        name = next(n for n in archive.namelist() if n.endswith("crowdsourced.csv") and "__MACOSX" not in n)
+        return checked.debate_passages(rng, archive.read(name).decode("utf-8", errors="replace"))
+
+
 def phrases(text: str, size: int = 8) -> set[str]:
     words = re.findall(r"\w+", normalize(text))
     return {" ".join(words[i : i + size]) for i in range(max(1, len(words) - size + 1))}
@@ -215,10 +228,10 @@ def main() -> None:
     parser.add_argument("--gap-model", default="gemma4:12b", help="Ollama model that writes the invented texts")
     args = parser.parse_args()
 
-    sources = (tagged_articles, messages, english_news, translated_news, hebrew_news)
+    sources = (tagged_articles, messages, english_news, translated_news, hebrew_news, health_stories, debate_passages)
     with ThreadPoolExecutor(len(sources)) as pool:
         jobs = [pool.submit(source, random.Random(f"{args.seed}-{source.__name__}")) for source in sources]
-        articles, sms, english, translated, hebrew = (job.result() for job in jobs)
+        articles, sms, english, translated, hebrew, health, debates = (job.result() for job in jobs)
 
     picker = Picker()
     picker.take(articles, ARTICLES)
@@ -231,6 +244,10 @@ def main() -> None:
     # Written by a model, so they take minutes. Keep the ones from an earlier run.
     invented = [t for t in store.read(store.TEXTS) if t["group"] == "invented"]
     picker.picked += invented or write_gap_texts(args.gap_model)
+
+    for kind, count in HEALTH.items():
+        picker.take(health, count, lambda t, kind=kind: t["human"]["kind"] == kind)
+    picker.take(debates, DEBATES)
 
     store.write(store.TEXTS, picker.picked)
     print(f"{len(picker.picked)} texts in {store.TEXTS}")

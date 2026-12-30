@@ -1,8 +1,8 @@
 // What people run into first. Every message has to say what to do next, and nothing they entered may get lost.
 import { expect, test } from './fixtures.mjs';
 import {
-  button, checkLink, checkText, enterKey, expectResult, headlineOf, hintOf, KEYS, openSettings, saveKey, settingsOf, start, STORY,
-  STORY_TEXT,
+  button, checkLink, checkText, closeSettings, enterKey, expectResult, headlineOf, hintOf, KEYS, openSettings, saveKey,
+  settingsOf, start, STORY, STORY_TEXT,
 } from './steps.mjs';
 
 const keepsText = page => expect(page.getByLabel('Text to check')).toHaveValue(STORY_TEXT);
@@ -24,7 +24,7 @@ test('backend not running when the settings open', async ({ open, door, backend 
   const page = await open();
   await button(page, 'Settings').click();
   await expect(settingsOf(page).getByText('Could not reach the RealiseRisk backend. Start it, then try again.')).toBeVisible();
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
   await door.to(backend.ports.api);
   await openSettings(page);
 });
@@ -35,7 +35,7 @@ test('no key yet', async ({ open }) => {
   await expect(hintOf(page)).toContainText('No AI provider is set up yet. Open Settings and add an API key.');
   await button(page, 'Open settings').click();
   await enterKey(page, KEYS.works);
-  await page.keyboard.press('Escape');
+  await closeSettings(page, { withEscape: true });
   await keepsText(page);
   await start(page, 'text');
   await expectResult(page, STORY, 'high');
@@ -123,7 +123,7 @@ test('another program where the backend should be', async ({ open, door, backend
   const page = await open();
   await button(page, 'Settings').click();
   await expect(settingsOf(page).getByText(message)).toBeVisible();
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
   await checkText(page);
   await expect(hintOf(page)).toHaveText(message);
   await keepsText(page);

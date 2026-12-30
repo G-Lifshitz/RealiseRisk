@@ -20,7 +20,7 @@ const KINDS = {
 };
 const FIRST = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
 const MAX_READ = 24_000; // the part of it that is analyzed, as in backend/analysis.py
-const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
+const NEEDS_SETTINGS = ['no_access', 'not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
 const MAX_TEXT = 200_000; // characters, as in backend/models.py
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';
@@ -232,7 +232,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   }
 
   function showLinkNote() {
-    $.linkNote.textContent = settings.isDirect ? 'Only the page in this tab. To check another one, open it first.' : 'Articles, posts and videos.';
+    $.linkNote.textContent = settings.isDirect ? 'Only the page in this tab. To check another one, open it first.'
+      : settings.VIDEOS ? 'Articles, posts and videos.' : 'Articles and posts. For a video, use the RealiseRisk web app.';
   }
 
   function fill(name, value, from) {
@@ -326,7 +327,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const receiver = await receiverNow({ fresh: true });
     if (!receiver || settings.agreed.to === receiverKey(receiver)) return true; // without a provider, the check says what to do
     const { title, lines, yes } = noticeFor(receiver, {
-      lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect,
+      lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect, videos: settings.VIDEOS,
     });
     const isYes = await new Promise(answer => {
       answerNotice = answer;

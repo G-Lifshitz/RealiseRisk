@@ -1,7 +1,9 @@
 // Starts the real backend with stand_in.py and opens the extension or the web app in a fresh browser profile.
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { test as base, chromium, expect } from '@playwright/test';
@@ -76,6 +78,28 @@ export async function workerOf(context) {
   return worker;
 }
 
+const argsFor = extension => [
+  `--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--enable-unsafe-extension-debugging',
+];
+
+/**
+ * A profile in which Chrome lets the extension reach the backend, and the extension as it ships. Without a window nobody can
+ * answer Chrome's question, so this goes the way of early users: version 0.3.0 had that access without asking, and an update
+ * keeps it. Returns { extension, profile }, two folders in `temp`.
+ */
+async function updatedProfile(temp) {
+  const [extension, profile] = [join(temp, 'extension'), join(temp, 'profile')];
+  cpSync(EXTENSION, extension, { recursive: true });
+  const file = join(extension, 'manifest.json');
+  const shipped = readFileSync(file, 'utf8');
+  writeFileSync(file, shipped.replace('"optional_host_permissions"', '"host_permissions"'));
+  const context = await chromium.launchPersistentContext(profile, { channel: 'chromium', headless: true, args: argsFor(extension) });
+  await workerOf(context);
+  await context.close();
+  writeFileSync(file, shipped);
+  return { extension, profile };
+}
+
 /** What the extension's settings hold for people who turned the backend on. */
 async function turnBackendOn(context) {
   const worker = await workerOf(context);
@@ -117,6 +141,12 @@ export const test = base.extend({
     backend.stop();
   }, { scope: 'worker' }],
 
+  updated: [async ({ app }, use) => {
+    const temp = mkdtempSync(join(tmpdir(), 'realiserisk-'));
+    await use(app === 'extension' ? await updatedProfile(temp) : null);
+    rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+  }, { scope: 'worker' }],
+
   /** The backend, clean for each test. door.to(null) makes it unreachable. */
   door: async ({ running }, use) => {
     await running.door.to(running.backend.ports.api);
@@ -132,22 +162,22 @@ export const test = base.extend({
   },
 
   /** A new browser profile that sees nothing but this computer. The extension is loaded exactly as it ships. */
-  context: async ({ backend, door, app, size, still }, use) => {
+  context: async ({ backend, door, app, size, still, updated }, use) => {
+    const profile = mkdtempSync(join(tmpdir(), 'realiserisk-'));
+    if (updated) cpSync(updated.profile, profile, { recursive: true });
     const { site } = backend.ports;
     const rules = [
       `MAP 127.0.0.1:8000 127.0.0.1:${door.port}`, `MAP localhost:5500 127.0.0.1:${site}`,
       `MAP news.example:80 127.0.0.1:${site}`, 'MAP * ~NOTFOUND',
     ];
-    const context = await chromium.launchPersistentContext('', {
+    const context = await chromium.launchPersistentContext(profile, {
       channel: 'chromium',
       headless: true,
       viewport: size,
       reducedMotion: still ? 'reduce' : 'no-preference',
       args: [
         `--host-resolver-rules=${rules.join(', ')}`,
-        ...(app === 'extension' ? [
-          `--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, '--enable-unsafe-extension-debugging',
-        ] : []),
+        ...(updated ? argsFor(updated.extension) : []),
       ],
     });
     const errors = [];
@@ -155,6 +185,7 @@ export const test = base.extend({
     if (app === 'extension') await turnBackendOn(context);
     await use(context);
     await context.close();
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     expect(errors, 'Errors in the page').toEqual([]);
   },
   page: async ({ context }, use) => use(context.pages()[0]),

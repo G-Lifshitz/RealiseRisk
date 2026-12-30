@@ -4,21 +4,27 @@ import { checkClaim } from './lookup.js';
 import { ProviderError } from './providers.js';
 import { readPage } from './reader.js';
 
+// The store doesn't allow extensions that help to download videos, so ours refuses them, also with the backend.
 const VIDEOS = ['tiktok.com', 'youtube.com', 'youtu.be', 'fb.watch', 'twitch.tv', 'vimeo.com'];
 const MAY_HAVE_VIDEOS = ['instagram.com', 'facebook.com', 'reddit.com'];
 const X = ['twitter.com', 'x.com'];
 
 const isOn = (url, sites) => {
-  const { hostname } = URL.canParse(url) ? new URL(url) : { hostname: '' };
+  const hostname = URL.canParse(url) ? new URL(url).hostname.replace(/\.$/, '') : '';
   return sites.some(site => hostname === site || hostname.endsWith(`.${site}`));
 };
 const cannotRead = message => new ProviderError('extraction_failed', message);
 
+/** Fails for a link to a video. For checks with and without the backend. */
+export function refuseVideos({ kind, value }) {
+  if ((kind === 'page' || kind === 'url') && isOn(value, VIDEOS)) {
+    throw cannotRead('RealiseRisk can\u2019t check videos in Chrome. Check this one in the RealiseRisk web app, or paste what is '
+      + 'said in it as text.');
+  }
+}
+
 /** The text of the page the reader is on. Costs nothing. */
 function read({ kind, value: url, html }) {
-  if (isOn(url, VIDEOS)) {
-    throw cannotRead('Checking a video needs the RealiseRisk backend. Without it, paste what is said in the video as text.');
-  }
   if (!html && kind === 'url') {
     throw cannotRead('RealiseRisk can\u2019t open a link by itself. Open that page, click the RealiseRisk button in '
       + 'Chrome\u2019s toolbar and check it there.');

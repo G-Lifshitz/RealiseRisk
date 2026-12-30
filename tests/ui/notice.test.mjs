@@ -47,6 +47,12 @@ test('without the backend, it names what can be checked and searched then', () =
   assert.doesNotMatch(direct, /video|link/);
 });
 
+test('it only names videos where they can be checked', () => {
+  assert.match(words(receiver('openai')), /the text of a page or link, text you paste, an image, or a video\u2019s sound\./);
+  const extension = words(receiver('openai'), { lookUp: true, readsPages: true, videos: false });
+  assert.match(extension, /the text of a page or link, text you paste, or an image\./);
+});
+
 test('free models are said to keep what they get, and are another receiver', () => {
   const [paid, free] = [receiver('openai'), { ...receiver('openai'), isFree: true }];
   assert.match(words(free), /may keep what you check and train their AI on it/);

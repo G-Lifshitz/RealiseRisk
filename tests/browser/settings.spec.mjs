@@ -1,6 +1,8 @@
 // The settings panel, and where a saved key goes.
 import { expect, test } from './fixtures.mjs';
-import { button, checkText, enterKey, expectResult, KEYS, openSettings, saveKey, settingsOf, STORY } from './steps.mjs';
+import {
+  button, checkText, closeSettings, enterKey, expectResult, KEYS, openSettings, saveKey, settingsOf, STORY,
+} from './steps.mjs';
 
 test('opens and closes with the button and with Escape', async ({ open }) => {
   const page = await open();
@@ -51,7 +53,7 @@ test('looks nothing up when that is turned off', async ({ open, backend }) => {
   await openSettings(page);
   await enterKey(page, KEYS.works);
   await settingsOf(page).getByLabel('Look up claims in other sources').uncheck();
-  await page.keyboard.press('Escape');
+  await closeSettings(page, { withEscape: true });
   await checkText(page);
   await expectResult(page, STORY); // the rating is not raised
   expect(backend.log()).not.toContain('POST /check');
@@ -70,7 +72,7 @@ test('sends a key only to its provider, never in an address, the page or the log
   await settingsOf(page).getByRole('button', { name: 'Show' }).click();
   await settingsOf(page).getByRole('button', { name: 'Test key' }).click();
   await expect(settingsOf(page).getByText('Works.')).toBeVisible();
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
   await checkText(page);
   await expectResult(page, STORY, 'high');
   await openSettings(page); // again, because the saved key is filled in now

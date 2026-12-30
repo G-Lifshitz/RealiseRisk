@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend import app as app_module
-from backend import extract, pages
+from backend import extract, pages, video
 from backend.models import AnalyzeResponse
 
 URL = "https://news.example/story"
@@ -101,6 +101,21 @@ def test_page_from_the_browser_is_used_instead_of_opening_the_link(client, site,
 def test_link_is_opened_if_the_page_from_the_browser_has_no_text(client, site):
     r = client.post("/page", json={"url": URL, "html": "<html><body></body></html>"})
     assert STORY.strip() in r.json()["text"]
+
+
+@pytest.mark.parametrize("url", ["https://www.reddit.com/r/a/1", "https://www.youtube.com/watch?v=abc"])
+def test_without_videos_only_the_page_is_read(client, site, analyzed, monkeypatch, url):
+    async def must_not_run(*args, **kwargs):
+        raise AssertionError("yt-dlp was started")
+
+    monkeypatch.setattr(video.asyncio, "create_subprocess_exec", must_not_run)
+    site[0][url] = httpx.Response(200, html=PAGE)
+    link = {"url": url, "video": False}
+    assert STORY.strip() in client.post("/page", json=link).json()["text"]
+    assert client.post("/analyze/url", json=link).status_code == 200
+    assert STORY.strip() in analyzed[0]["content"]
+    assert "not transcribed" in analyzed[0]["metadata"]["note"]
+    assert analyzed[0]["source_type"] != "video_transcript"
 
 
 def test_videos_have_no_text_yet(client, site):

@@ -241,6 +241,7 @@ button.mnote:hover{text-decoration:underline;text-underline-offset:3px}
 .set-status.good{color:var(--low)}
 .set-status.bad{color:var(--high)}
 .btn2{border:1px solid var(--edge);background:var(--paper);padding:9px 18px 10px;font-weight:700}
+.settings p+.btn2{margin-top:10px}
 .btn2:hover{border-color:var(--ink)}
 .btn2:disabled{color:var(--soft);cursor:default;border-color:var(--rule)}
 

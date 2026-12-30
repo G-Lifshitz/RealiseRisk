@@ -29,15 +29,17 @@ export function receiverOf({ default_provider: byDefault, providers }, { provide
 }
 
 /** Tells one receiver from another, to ask again when it changes. isFree: see noticeFor. */
-export const receiverKey = ({ id, host, where, isFree }) => [id, where, host, ...(isFree ? ['free'] : [])].join(' ');
+export const receiverKey = ({ id, host, where, isFree = false }) => [id, where, host, ...(isFree ? ['free'] : [])].join(' ');
 
 /**
  * The words of the notice: { title, lines, yes }. `readsPages` is true where the page you are on can be checked, and
- * `isDirect` where that, a text or an image is all that can be. `isFree` is true for OpenRouter's free models.
+ * `isDirect` where that, a text or an image is all that can be. `videos` is false where videos can't be checked. `isFree` is
+ * true for OpenRouter's free models.
  */
-export function noticeFor({ name, where, isFree }, { lookUp, readsPages, isDirect = false }) {
+export function noticeFor({ name, where, isFree = false }, { lookUp, readsPages, isDirect = false, videos = true }) {
   const searches = isDirect ? 'Wikipedia and, for health and science, to Europe PMC' : 'Wikipedia and other search services';
   const words = `Search words from its claims still go to ${searches}. You can turn that off in Settings.`;
+  const pages = isDirect ? 'the text of a page' : 'the text of a page or link';
   if (where === 'computer') {
     return {
       title: 'This stays on your computer',
@@ -48,8 +50,7 @@ export function noticeFor({ name, where, isFree }, { lookUp, readsPages, isDirec
   return {
     title: `This goes to ${name}`,
     lines: [
-      `RealiseRisk sends what you check to ${name}: ${isDirect ? 'the text of a page, text you paste, or an image.'
-        : 'the text of a page or link, text you paste, an image, or a video\u2019s sound.'}`,
+      `RealiseRisk sends what you check to ${name}: ${pages}, text you paste, ${!isDirect && videos ? 'an image, or a video\u2019s sound' : 'or an image'}.`,
       ...(isFree ? ['You chose its free models. The companies that run them may keep what you check and train their AI on it, so don\u2019t '
         + 'check anything private.'] : []),
       ...(readsPages ? ['On a page where you are logged in, that includes what only you can see.'] : []),

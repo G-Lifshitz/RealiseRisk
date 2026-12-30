@@ -1,4 +1,11 @@
 // Sends what the reader entered to the backend. `settings` is the RealiseRiskSettings object of the app.
+// Where its VIDEOS is false, the backend only reads the text of a page and never downloads a video.
+
+/** Backends from before 30 December 2026 don't know `video: false`. Leaving it out could make them download a video. */
+function sayIfOld(e) {
+  if (!/problem with video/.test(e.message)) throw e;
+  throw new Error('Your RealiseRisk backend is older than this extension. Update it, then try again.');
+}
 
 /**
  * pageHtml(url): the page as the reader's browser shows it, if this app can see it.
@@ -18,8 +25,8 @@ export const analyzeWith = (settings, platform, { pageHtml } = {}) => async ({ k
   }
   if (kind === 'text') return post('/analyze/text', { text: value, metadata });
   const html = await pageHtml?.(value);
-  const link = { url: value, ...(html && { html }) };
-  const { text, title } = await post('/page', link); // a page that can't be read stops here, before the AI costs anything
+  const link = { url: value, ...(html && { html }), ...(!settings.VIDEOS && { video: false }) };
+  const { text, title } = await post('/page', link).catch(sayIfOld); // a page that can't be read stops here, before the AI costs anything
   if (text) onText?.(text, title);
   return post('/analyze/url', { ...link, metadata });
 };

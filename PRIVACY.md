@@ -10,7 +10,7 @@ RealiseRisk checks an article, a text or an image when you ask it to. This page 
 - We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
 - There are no accounts, no ads and no tracking. The apps send us no usage data.
 - To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches other sources. Both are described below.
-- Before the first check, the extension and the web app say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, start using OpenRouter's free models, or turn on the backend in the extension.
+- Before the first check, the apps say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, and in the extension also if you start using OpenRouter's free models or turn on the backend.
 
 ## When the extension looks at a page
 
@@ -31,7 +31,7 @@ It does not run on pages by itself, does not read tabs you didn't click it on an
 | Chrome extension without the backend, in memory only | The last 20 answers, so the same check is not paid for twice: analyses, descriptions of images, and what look-ups found, with the quotes in them | Newer ones take their place, or you close Chrome |
 | Web app | The same provider settings | You close the tab. If you turn on "Remember on this device", they stay until you remove them |
 | Mobile app | The same provider settings, in the iOS Keychain or Android's encrypted storage | You remove the key in Settings. iOS can keep the other settings after you delete the app |
-| Chrome extension and web app | The AI provider you agreed to send things to | You agree to another one, clear the app's data or remove the extension |
+| All apps | The AI provider you agreed to send things to | You agree to another one, clear the app's data or remove the extension |
 | All apps | The look you chose, and whether claims are looked up | You clear the app's data or remove the extension |
 | Backend on your computer, in memory only | The last 512 results, which include the text that was checked, the last 32 pages it read, and recent Wikipedia articles and searches | Newer ones take their place, or you stop the backend |
 | Backend on your computer, in memory only | The network addresses of the apps that called it, to limit how often they can | You stop the backend |
@@ -42,14 +42,15 @@ The backend keeps nothing on disk. It uses temporary files in two cases and dele
 
 ## What is sent, and to whom
 
-**The backend on your computer,** if you use it. The extension contacts it only after you turn it on in Settings. The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
+**The backend on your computer,** if you use it. The extension contacts it only after you turn it on in Settings and allow it when Chrome asks. Turning it off gives that permission back. The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
 
 **The AI provider you choose.** Over HTTPS, unless you set up a model or server of your own without it. It receives:
 
 - your API key, in a request header
 - the text you check, or the text of the page, up to about 24,000 characters. It is usually sent twice, because a second request reviews the first answer
 - the address and title of the page, if there is one, and which app you use
-- an image you check, with its file name, or the sound of a video
+- an image you check, with its file name
+- in the web app and the mobile app, the sound of a video you check
 - for each claim that is looked up: the claim, search words, and passages from the pages that were found
 
 If you choose OpenRouter's free models, each request goes to a company that OpenRouter picks. OpenRouter allows such companies to keep what they get and to train their models on it. The extension never uses free models unless you turn them on.
@@ -69,7 +70,7 @@ What a provider does with this, and how long it keeps it, is set by its own term
 
 These services see your IP address, as with any visit. They do not receive your API key or cookies, and we do not send them your page's address.
 
-**The site you check.** Without the backend, the extension only reads the page you have open, and doesn't open links. With it, if you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it if you use one, without your cookies.
+**The site you check.** Without the backend, the extension only reads the page you have open, and doesn't open links. With it, if you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. If you check a video in the web app or the mobile app, a tool called yt-dlp downloads the sound from the video's site. The extension refuses links to video sites, and tells the backend to read only the text of any other page. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it if you use one, without your cookies.
 
 **Nobody else.** All apps have their typefaces and scripts built in, so opening them contacts no other site.
 

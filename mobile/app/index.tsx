@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BeforeSending } from '@/components/before-sending';
 import { Facts, Missing } from '@/components/facts';
 import { Grow } from '@/components/grow';
 import { Kinds } from '@/components/kinds';
@@ -19,6 +20,7 @@ import { SettingsPanel } from '@/components/settings-panel';
 import { makeStyles, useLook, useTextSize } from '@/components/theme';
 import { Verdict } from '@/components/verdict';
 import { analyze, checkClaim, Doc, findSample, Kind, LookUp, Mark, Picture, Sample, SAMPLES } from '@/lib/analyze';
+import { agree, noticeToShow, type Notice } from '@/lib/notice';
 import { ApiError, looksUp, type Usage } from '@/lib/settings';
 import { worthChecking } from '@/lib/ui/checks';
 import { costLine } from '@/lib/ui/cost';
@@ -45,6 +47,7 @@ export default function Screen() {
   const [picture, setPicture] = useState<Picture | null>(null);
   const [warning, setWarning] = useState<{ text: string; settings?: boolean } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [check, setCheck] = useState<Check | null>(null);
   const [pieces, setPieces] = useState<object[] | null>(null); // cuttings to show while waiting
   const [status, setStatus] = useState('');
@@ -54,6 +57,7 @@ export default function Screen() {
   const [lookUps, setLookUps] = useState<Record<string, LookUp>>({}); // by the claim's key
   const [used, setUsed] = useState<(Usage | undefined)[]>([]); // by the analysis and every look-up that has ended
   const request = useRef<AbortController | null>(null);
+  const isAsking = useRef(false);
   const scroll = useRef<ScrollView>(null);
   const scrolled = useRef(0);
 
@@ -71,6 +75,7 @@ export default function Screen() {
 
   function toggleSettings(open: boolean) {
     setSettingsOpen(open);
+    setNotice(null);
     setWarning(null);
     if (open) toTop();
   }
@@ -78,6 +83,7 @@ export default function Screen() {
   useEffect(() => {
     const goBack = () => {
       if (settingsOpen) setSettingsOpen(false);
+      else if (notice) setNotice(null);
       else if (openKey) setOpenKey(null);
       else if (check || pieces) back();
       else return false;
@@ -85,7 +91,7 @@ export default function Screen() {
     };
     const listener = BackHandler.addEventListener('hardwareBackPress', goBack);
     return () => listener.remove();
-  }, [back, check, openKey, pieces, settingsOpen]);
+  }, [back, check, notice, openKey, pieces, settingsOpen]);
 
   // Say what is going on, and be honest when it takes long.
   const isWaiting = pieces !== null;
@@ -128,6 +134,23 @@ export default function Screen() {
     return picture;
   }
 
+  /** Whether the reader agreed to where this goes. If not, this shows them the notice, and nothing is sent. */
+  async function mayGo(): Promise<boolean> {
+    if (isAsking.current) return false;
+    isAsking.current = true;
+    try {
+      const next = await noticeToShow();
+      setNotice(next);
+      if (next) toTop();
+      return !next;
+    } catch (e) {
+      setWarning({ text: e instanceof Error ? e.message : 'The check failed. Try again.' });
+      return false;
+    } finally {
+      isAsking.current = false;
+    }
+  }
+
   async function start() {
     if (check || pieces) return back();
     const value = readInput();
@@ -135,6 +158,7 @@ export default function Screen() {
     const source = kind === 'text' ? (value as string) : '';
     const sample = kind === 'text' ? findSample(source) : undefined;
     setWarning(null);
+    if (!sample && !(await mayGo())) return;
     setSettingsOpen(false);
     setTicked(new Set());
     setFound([]);
@@ -200,6 +224,7 @@ export default function Screen() {
     try {
       const saved = sample?.checks[claim.claim_id];
       if (saved) await new Promise(done => setTimeout(done, 1100 + 250 * claim.number));
+      if (!saved && await noticeToShow()) throw new Error('You changed the AI provider. Start a new check to use it.');
       const result = saved ?? await checkClaim(claim, sourceUrl, running.signal);
       show({ state: 'done', result });
       if (!running.signal.aborted) setUsed(old => [...old, result.usage]);
@@ -258,7 +283,12 @@ export default function Screen() {
           />
         )}
 
-        <View style={isRunning && !isWaiting && s.second}>
+        {notice && (
+          <BeforeSending notice={notice} onCancel={() => setNotice(null)} onChange={() => toggleSettings(true)}
+            onYes={() => agree(notice).then(start)} />
+        )}
+
+        <View style={notice ? s.hidden : isRunning && !isWaiting && s.second}>
           <Paper style={[isWaiting && s.waiting, isRed && s.red]}>
             {isRunning && kind !== 'text' && (
               <View style={s.source}>
@@ -323,7 +353,7 @@ export default function Screen() {
           </Paper>
         </View>
 
-        {!isRunning && !settingsOpen && (
+        {!isRunning && !settingsOpen && !notice && (
           <>
             <Kinds kind={kind} onChange={changeKind} />
             <View style={s.samples}>
@@ -340,7 +370,7 @@ export default function Screen() {
         )}
       </ScrollView>
 
-      {!isDone && !settingsOpen && (
+      {!isDone && !settingsOpen && !notice && (
         <View style={[s.actions, isRed && s.red, { paddingBottom: Math.max(insets.bottom, 14) }]}>
           {warning && !isRunning && (
             <View>
@@ -370,6 +400,7 @@ const useStyles = makeStyles(({ C, F, isTabloid, pad, type }) => ({
   tools: { flexDirection: 'row', gap: 22 },
 
   second: isTabloid ? { borderTopWidth: 3, borderColor: C.ink } : { marginTop: 22, marginBottom: 30 },
+  hidden: { display: 'none' },
   waiting: { paddingTop: 0 },
   text: { fontFamily: F.text, color: C.ink, padding: 0, minHeight: 34, ...Platform.select({ web: { outlineWidth: 0 } }) },
   ask: isTabloid ? { ...type.head, fontSize: 44, lineHeight: 47 } : { ...type.body, fontSize: 15.5, lineHeight: 31, color: C.unread },

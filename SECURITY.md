@@ -12,7 +12,7 @@ If you posted a key by accident, delete it at the provider first. Removing it fr
   - Web app: in the browser tab, or in `localStorage` if you choose "Remember on this device". Other pages served from the same address and port could read it.
   - Chrome extension: in extension storage that websites and content scripts can't read. You can choose to have it forgotten when Chrome closes. Chrome does not encrypt this storage.
   - Mobile app: in the iOS Keychain or Android's encrypted storage.
-- **Without the backend:** the extension sends the key over HTTPS to the provider it belongs to, in a request header, and nowhere else. It never follows a redirect with it. The key is not in a URL, a log, a saved result or anything a web page can see. A program that happens to run where the backend would be doesn't get it either, because the extension only goes there after you turn the backend on in Settings.
+- **Without the backend:** the extension sends the key over HTTPS to the provider it belongs to, in a request header, and nowhere else. It never follows a redirect with it. The key is not in a URL, a log, a saved result or anything a web page can see. A program that happens to run where the backend would be doesn't get it either, because the extension only goes there after you turn the backend on in Settings and allow it when Chrome asks.
 - **Connecting OpenRouter:** the extension uses [OpenRouter's sign-in with PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth), in a window that Chrome opens for it.
   - Every attempt has a new random verifier and state. OpenRouter gets only the SHA-256 of the verifier (S256), and what comes back counts only with the state of that attempt.
   - The address that comes back holds a code, which Chrome gives to the extension without loading a page. Nobody can turn the code into a key without the verifier. That stays in memory and is sent once, over HTTPS, to swap the code for the key.
@@ -52,13 +52,13 @@ When you check a link, the backend opens that link too, in the same way and up t
 
 When you check the page you are on, the Chrome extension reads that page itself, or sends it to the backend if you use one, so pages behind a login work too. It does this only after you press "Check this story" or "Get the receipts", or "Check this link" with the address of that page. It leaves out anything typed into form fields, and scripts, except for data about the author and date. No script of a page runs in the extension. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
 
-Before the first check, the extension and the web app name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes, when you start using OpenRouter's free models, or when you turn on the backend in the extension.
+Before the first check, the apps name the AI provider and what it will get, and send nothing until you agree. They ask again if you change the provider, and in the extension also if you start using OpenRouter's free models or turn on the backend.
 
 Images from the right-click menu can be on a site that keeps extensions out. The backend, if you use one, then opens the image with the same limits as other pages, up to 20 MB, and returns it as a download that a browser won't run.
 
 ## What the extension can see and keep
 
-- It can read a tab only after you click RealiseRisk there, and until that tab goes to another site. It has no permission for websites in general. Its only fixed permission is for the backend on your computer.
+- It can read a tab only after you click RealiseRisk there, and until that tab goes to another site. It has no fixed permission for any website. The only address it can ask for is the backend on your computer, `http://127.0.0.1:8000`. Chrome asks you when you turn the backend on, and turning it off gives the permission back.
 - The last check of each window stays in Chrome's memory, so it is still there after you close and reopen the side panel. Only the extension's own pages can read it. "New check" deletes it, and so does closing the window or Chrome. Without the backend, the last 20 answers of the AI stay there too, until Chrome closes.
 - Checks run in a hidden page of the extension. It opens for a check and closes itself about 30 seconds after the last one.
 

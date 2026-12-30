@@ -21,6 +21,7 @@ jobs:
       - run: pip install -r backend/requirements-dev.txt
       - run: ruff check backend scripts tests training
       - run: python scripts/export_prompts.py --check
+      - run: python scripts/pack_extension.py --check
       - run: pytest
 
   interface:

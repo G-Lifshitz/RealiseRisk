@@ -159,5 +159,5 @@ const RealiseRiskSettings = (() => {
     return call('/providers/test', { method: 'POST', headers: headersFor(provider, fields) });
   }
 
-  return { API, HOSTED, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test };
+  return { API, HOSTED, VIDEOS: true, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test };
 })();

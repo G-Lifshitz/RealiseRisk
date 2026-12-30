@@ -1,18 +1,18 @@
-// Takes the pictures for the Chrome Web Store: the real extension and backend, with a stand-in for the AI.
+// Takes the pictures for the Chrome Web Store: the real extension, without the backend, and stand-ins for the AI and the sources.
 // Nothing opens on your screen, no API key is used, and the check costs nothing.
 //
-//   npm install --no-save playwright && npx playwright install --no-shell chromium
-//   PYTHON=.venv/bin/python node scripts/store_screenshots/shoot.mjs
-import { spawn } from 'node:child_process';
+//   (cd tests/browser && npm install && npm run setup)
+//   node scripts/store_screenshots/shoot.mjs
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
+import { HOSTS, renameSources, startStandIn } from './stand_in.mjs';
 
 const here = import.meta.dirname;
 const root = join(here, '../..');
 const out = join(root, 'docs/store/screenshots');
+const { chromium } = createRequire(join(root, 'tests/browser/package.json'))('@playwright/test');
 const ARTICLE = 'https://seaglass-chronicle.example/tea';
 const SCREEN = { width: 1000, height: 625 }; // times 1.28 is 1280 x 800, so the text stays readable when the store shrinks it
 const EXPECTED = '3 claims looked up: 1 disputed, 1 backed, 1 without a source';
@@ -20,31 +20,24 @@ const PANEL = { width: 380, height: SCREEN.height };
 const PAGE = { width: SCREEN.width - PANEL.width, height: SCREEN.height }; // what the side panel leaves of the window
 
 const temp = mkdtempSync(join(tmpdir(), 'store-screenshots-'));
-const port = await new Promise(done => {
-  const server = createServer().listen(0, '127.0.0.1', () => {
-    const { port: free } = server.address();
-    server.close(() => done(free));
-  });
-});
-// A bare environment, so no key or setting of yours can end up in the pictures.
-const backend = spawn(process.env.PYTHON || 'python3', [join(here, 'stand_in.py'), port], {
-  env: { PATH: process.env.PATH, PYTHONDONTWRITEBYTECODE: '1' }, stdio: 'inherit',
-});
+const standIn = await startStandIn();
 let browser;
 try {
-  await backendReady();
-  // Only the copy's manifest differs. A click on the icon lets the real extension read the page, and a script can't do that.
+  // Two things differ in the copy. A click on the icon lets the real extension read the page, and a script can't do that, so
+  // the manifest does. And the sources have invented names.
   const extension = join(temp, 'extension');
   cpSync(join(root, 'extension'), extension, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json')));
-  manifest.host_permissions = [...(manifest.host_permissions || []), 'https://*.example/*'];
+  manifest.host_permissions = ['https://*.example/*'];
   writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest));
+  renameSources(extension);
 
   browser = await chromium.launchPersistentContext(join(temp, 'profile'), {
     channel: 'chromium', headless: true, viewport: SCREEN, deviceScaleFactor: 1.28,
     args: [
       `--disable-extensions-except=${extension}`, `--load-extension=${extension}`,
-      `--host-resolver-rules=MAP 127.0.0.1:8000 127.0.0.1:${port}`,
+      `--host-resolver-rules=${[...HOSTS.map(host => `MAP ${host}:443 127.0.0.1:${standIn.port}`), 'MAP * ~NOTFOUND'].join(', ')}`,
+      '--ignore-certificate-errors',
     ],
   });
   await browser.route('https://*.example/**', route => route.fulfill({ path: join(here, 'article.html') }));
@@ -99,7 +92,6 @@ try {
     await page.goto(app);
     await page.waitForSelector('.go');
     await page.evaluate(async () => {
-      await RealiseRiskSettings.useBackend(true);
       await RealiseRiskSettings.save('openai', { key: 'example' });
       await RealiseRiskSettings.select('openai');
       await document.fonts.ready;
@@ -122,7 +114,7 @@ try {
   }
 } finally {
   await browser?.close();
-  backend.kill();
+  standIn.stop();
   rmSync(temp, { recursive: true, force: true });
 }
 
@@ -150,16 +142,4 @@ async function scrollTo(page, selector, space) {
 
 async function picture(page) {
   return `data:image/png;base64,${(await page.screenshot()).toString('base64')}`;
-}
-
-async function backendReady() {
-  for (let tries = 0; tries < 75; tries++) {
-    if (backend.exitCode !== null) throw new Error('The backend did not start. Set PYTHON to one with backend/requirements.txt.');
-    try {
-      if ((await fetch(`http://127.0.0.1:${port}/healthz`)).ok) return;
-    } catch {
-      await new Promise(done => setTimeout(done, 200));
-    }
-  }
-  throw new Error('The backend took too long to start.');
 }

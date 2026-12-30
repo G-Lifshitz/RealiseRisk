@@ -125,6 +125,7 @@ async function loadImage(url) {
     // tried again below
   }
   if (settings.isDirect || !/^https?:/.test(url)) throw new Error(`Chrome doesn\u2019t let us load this image. ${PASTE_IT}`);
+  await settings.needAccess();
   const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) };
   const res = await fetch(`${settings.API}/image`, options).catch(() => null);
   if (res?.ok) return res.blob();

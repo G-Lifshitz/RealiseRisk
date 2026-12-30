@@ -6,6 +6,8 @@ export const { story: STORY, poster: POSTER, hebrew: HEBREW, keys: KEYS } = ANSW
 export const STORY_TEXT = STORY.paragraphs.join('\n\n');
 export const IMAGE = fileURLToPath(new URL('../../extension/icons/icon128.png', import.meta.url));
 
+export const NO_VIDEOS = 'RealiseRisk can\u2019t check videos in Chrome. Check this one in the RealiseRisk web app, or paste what is said in it as text.';
+
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
 export const settingsOf = page => page.getByRole('region', { name: 'Settings' });
 /** The message under the main button. */
@@ -18,11 +20,21 @@ export async function openSettings(page) {
   await expect(settingsOf(page).locator('[name=provider]:checked')).toHaveCount(1); // its fields are there too
 }
 
+/**
+ * Close the settings and wait until they have folded up. Until then everything below them moves, and when a button moves away
+ * between pressing and letting go of the mouse, the browser doesn't count that as a click.
+ */
+export async function closeSettings(page, { withEscape = false } = {}) {
+  if (withEscape) await page.keyboard.press('Escape');
+  else await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await expect(settingsOf(page)).toHaveJSProperty('offsetHeight', 0);
+}
+
 /** Type a key into the settings, as people do, and close them. */
 export async function saveKey(page, key) {
   await openSettings(page);
   await enterKey(page, key);
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
 }
 
 /** Without a key for OpenRouter, the extension offers to connect first. */

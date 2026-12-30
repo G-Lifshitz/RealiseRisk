@@ -319,7 +319,7 @@ async def read_page(request: Request, body: PageRequest) -> Any:
     if rl:
         return rl
     url = body.url.strip()
-    if is_video_url(url):
+    if body.video and is_video_url(url):
         return PageResponse()
     ex = await _read_link(request, url, body.html)
     return PageResponse(title=ex.title, text=ex.text) if ex.ok else _unreadable(url, ex)
@@ -357,7 +357,8 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> Any:
 
     llm = await _client(request)
     video_error: Optional[ProviderError] = None
-    if is_video_url(url):
+    may_have_video = is_video_url(url)
+    if may_have_video and body.video:
         key = _cache_key("video", llm, {"url": url, "metadata": meta})
         try:
             return await _once(key, lambda: _transcribe_and_analyze(key, llm, url, meta))
@@ -373,7 +374,7 @@ async def analyze_url(request: Request, body: AnalyzeUrlRequest) -> Any:
         return _unreadable(url, ex)
 
     page_meta: Dict[str, Any] = {**meta, "url": url, "extraction": {"title": ex.title}}
-    if video_error:
+    if may_have_video:
         page_meta["note"] = "Only the page text was read. Any video on the page was not transcribed."
     # Everything the analysis gets to see. The page's HTML is left out: it differs a little on every visit.
     page_key = _cache_key("url", llm, {"page": asdict(ex), "metadata": page_meta})

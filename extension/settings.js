@@ -13,6 +13,9 @@ globalThis.RealiseRiskSettings = (() => {
     await area.remove('risklens-ai');
   }));
 
+  // Chrome asks the reader for this when they turn the backend on. Turning it off gives it back.
+  const BACKEND_ACCESS = { origins: [`${API}/*`] };
+
   let isDirect = true; // whether checks go straight to the provider, as of the last look at the settings
 
   // Saved in this Chrome profile, unless the user wants it forgotten when Chrome closes.
@@ -58,8 +61,19 @@ globalThis.RealiseRiskSettings = (() => {
     return { default_provider: providers.find(({ id }) => saved[id]?.key)?.id ?? null, providers };
   }
 
-  /** Whether to go by way of the backend. Without it, only some providers work. */
+  /** Fails when the backend is turned on but Chrome doesn't let us reach it, for example after an update. */
+  async function needAccess() {
+    if (await chrome.permissions.contains(BACKEND_ACCESS)) return;
+    const message = 'Chrome needs your OK before RealiseRisk can use the backend on this computer. Click Allow in Settings.';
+    throw Object.assign(new Error(message), { code: 'no_access' });
+  }
+
+  /**
+   * Whether to go by way of the backend. Without it, only some providers work. Chrome only asks right after a click, so that
+   * comes first. Returns false, and changes nothing, if the reader doesn't allow it.
+   */
   async function useBackend(backend) {
+    if (backend && !await chrome.permissions.request(BACKEND_ACCESS)) return false;
     const { providers } = await directProviders();
     const { provider } = await load();
     const isKept = backend || providers.some(({ id }) => id === provider);
@@ -67,12 +81,17 @@ globalThis.RealiseRiskSettings = (() => {
     providerList = null;
     agreed.to = ''; // with a backend, things go to more places, so ask again
     await storage.read();
+    if (!backend) await chrome.permissions.remove(BACKEND_ACCESS);
+    return true;
   }
 
   /** How a check reaches the provider: { ai } for providers.js, null without a provider, or { headers } for the backend. */
   async function route() {
     const { backend } = await storage.read();
-    if (backend) return { headers: await headers() };
+    if (backend) {
+      await needAccess();
+      return { headers: await headers() };
+    }
     const { default_provider: byDefault, providers } = await directProviders();
     const { provider, saved } = await load();
     const info = providers.find(({ id }) => id === (provider || byDefault));
@@ -225,6 +244,7 @@ globalThis.RealiseRiskSettings = (() => {
     const { backend } = await storage.read();
     const direct = await directProviders();
     if (!backend) return direct;
+    await needAccess();
     if (fresh || !providerList) {
       const list = await call('/providers');
       const isDirectOne = ({ id }) => direct.providers.some(one => one.id === id);
@@ -245,8 +265,8 @@ globalThis.RealiseRiskSettings = (() => {
   }
 
   return {
-    API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
-    route, useBackend, connect, FREE_MODEL, isFree, usesFreeModel,
+    API, HOSTED: false, VIDEOS: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
+    route, useBackend, needAccess, connect, FREE_MODEL, isFree, usesFreeModel,
     get isDirect() { return isDirect; },
   };
 })();

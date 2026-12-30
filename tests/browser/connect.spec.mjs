@@ -2,7 +2,7 @@
 import { expect, test } from './direct.mjs';
 import { workerOf } from './fixtures.mjs';
 import {
-  button, checkText, enterText, expectResult, KEYS, noticeOf, openSettings, press, saveKey, settingsOf, start, STORY,
+  button, checkText, closeSettings, enterText, expectResult, KEYS, noticeOf, openSettings, press, saveKey, settingsOf, start, STORY,
 } from './steps.mjs';
 
 const connect = panel => settingsOf(panel).getByRole('button', { name: 'Connect with OpenRouter' });
@@ -43,7 +43,7 @@ test('connects with one click and an OK at OpenRouter, and then checks', async (
   expect(exchange.headers).not.toHaveProperty('cookie');
   expect(exchange.headers).not.toHaveProperty('referer');
 
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
   await start(panel, 'story');
   await expectResult(panel, STORY, 'high');
   expect(await panel.content()).not.toContain(KEYS.works);
@@ -87,7 +87,7 @@ test('a free model is a choice, and is asked about before the first check with i
   const free = settingsOf(panel).getByLabel('Use free models');
   await expect(free).not.toBeChecked();
   await expect(settingsOf(panel).getByText('may keep what you check and train their AI on it')).toBeVisible();
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
   await checkText(panel);
   await expectResult(panel, STORY, 'high');
   expect(JSON.parse(questions(providers)[0].body).model).toBe('openai/gpt-6.2-sol');
@@ -97,7 +97,7 @@ test('a free model is a choice, and is asked about before the first check with i
   await free.check();
   await expect(settingsOf(panel).getByRole('combobox', { name: 'Model' })).toHaveValue('openrouter/free');
   await expect(status(panel)).toHaveText('Saved.');
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
   const before = questions(providers).length;
   await enterText(panel);
   await press(panel, 'text');

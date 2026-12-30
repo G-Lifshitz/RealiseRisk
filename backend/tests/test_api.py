@@ -132,7 +132,7 @@ def test_cache_is_separate_per_provider_and_model(client, llm_calls):
     for headers in choices * 2:
         assert client.post("/analyze/text", json={"text": "hi"}, headers=headers).status_code == 200
     assert [(c["llm"].provider, c["llm"].model) for c in llm_calls] == [
-        ("openai", "gpt-6.2-sol"), ("anthropic", "claude-opus-5-6"), ("openai", "other-model"),
+        ("openai", "gpt-6.2-sol"), ("anthropic", "claude-haiku-5-5"), ("openai", "other-model"),
     ]
 
 

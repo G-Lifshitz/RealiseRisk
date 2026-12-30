@@ -90,7 +90,7 @@ test('a free model is a choice, and is asked about before the first check with i
   await closeSettings(panel);
   await checkText(panel);
   await expectResult(panel, STORY, 'high');
-  expect(JSON.parse(questions(providers)[0].body).model).toBe('openai/gpt-6.2-sol');
+  expect(JSON.parse(questions(providers)[0].body).model).toBe('anthropic/claude-haiku-5.5');
   await button(panel, 'New check').click();
 
   await openSettings(panel);

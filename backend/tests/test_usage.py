@@ -17,7 +17,7 @@ from backend.providers.client import _runs_locally
 from backend.providers.registry import PROVIDERS
 from backend.providers.usage import Meter
 
-CLAUDE = {"X-AI-Provider": "anthropic", "X-AI-Key": "KEY123"}
+CLAUDE = {"X-AI-Provider": "anthropic", "X-AI-Key": "KEY123", "X-AI-Model": "claude-opus-5-6"}
 
 
 def claude() -> AnthropicClient:

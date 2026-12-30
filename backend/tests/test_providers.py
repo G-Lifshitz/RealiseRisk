@@ -78,7 +78,7 @@ def test_every_provider_sends_the_key_in_a_header_and_reads_the_answer(provider,
 
 def test_anthropic_request(provider):
     provider.reply(ANSWERS["anthropic"])
-    ask(make("anthropic"), schema=SCHEMA, images=[IMAGE], max_tokens=100)
+    ask(make("anthropic", "claude-opus-5-6"), schema=SCHEMA, images=[IMAGE], max_tokens=100)
     sent, body = provider.requests[0], provider.body()
     assert str(sent.url) == "https://api.anthropic.com/v1/messages"
     assert sent.headers["authorization"] == f"Bearer {KEY}"
@@ -382,7 +382,7 @@ def test_web_search_returns_only_addresses_the_search_found(provider, provider_i
 def test_claude_searches_with_the_cheap_model_and_answers_with_the_chosen_one(provider):
     provider.reply(SEARCHES["anthropic"])
     provider.reply(ANSWERS["anthropic"])
-    client = make("anthropic")
+    client = make("anthropic", "claude-opus-5-6")
     asyncio.run(client.search_web(system="Find pages.", user="Claim: x"))
     ask(client)
     assert [provider.body(i)["model"] for i in (0, 1)] == ["claude-haiku-5-5", "claude-opus-5-6"]
@@ -392,7 +392,7 @@ def test_claude_searches_with_the_cheap_model_and_answers_with_the_chosen_one(pr
 def test_claude_searches_with_the_chosen_model_if_the_cheap_one_is_not_available(provider):
     provider.reply({"error": {"type": "not_found_error"}}, status=404)
     provider.reply(SEARCHES["anthropic"])
-    assert asyncio.run(make("anthropic").search_web(system="Find pages.", user="Claim: x"))
+    assert asyncio.run(make("anthropic", "claude-opus-5-6").search_web(system="Find pages.", user="Claim: x"))
     assert provider.body()["model"] == "claude-opus-5-6"
 
 

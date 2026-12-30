@@ -64,7 +64,7 @@ def test_key_test_returns_models_and_uses_the_users_key(client, provider):
     provider.reply({"data": [{"id": "claude-x", "display_name": "Claude X"}]})
     r = client.post("/providers/test", headers={"X-AI-Provider": "anthropic", "X-AI-Key": KEY})
     assert r.json() == {
-        "provider": "anthropic", "default_model": "claude-opus-5-6", "models": [{"id": "claude-x", "name": "Claude X"}],
+        "provider": "anthropic", "default_model": "claude-haiku-5-5", "models": [{"id": "claude-x", "name": "Claude X"}],
     }
     assert provider.requests[0].method == "GET"
     assert provider.requests[0].headers["authorization"] == f"Bearer {KEY}"

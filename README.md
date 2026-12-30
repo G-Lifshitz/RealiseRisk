@@ -129,9 +129,9 @@ The extension alone works with OpenAI, Claude and OpenRouter, and never uses the
 | Provider | Default model | Images | Videos | Web search |
 | --- | --- | --- | --- | --- |
 | [OpenAI](https://platform.openai.com/api-keys) | `gpt-6.2-sol` | Yes | Yes | Yes |
-| [Claude](https://platform.claude.com/settings/keys) | `claude-opus-5-6` | Yes | No | Yes |
+| [Claude](https://platform.claude.com/settings/keys) | `claude-haiku-5-5` | Yes | No | Yes |
 | [Google Gemini](https://aistudio.google.com/apikey) | `gemini-helium` | Yes | Yes | No |
-| [OpenRouter](https://openrouter.ai/settings/keys) | `openai/gpt-6.2-sol` | Yes | Yes | Yes |
+| [OpenRouter](https://openrouter.ai/settings/keys) | `anthropic/claude-haiku-5.5` | Yes | Yes | Yes |
 | [Grok](https://console.x.ai/team/default/api-keys) | `grok-4.7` | Yes | Yes | Yes |
 | [Mistral](https://console.mistral.ai/home?profile_dialog=api-keys) | `mistral-large-latest` | Yes | Yes | No |
 | [Groq](https://console.groq.com/keys) | `openai/gpt-oss-120b` | Yes, with `qwen/qwen3.8-27b` | Yes | No |
@@ -201,7 +201,7 @@ curl -X POST http://localhost:8000/analyze/text \
 - An analysis makes two or three calls to the provider, plus one for an image or a video. Each claim that is looked up adds one call, or two with web search, which providers may charge for separately.
 - Every result shows what it cost: an estimated price for Claude models, tokens for others. OpenRouter says the price itself when the extension calls it. The backend's terminal lists each call. To spend less, pick a smaller model in Settings or turn off look-ups. With Claude, searching always uses Claude Haiku 5.5, because only the addresses it finds are used.
 - **Stop** ends the AI's answer. Some providers still charge for all of it, and all charge for what was written until then.
-- Claude Opus 5.6 needs an account with 30-day data retention. With zero data retention, choose `claude-opus-5-5`.
+- If you pick Claude Opus 5.6, your account needs 30-day data retention. With zero data retention, choose `claude-opus-5-5`.
 - Videos can have up to 25 MB of audio, or 14 MB with Gemini.
 - The backend is meant to run on your own computer. It has no login, so don't expose it to the internet as it is.
 

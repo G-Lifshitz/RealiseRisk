@@ -98,7 +98,7 @@ python -m backend.evals.compare --dry-run        # free: shows what would run
 python -m backend.evals.compare                  # paid: asks for your key, stops before $10
 ```
 
-It adds 12 look-ups with a known answer. The key is hidden while you type, stays in memory and is only sent to Anthropic. The answers are saved in `backend/evals/results/`, which Git ignores. With `--stories`, it also compares the ratings of health news with those of expert reviewers (see [`training/`](../training)).
+It adds 12 look-ups with a known answer. The key is hidden while you type, stays in memory and is only sent to Anthropic. The answers are saved in `backend/evals/results/`, which Git ignores. With `--before` and a commit, it compares that commit's instructions with those of now. With `--stories`, it also compares the ratings of health news with those of expert reviewers (see [`training/`](../training)).
 
 ## Changing the instructions
 

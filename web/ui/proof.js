@@ -669,7 +669,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.again.hidden = $.foot.hidden = false;
     $.foot.replaceChildren(el('p', { class: 'end' }, link(isDemo ? 'Try another sample' : 'Check something else', () => back())));
     showFacts();
-    $.headline.focus({ preventScroll: true });
+    if (self === top) $.headline.focus({ preventScroll: true }); // on the landing page, the reader is somewhere else
     lookUpClaims();
   }
 

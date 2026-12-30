@@ -1,6 +1,6 @@
 # Answers for the Privacy tab
 
-For version 0.3.0. Every answer has to match [PRIVACY.md](../../PRIVACY.md) and the code, so check them again before each submission.
+For version 0.3.0, checked against the store's [policies](https://developer.chrome.com/docs/webstore/program-policies/policies) and [user data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) on 30 December 2026. Every answer has to match [PRIVACY.md](../../PRIVACY.md) and the code, so check them again before each submission.
 
 ## Single purpose
 
@@ -16,7 +16,7 @@ For version 0.3.0. Every answer has to match [PRIVACY.md](../../PRIVACY.md) and 
 | `offscreen` | Opens a hidden page of the extension that finds the article in the page the user checks, which needs a DOM, and waits for the AI's answer about it. That can take minutes, longer than Chrome lets a service worker wait. It closes itself afterwards. |
 | `contextMenus` | Adds three items to the right-click menu, to check a selection, an image or a page. |
 | `storage` | Keeps the user's settings on their device: the AI provider, API key, model and base URL. It remembers which provider the user agreed to send things to, and keeps the last check until the user starts a new one or closes Chrome, so closing the side panel loses nothing. The last 20 answers stay in memory until Chrome closes, so the same check is not paid for twice. It also passes what was picked in the right-click menu to the side panel, which then deletes it. |
-| Host `http://127.0.0.1:8000/*` | The optional RealiseRisk backend, which the user can run on the same computer to check links and videos. The extension contacts it only after the user turns it on in Settings. It is the only host the extension has permission for: the AI providers and the look-up services allow calls from a browser. |
+| Optional host `http://127.0.0.1:8000/*` | The optional RealiseRisk backend, which the user can run on the same computer to check links and videos. Chrome asks for this only when the user turns the backend on in Settings, and turning it off gives it back. The extension has no other host permission: the AI providers and the look-up services allow calls from a browser. |
 
 ## Remote code
 

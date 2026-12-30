@@ -20,7 +20,7 @@ const KINDS = {
 };
 const FIRST = { text: 'Reading', url: 'Opening the link', image: 'Looking at the image' };
 const MAX_READ = 24_000; // the part of it that is analyzed, as in backend/analysis.py
-const NEEDS_SETTINGS = ['not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
+const NEEDS_SETTINGS = ['no_access', 'not_configured', 'invalid_key', 'no_credit', 'model_not_found'];
 const MAX_TEXT = 200_000; // characters, as in backend/models.py
 const AT_ONCE = 2; // look-ups running at the same time
 const PART = 'cubic-bezier(.4,0,.12,1)';

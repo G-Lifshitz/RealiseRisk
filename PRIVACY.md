@@ -42,7 +42,7 @@ The backend keeps nothing on disk. It uses temporary files in two cases and dele
 
 ## What is sent, and to whom
 
-**The backend on your computer,** if you use it. The extension contacts it only after you turn it on in Settings. The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
+**The backend on your computer,** if you use it. The extension contacts it only after you turn it on in Settings and allow it when Chrome asks. Turning it off gives that permission back. The apps send it what you want to check, and your key in a request header. It uses the key for that one request and does not store it.
 
 **The AI provider you choose.** Over HTTPS, unless you set up a model or server of your own without it. It receives:
 

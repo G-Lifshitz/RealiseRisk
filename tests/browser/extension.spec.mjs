@@ -1,6 +1,8 @@
 // What only the extension does: working with the page it is opened on.
 import { expect, test, workerOf } from './fixtures.mjs';
-import { button, checkText, expectResult, headlineOf, hintOf, KEYS, openSettings, POSTER, saveKey, settingsOf, start, STORY } from './steps.mjs';
+import {
+  button, checkText, enterText, expectResult, headlineOf, hintOf, KEYS, openSettings, POSTER, press, saveKey, settingsOf, start, STORY,
+} from './steps.mjs';
 
 test('checks the open page as the reader sees it, without what they typed', async ({ open, context }) => {
   const sent = [];
@@ -77,19 +79,78 @@ const keep = async (context, settings) => (await workerOf(context)).evaluate(
   value => chrome.storage.local.set({ 'realiserisk-ai': value }), settings,
 );
 
+const BACKEND_SWITCH = 'Use the RealiseRisk backend on this computer';
+const hasAccess = async context => (await workerOf(context)).evaluate(
+  () => chrome.permissions.contains({ origins: ['http://127.0.0.1:8000/*'] }),
+);
+
+/** Nobody can click in Chrome's own question here, so this gives its answer. Returns what was asked for. */
+async function answerChrome(panel, answer) {
+  await panel.evaluate(isYes => {
+    globalThis.asked = [];
+    chrome.permissions.request = async wanted => {
+      globalThis.asked.push(wanted);
+      return isYes;
+    };
+  }, answer);
+  return () => panel.evaluate(() => globalThis.asked);
+}
+const ONLY_THE_BACKEND = [{ origins: ['http://127.0.0.1:8000/*'] }];
+
+test('turning the backend off gives back the access to it, and a no from Chrome leaves it off', async ({ open, context, backend }) => {
+  const panel = await open();
+  await openSettings(panel);
+  const isOn = settingsOf(panel).getByLabel(BACKEND_SWITCH);
+  await expect(isOn).toBeChecked();
+  expect(await hasAccess(context)).toBe(true); // kept from the version before, so nobody is asked after the update
+  await isOn.uncheck();
+  await expect(settingsOf(panel).locator('.set-provs label')).toHaveCount(3);
+  await expect.poll(() => hasAccess(context)).toBe(false);
+
+  const asked = await answerChrome(panel, false);
+  await isOn.click();
+  await expect.poll(asked).toEqual(ONLY_THE_BACKEND);
+  await expect(isOn).not.toBeChecked();
+  await expect(settingsOf(panel).locator('.set-provs label')).toHaveCount(3);
+  await backend.reset();
+  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await checkText(panel);
+  await expect(hintOf(panel)).toContainText('No AI provider is set up yet.');
+  expect(backend.log()).toBe('');
+});
+
+test('says what to click when Chrome no longer lets it reach the backend', async ({ open, context, backend }) => {
+  const panel = await open();
+  await saveKey(panel, KEYS.works);
+  await (await workerOf(context)).evaluate(() => chrome.permissions.remove({ origins: ['http://127.0.0.1:8000/*'] }));
+  await backend.reset();
+  await enterText(panel);
+  await press(panel, 'text');
+  await expect(hintOf(panel)).toContainText('Chrome needs your OK before RealiseRisk can use the backend on this computer. Click Allow in Settings.');
+  await button(panel, 'Open settings').click();
+  const asked = await answerChrome(panel, true);
+  await settingsOf(panel).getByRole('button', { name: 'Allow' }).click();
+  await expect.poll(asked).toEqual(ONLY_THE_BACKEND);
+  expect(backend.log()).toBe('');
+
+  await settingsOf(panel).getByLabel(BACKEND_SWITCH).uncheck(); // the way on without it
+  await expect(settingsOf(panel).locator('.set-provs label')).toHaveCount(3);
+  await expect(settingsOf(panel).getByLabel('API key')).toHaveValue(KEYS.works);
+});
+
 test('the backend can be turned on in Settings, which brings back every provider', async ({ open, context }) => {
   await keep(context, { backend: false });
   const panel = await open();
   await openSettings(panel);
   const settings = settingsOf(panel);
   await expect(settings.locator('.set-provs label')).toHaveCount(3);
-  await settings.getByLabel('Use the RealiseRisk backend on this computer').check();
+  await settings.getByLabel(BACKEND_SWITCH).check();
   await expect(settings.getByRole('radio', { name: 'Mistral' })).toBeVisible();
-  await expect(settings.getByLabel('Use the RealiseRisk backend on this computer')).toBeFocused();
+  await expect(settings.getByLabel(BACKEND_SWITCH)).toBeFocused();
   await settings.getByRole('radio', { name: 'OpenAI', exact: true }).check();
   await expect(settings.getByText('It goes to the RealiseRisk backend on this computer, which sends it only to OpenAI.')).toBeVisible();
   await settings.getByRole('radio', { name: 'Mistral' }).check();
-  await settings.getByLabel('Use the RealiseRisk backend on this computer').uncheck();
+  await settings.getByLabel(BACKEND_SWITCH).uncheck();
   await expect(settings.locator('.set-provs label')).toHaveCount(3);
   await expect(settings.getByRole('radio', { name: 'OpenRouter' })).toBeChecked();
 });

@@ -12,7 +12,7 @@ If you posted a key by accident, delete it at the provider first. Removing it fr
   - Web app: in the browser tab, or in `localStorage` if you choose "Remember on this device". Other pages served from the same address and port could read it.
   - Chrome extension: in extension storage that websites and content scripts can't read. You can choose to have it forgotten when Chrome closes. Chrome does not encrypt this storage.
   - Mobile app: in the iOS Keychain or Android's encrypted storage.
-- **Without the backend:** the extension sends the key over HTTPS to the provider it belongs to, in a request header, and nowhere else. It never follows a redirect with it. The key is not in a URL, a log, a saved result or anything a web page can see. A program that happens to run where the backend would be doesn't get it either, because the extension only goes there after you turn the backend on in Settings.
+- **Without the backend:** the extension sends the key over HTTPS to the provider it belongs to, in a request header, and nowhere else. It never follows a redirect with it. The key is not in a URL, a log, a saved result or anything a web page can see. A program that happens to run where the backend would be doesn't get it either, because the extension only goes there after you turn the backend on in Settings and allow it when Chrome asks.
 - **On the way to the backend:** apps send the key in the `X-AI-Key` header, never in a URL or a request body. This is plain HTTP, meant for a backend on the same computer. Put HTTPS in front of it for anything else.
 - **In the backend:** a key is used for that one request. It is not stored, logged or cached. Error messages are written by RealiseRisk, because providers sometimes repeat part of a key in theirs.
 - **Hosted demo:** it has no backend and does not accept keys.
@@ -53,7 +53,7 @@ Images from the right-click menu can be on a site that keeps extensions out. The
 
 ## What the extension can see and keep
 
-- It can read a tab only after you click RealiseRisk there, and until that tab goes to another site. It has no permission for websites in general. Its only fixed permission is for the backend on your computer.
+- It can read a tab only after you click RealiseRisk there, and until that tab goes to another site. It has no fixed permission for any website. The only address it can ask for is the backend on your computer, `http://127.0.0.1:8000`. Chrome asks you when you turn the backend on, and turning it off gives the permission back.
 - The last check of each window stays in Chrome's memory, so it is still there after you close and reopen the side panel. Only the extension's own pages can read it. "New check" deletes it, and so does closing the window or Chrome. Without the backend, the last 20 answers of the AI stay there too, until Chrome closes.
 - Checks run in a hidden page of the extension. It opens for a check and closes itself about 30 seconds after the last one.
 

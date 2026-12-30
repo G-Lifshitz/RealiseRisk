@@ -20,21 +20,23 @@ function lookPicker(look, onLook) {
 /** For the extension, which works without the backend. onChange is called after the reader turned it on or off. */
 function backendSwitch(settings, onChange) {
   const isOn = el('input', { type: 'checkbox', name: 'backend', checked: !settings.isDirect, onchange: async () => {
-    await settings.useBackend(isOn.checked);
-    onChange();
+    if (await settings.useBackend(isOn.checked)) onChange();
+    else isOn.checked = false; // the reader said no to Chrome
   } });
   return el('div', { class: 'set-backend' }, el('label', { class: 'set-check' }, isOn, 'Use the RealiseRisk backend on this computer'),
-    el('p', { class: 'quiet' }, 'Optional. If you run it, you also get links to other pages, videos, searches of the whole web and more AI providers. ',
+    el('p', { class: 'quiet' }, 'Optional. If you run it, you also get links to other pages, videos, searches of the whole web and more AI providers. '
+      + 'Chrome asks if RealiseRisk may use 127.0.0.1, which is this computer. ',
       el('a', { class: 'link', href: BACKEND, target: '_blank', rel: 'noreferrer', textContent: 'How to set it up' })));
 }
 
 /** `onLook` is called after the reader chose another look. */
 export async function renderSettings(box, settings, onLook) {
   const root = el('div');
-  const backend = settings.useBackend && backendSwitch(settings, async () => {
+  const showAgain = async () => {
     await renderSettings(box, settings, onLook);
     box.querySelector('[name=backend]').focus({ preventScroll: true });
-  });
+  };
+  const backend = settings.useBackend && backendSwitch(settings, showAgain);
   box.replaceChildren(lookPicker(settings.look, onLook), root, ...(backend ? [backend] : []));
   const message = text => root.replaceChildren(el('p', { textContent: text }));
   if (settings.HOSTED) {
@@ -48,6 +50,11 @@ export async function renderSettings(box, settings, onLook) {
     list = await settings.providers();
   } catch (e) {
     message(e.message);
+    if (e.code === 'no_access') {
+      root.append(el('button', { type: 'button', class: 'btn2', textContent: 'Allow', onclick: async () => {
+        if (await settings.useBackend(true)) showAgain();
+      } }));
+    }
     return;
   }
 

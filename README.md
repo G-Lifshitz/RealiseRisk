@@ -114,7 +114,7 @@ Then open one of the apps:
 | App | How to run it |
 | --- | --- |
 | **Web** | `python -m http.server 5500 -d web`, then open http://localhost:5500 |
-| **Chrome extension** | Install it as above, then turn on **Use the RealiseRisk backend on this computer** in Settings |
+| **Chrome extension** | Install it as above, then turn on **Use the RealiseRisk backend on this computer** in Settings. Chrome asks if RealiseRisk may use 127.0.0.1, which is your own computer |
 | **Mobile (Expo)** | `cd mobile && npm install && npx expo start`, then open it in an iOS simulator or Android emulator |
 
 In the web app or the mobile app, click **Settings**, choose a provider, paste your key and click **Test key**.

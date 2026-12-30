@@ -47,6 +47,12 @@ test('without the backend, it names what can be checked and searched then', () =
   assert.doesNotMatch(direct, /video|link/);
 });
 
+test('it only names videos where they can be checked', () => {
+  assert.match(words(receiver('openai')), /the text of a page or link, text you paste, an image, or a video\u2019s sound\./);
+  const extension = words(receiver('openai'), { lookUp: true, readsPages: true, videos: false });
+  assert.match(extension, /the text of a page or link, text you paste, or an image\./);
+});
+
 test('another receiver has another key, another model does not', () => {
   const key = (...of) => receiverKey(receiver(...of));
   assert.equal(key('openai'), key('openai', { model: 'gpt-x' }));

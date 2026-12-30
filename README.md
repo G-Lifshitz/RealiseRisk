@@ -33,7 +33,8 @@ The online demo shows prewritten sample results. Run RealiseRisk yourself to ana
 - **Claim breakdown:** each claim gets a type, a potential harm level, risk signals and steps to verify it.
 - **Manipulation signals:** fear framing, urgency, missing sources and engagement bait.
 - **AI-writing check:** rule-based signals, such as leftover chatbot text and clusters of stock phrases, combined with the model's own assessment.
-- **Links, posts and videos:** extracts article text, reads tweets, and transcribes videos from YouTube, TikTok and other sites. This part needs the backend.
+- **Links and posts:** extracts article text and reads tweets. This part needs the backend.
+- **Videos:** transcribes videos from YouTube, TikTok and other sites. This works in the web app and the mobile app, not in the Chrome extension.
 - **Images:** describes screenshots, memes and photos, and looks for signs of AI generation.
 - **Your choice of AI:** OpenAI, Claude, Gemini, Grok, Mistral, Groq, DeepSeek, OpenRouter, or a model on your own computer with Ollama.
 - **Two looks:** a tabloid front page, or a printed receipt with a total at the bottom. Switch in Settings.
@@ -50,7 +51,7 @@ flowchart LR
     M[Mobile app] --> API
     API[FastAPI backend] --> X{Input}
     X -->|Link| A[Extract article or tweet]
-    X -->|Video| V[Download and transcribe]
+    X -->|Video, not from the extension| V[Download and transcribe]
     X -->|Image| I[Describe with vision model]
     X -->|Text| H[AI-writing rules]
     A --> H
@@ -92,7 +93,7 @@ You can also check text and images. For anything else, add the backend:
 | --- | --- | --- |
 | The open page, text and images | Yes | Yes |
 | Links to other pages, posts on X | Open the page and check it there. For a post, select its text | Yes |
-| Videos | No | Yes |
+| Videos | No | Only in the web app and the mobile app |
 | Where claims are looked up | Wikipedia and Europe PMC | Also the web, and the sources Wikipedia cites |
 | AI providers | OpenRouter, OpenAI and Claude | [All of them](#ai-providers), and models on your own computer |
 | Web app and mobile app | No | Yes |
@@ -151,7 +152,7 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 | Endpoint | Body |
 | --- | --- |
 | `POST /analyze/text` | `{"text": "..."}` |
-| `POST /analyze/url` | `{"url": "https://..."}`. Add `"html"` to send the page as your browser shows it |
+| `POST /analyze/url` | `{"url": "https://..."}`. Add `"html"` to send the page as your browser shows it, or `"video": false` to only read the page's text and never download a video |
 | `POST /page` | The same. Returns only the text of the page, without using AI |
 | `POST /image` | `{"url": "https://..."}`. Returns the image itself, for apps that can't load it from its own site |
 | `POST /analyze/image` | Multipart form with a `file` field |

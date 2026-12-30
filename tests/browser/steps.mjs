@@ -6,6 +6,8 @@ export const { story: STORY, poster: POSTER, hebrew: HEBREW, keys: KEYS } = ANSW
 export const STORY_TEXT = STORY.paragraphs.join('\n\n');
 export const IMAGE = fileURLToPath(new URL('../../extension/icons/icon128.png', import.meta.url));
 
+export const NO_VIDEOS = 'RealiseRisk can\u2019t check videos in Chrome. Check this one in the RealiseRisk web app, or paste what is said in it as text.';
+
 export const button = (page, name) => page.getByRole('button', { name, exact: true });
 export const settingsOf = page => page.getByRole('region', { name: 'Settings' });
 /** The message under the main button. */

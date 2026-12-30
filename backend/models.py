@@ -80,6 +80,8 @@ class AnalyzeUrlRequest(BaseModel):
     url: StrictStr = Field(..., min_length=5, max_length=2048)
     # The page as the reader's browser shows it. Without it, the backend opens the link itself.
     html: Optional[StrictStr] = Field(None, max_length=5_000_000)
+    # False: only read the page's text, and never download a video.
+    video: StrictBool = True
     metadata: Optional[AnalyzeMetadata] = None
 
 
@@ -88,6 +90,7 @@ class PageRequest(BaseModel):
 
     url: StrictStr = Field(..., min_length=5, max_length=2048)
     html: Optional[StrictStr] = Field(None, max_length=5_000_000)
+    video: StrictBool = True  # as in AnalyzeUrlRequest
 
 
 class PageResponse(BaseModel):

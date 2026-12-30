@@ -39,7 +39,7 @@ RealiseRisk
 >
 > WHAT YOU NEED
 > • An API key from OpenRouter, OpenAI or Anthropic (Claude). They charge you for its use, and every result shows what it used.
-> • Nothing else. If you run the free, open-source RealiseRisk backend on your computer, you can also check links and videos, search the whole web and use other AI providers. The steps are on the project page.
+> • Nothing else. If you run the free, open-source RealiseRisk backend on your computer, you can also check links to other pages, search the whole web and use other AI providers. The extension doesn't check videos, only the project's web app and mobile app do. The steps are on the project page.
 >
 > YOUR PRIVACY
 > RealiseRisk reads a page only after you click its icon or use its menu there. Before the first check, it says where things go and waits for your OK. What you check goes to the AI provider you choose, and search words go to the services that look claims up. There is no account, no ads and no tracking, and the makers of RealiseRisk never receive your key or what you check.

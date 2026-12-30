@@ -4,11 +4,11 @@ Based on the Chrome Web Store documentation as of 30 December 2026.
 
 ## First, in the app
 
-One decision is left.
+All of this is done.
 
 - [x] **Work without a terminal.** Extensions with parts that don't function [are not allowed](https://developer.chrome.com/docs/webstore/program-policies/policies). Pages, text, images and look-ups work without the backend.
 - [x] **Ask for consent in the extension.** Before the first check, it says what is sent and to whom, and waits for a click. The store [requires this inside the product](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). A privacy policy or a listing is not enough.
-- [ ] **Decide about videos.** The extension alone can't download them, but its settings offer the backend, which downloads their sound. The store forbids extensions that ["encourage, facilitate, or enable"](https://developer.chrome.com/docs/webstore/program-policies/policies) downloading copyrighted media without permission, and [names YouTube](https://developer.chrome.com/docs/webstore/troubleshooting) as an example. Don't submit before the extension refuses videos with the backend too, and the listing, the settings and the privacy answers no longer offer them. The web app and the mobile app aren't in the store and can keep them.
+- [x] **Keep videos out of the extension.** The store forbids extensions that ["encourage, facilitate, or enable"](https://developer.chrome.com/docs/webstore/program-policies/policies) downloading copyrighted media without permission, and [names YouTube](https://developer.chrome.com/docs/webstore/troubleshooting) as an example. The extension refuses links to video sites, with the backend too, and sends `"video": false` with every link, so the backend never downloads one for it. The web app and the mobile app aren't in the store and keep the feature.
 - [x] **Put the typefaces in the package,** so opening the extension contacts no other site.
 - [x] **Ask before using the backend.** Its address is an optional permission. Chrome asks for it when someone turns the backend on, and turning it off gives it back.
 - [x] **Add space around the icon.** The store [asks for](https://developer.chrome.com/docs/webstore/images) a 96 x 96 picture with 16 pixels of clear space on each side.

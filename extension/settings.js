@@ -239,7 +239,7 @@ globalThis.RealiseRiskSettings = (() => {
   }
 
   return {
-    API, HOSTED: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
+    API, HOSTED: false, VIDEOS: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
     route, useBackend, needAccess,
     get isDirect() { return isDirect; },
   };

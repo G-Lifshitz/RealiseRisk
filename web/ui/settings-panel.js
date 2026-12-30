@@ -24,8 +24,8 @@ function backendSwitch(settings, onChange) {
     else isOn.checked = false; // the reader said no to Chrome
   } });
   return el('div', { class: 'set-backend' }, el('label', { class: 'set-check' }, isOn, 'Use the RealiseRisk backend on this computer'),
-    el('p', { class: 'quiet' }, 'Optional. If you run it, you also get links to other pages, videos, searches of the whole web and more AI providers. '
-      + 'Chrome asks if RealiseRisk may use 127.0.0.1, which is this computer. ',
+    el('p', { class: 'quiet' }, 'Optional. If you run it, you also get links to other pages, searches of the whole web and more AI providers. '
+      + 'Videos only work in the web app and the mobile app. Chrome asks if RealiseRisk may use 127.0.0.1, which is this computer. ',
       el('a', { class: 'link', href: BACKEND, target: '_blank', rel: 'noreferrer', textContent: 'How to set it up' })));
 }
 
@@ -118,7 +118,7 @@ export async function renderSettings(box, settings, onLook) {
     remember.checked = state.remember;
     note.textContent = settings.storageNote(state.remember, receiver(info));
     lookUpText.textContent = lookUpNote(info, settings);
-    say(settings.isDirect || info.capabilities.video ? '' : `${info.name} can't transcribe videos. Everything else works.`);
+    say(!settings.VIDEOS || info.capabilities.video ? '' : `${info.name} can't transcribe videos. Everything else works.`);
   }
 
   /** Run a change, and show the reason if it fails. */

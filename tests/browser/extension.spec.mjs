@@ -1,7 +1,7 @@
 // What only the extension does: working with the page it is opened on.
 import { expect, test, workerOf } from './fixtures.mjs';
 import {
-  button, checkText, closeSettings, enterText, expectResult, headlineOf, hintOf, KEYS,
+  button, checkLink, checkText, closeSettings, enterText, expectResult, headlineOf, hintOf, KEYS, NO_VIDEOS,
   openSettings, POSTER, press, saveKey, settingsOf, start, STORY,
 } from './steps.mjs';
 
@@ -24,6 +24,26 @@ test('checks the open page as the reader sees it, without what they typed', asyn
     expect(body).toContain(STORY.claims[0].quote);
     expect(body).not.toMatch(/private (address|draft|message)/);
   }
+});
+
+test('never lets the backend download a video', async ({ open, context, backend }) => {
+  const sent = [];
+  context.on('request', request => sent.push([new URL(request.url()).pathname, request.postData()]));
+  const links = () => sent.filter(([path]) => /^\/(page|analyze\/url)$/.test(path)).map(([path, body]) => [path, JSON.parse(body).video]);
+  const panel = await open();
+  await saveKey(panel, KEYS.works);
+  await button(panel, 'Paste link').click();
+  await expect(panel.getByText('Articles and posts. For a video, use the RealiseRisk web app.')).toBeVisible();
+  for (const link of ['https://www.youtube.com/watch?v=1', 'https://vm.tiktok.com./abc', 'youtu.be/1']) {
+    await checkLink(panel, link);
+    await expect(hintOf(panel)).toHaveText(NO_VIDEOS);
+  }
+  expect(links()).toEqual([]);
+  expect((await backend.seen()).sent).toEqual([]);
+
+  await checkLink(panel, 'http://news.example/story');
+  await expectResult(panel, STORY, 'high');
+  expect(links()).toEqual([['/page', false], ['/analyze/url', false]]);
 });
 
 test('checks the text selected on the page', async ({ open }) => {

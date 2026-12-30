@@ -49,7 +49,8 @@ The backend keeps nothing on disk. It uses temporary files in two cases and dele
 - your API key, in a request header
 - the text you check, or the text of the page, up to about 24,000 characters. It is usually sent twice, because a second request reviews the first answer
 - the address and title of the page, if there is one, and which app you use
-- an image you check, with its file name, or the sound of a video
+- an image you check, with its file name
+- in the web app and the mobile app, the sound of a video you check
 - for each claim that is looked up: the claim, search words, and passages from the pages that were found
 
 If you choose OpenRouter, it passes requests on to the company that runs the model, and web searches go to a search company called Exa.
@@ -65,7 +66,7 @@ What a provider does with this, and how long it keeps it, is set by its own term
 
 These services see your IP address, as with any visit. They do not receive your API key or cookies, and we do not send them your page's address.
 
-**The site you check.** Without the backend, the extension only reads the page you have open, and doesn't open links. With it, if you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. For videos, a tool called yt-dlp downloads the sound from the video's site. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it if you use one, without your cookies.
+**The site you check.** Without the backend, the extension only reads the page you have open, and doesn't open links. With it, if you paste a link, or the extension could not read the page, the backend opens the link itself. That site then sees your IP address. For links to posts on X, the backend asks X's public embed service for the post. If you check a video in the web app or the mobile app, a tool called yt-dlp downloads the sound from the video's site. The extension refuses links to video sites, and tells the backend to read only the text of any other page. If you check an image from the right-click menu, the extension loads it from the site it is on. If that site doesn't allow it, the backend loads it if you use one, without your cookies.
 
 **Nobody else.** All apps have their typefaces and scripts built in, so opening them contacts no other site.
 

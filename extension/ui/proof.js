@@ -232,7 +232,8 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   }
 
   function showLinkNote() {
-    $.linkNote.textContent = settings.isDirect ? 'Only the page in this tab. To check another one, open it first.' : 'Articles, posts and videos.';
+    $.linkNote.textContent = settings.isDirect ? 'Only the page in this tab. To check another one, open it first.'
+      : settings.VIDEOS ? 'Articles, posts and videos.' : 'Articles and posts. For a video, use the RealiseRisk web app.';
   }
 
   function fill(name, value, from) {
@@ -320,7 +321,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     const receiver = receiverOf(await settings.providers({ fresh: true }), await settings.load());
     if (!receiver || settings.agreed.to === receiverKey(receiver)) return true; // without a provider, the check says what to do
     const { title, lines, yes } = noticeFor(receiver, {
-      lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect,
+      lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect, videos: settings.VIDEOS,
     });
     const isYes = await new Promise(answer => {
       answerNotice = answer;

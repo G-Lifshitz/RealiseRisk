@@ -4,7 +4,7 @@
 //
 // Of Chrome's functions it only has messages, so the worker keeps things in chrome.storage.session for it, and sends the key
 // along with each check.
-import { analyzeDirectly, lookUpDirectly } from './direct.js';
+import { analyzeDirectly, lookUpDirectly, refuseVideos } from './direct.js';
 import { Keeper } from './keeper.js';
 import { Once } from './once.js';
 import { analyzeWith, checkWith } from './ui/api.js';
@@ -49,6 +49,7 @@ const keeper = new Keeper({
   awake,
   store,
   async analyze({ route, html, ...input }) {
+    refuseVideos(input);
     if (!route.headers) return analyzeHere({ ...input, html, ai: route.ai });
     if (input.kind === 'image') {
       const blob = await (await fetch(input.value)).blob();

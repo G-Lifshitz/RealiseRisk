@@ -116,14 +116,6 @@ globalThis.RealiseRiskSettings = (() => {
 
   /** Picks one of OpenRouter's free models for each call, and only one that can do what the call needs. */
   const FREE_MODEL = 'openrouter/free';
-  const isFree = model => model === FREE_MODEL || /:free$/.test(model);
-
-  /** Whether checks go to a free model. The companies behind those may keep what they get. */
-  async function usesFreeModel() {
-    const { ai, headers: sent = {} } = await route();
-    const { provider, model } = ai ?? { provider: sent['X-AI-Provider'], model: sent['X-AI-Model'] };
-    return provider === 'openrouter' && isFree(model ?? '');
-  }
 
   // ── Same in web/settings.js and extension/settings.js ──
 
@@ -266,7 +258,7 @@ globalThis.RealiseRiskSettings = (() => {
 
   return {
     API, HOSTED: false, VIDEOS: false, load, select, save, removeKey, setRemember, storageNote, lookUp, agreed, look, headers, call, providers, test,
-    route, useBackend, needAccess, connect, FREE_MODEL, isFree, usesFreeModel,
+    route, useBackend, needAccess, connect, FREE_MODEL,
     get isDirect() { return isDirect; },
   };
 })();

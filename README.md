@@ -149,7 +149,7 @@ To add a provider with an OpenAI-compatible API, add an entry to [`backend/provi
 
 ### Free models
 
-With OpenRouter, the extension can use free models. Turn on **Use free models** in Settings. It is off until you do, and before the first check it asks again. What you should know:
+With OpenRouter, you can use free models. In the extension, turn on **Use free models** in Settings. In the other apps, pick a model whose name ends in `:free`. Before the first check with one, the apps ask again. What you should know:
 
 - **Your text may be kept.** OpenRouter lets the companies behind these models [keep prompts and train on them](https://openrouter.ai/docs/guides/privacy/provider-logging). Don't use them for anything private.
 - **There is a daily limit.** OpenRouter [allows 50 free requests a day](https://openrouter.ai/docs/api_reference/limits#rate-limits), or 1,000 once you have bought 10 credits. A check with look-ups takes five or more.

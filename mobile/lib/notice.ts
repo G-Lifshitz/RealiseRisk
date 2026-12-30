@@ -2,7 +2,7 @@
 import { agreedTo, agreeTo, chosen, looksUp, providers } from './settings';
 import { noticeFor, receiverKey, receiverOf } from './ui/notice';
 
-export interface Notice { title: string; lines: string[]; yes: string; receiver: string }
+export interface Notice { title: string; lines: string[]; yes: string; again: string; receiver: string }
 
 /** What to say before something is sent, or null when the reader agreed to it. Without a provider, the check says what to do. */
 export async function noticeToShow(): Promise<Notice | null> {

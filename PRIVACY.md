@@ -10,7 +10,7 @@ RealiseRisk checks an article, a text or an image when you ask it to. This page 
 - We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
 - There are no accounts, no ads and no tracking. The apps send us no usage data.
 - To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches other sources. Both are described below.
-- Before the first check, the apps say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, and in the extension also if you start using OpenRouter's free models or turn on the backend.
+- Before the first check, the apps say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider or start using OpenRouter's free models, and in the extension also if you turn on the backend.
 
 ## When the extension looks at a page
 

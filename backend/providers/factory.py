@@ -79,7 +79,10 @@ def describe_providers() -> Dict[str, Any]:
     except ProviderError:
         default = None
     providers: List[Dict[str, Any]] = [
-        {**p.public(server_key=has_server_key(p)), "server_address": _server_address(p)} for p in PROVIDERS.values()
+        {
+            **p.public(server_key=has_server_key(p)), "server_address": _server_address(p),
+            "server_model": _env(p, "MODEL"),  # used with the server's key. The apps warn about free models
+        } for p in PROVIDERS.values()
     ]
     return {"default_provider": default, "providers": providers}
 

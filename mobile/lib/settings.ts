@@ -20,6 +20,7 @@ export interface Provider {
   capabilities: { images: boolean; video: boolean; web_search: boolean };
   server_key: boolean;
   server_address: 'this_computer' | 'elsewhere' | null;
+  server_model: string | null;
 }
 export interface Saved { key?: string; model?: string; baseUrl?: string }
 export interface Model { id: string; name: string }

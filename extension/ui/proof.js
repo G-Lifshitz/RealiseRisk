@@ -315,8 +315,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
 
   /** Who gets what is checked, as notice.js calls them, or null. */
   async function receiverNow(options) {
-    const receiver = receiverOf(await settings.providers(options), await settings.load());
-    return receiver && { ...receiver, isFree: await settings.usesFreeModel?.() };
+    return receiverOf(await settings.providers(options), await settings.load());
   }
 
   /**
@@ -326,7 +325,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
   async function mayGo() {
     const receiver = await receiverNow({ fresh: true });
     if (!receiver || settings.agreed.to === receiverKey(receiver)) return true; // without a provider, the check says what to do
-    const { title, lines, yes } = noticeFor(receiver, {
+    const { title, lines, yes, again } = noticeFor(receiver, {
       lookUp: settings.lookUp.on, readsPages: Boolean(current), isDirect: settings.isDirect, videos: settings.VIDEOS,
     });
     const isYes = await new Promise(answer => {
@@ -334,7 +333,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
       $.notice.replaceChildren(
         el('h2', { tabIndex: -1, textContent: title }),
         ...lines.map(textContent => el('p', { textContent })),
-        el('p', { class: 'quiet', textContent: `We ask once, and again if you change the AI provider${settings.usesFreeModel ? ' or start using free models' : ''}.` }),
+        el('p', { class: 'quiet', textContent: again }),
         el('button', { type: 'button', class: 'go', textContent: yes, onclick: () => answer(true) }),
         el('div', { class: 'notice-other' }, link('Cancel', () => answer(false)), link('Change the provider', () => showSettings(true))));
       showNotice(true);

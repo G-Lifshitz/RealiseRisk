@@ -1,6 +1,7 @@
 // AI provider settings. All storage and network work is in settings.js.
 import { lookUpNote } from './checks.js';
 import { el, link } from './dom.js';
+import { isFreeModel } from './notice.js';
 
 const BACKEND = 'https://github.com/G-Lifshitz/RealiseRisk#the-backend';
 const LOOKS = { tabloid: 'Tabloid', receipts: 'Receipts' };
@@ -96,7 +97,7 @@ export async function renderSettings(box, settings, onLook) {
   const keyField = field('API key', el('span', { class: 'set-key' }, key, show));
   const keyRow = el('div', { class: 'set-row' }, test, remove, getKey);
   const free = el('input', { type: 'checkbox', name: 'free' });
-  const freeModels = settings.isFree && freePart(free);
+  const freeModels = settings.FREE_MODEL && freePart(free);
 
   let id; // the provider on screen
 
@@ -125,7 +126,7 @@ export async function renderSettings(box, settings, onLook) {
     options.unshift(el('option', { value: '', textContent: fallback ? `Default (${fallback})` : 'Test first, then pick a model' }));
     model.replaceChildren(...options);
     model.value = chosen || '';
-    free.checked = Boolean(settings.isFree?.(model.value));
+    free.checked = isFreeModel(model.value);
   }
 
   async function showProvider(nextId) {
@@ -188,7 +189,7 @@ export async function renderSettings(box, settings, onLook) {
     await saveFields();
     await settings.select(id);
     remove.hidden = !key.value;
-    free.checked = Boolean(settings.isFree?.(model.value));
+    free.checked = isFreeModel(model.value);
     say('Saved.');
   });
   free.onchange = () => {

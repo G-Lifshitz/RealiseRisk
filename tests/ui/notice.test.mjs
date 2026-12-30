@@ -7,6 +7,7 @@ const list = (extra = {}, byDefault = null) => ({
   default_provider: byDefault,
   providers: [
     { id: 'openai', name: 'OpenAI', custom_base_url: false, default_base_url: null, server_address: null, ...extra },
+    { id: 'openrouter', name: 'OpenRouter', custom_base_url: false, default_base_url: null, server_address: null, default_model: 'a/b', ...extra },
     { id: 'ollama', name: 'Ollama (on your computer)', custom_base_url: true, default_base_url: 'http://localhost:11434/v1', server_address: null, ...extra },
     { id: 'custom', name: 'Other (OpenAI-compatible)', custom_base_url: true, default_base_url: null, server_address: null, ...extra },
   ],
@@ -54,11 +55,25 @@ test('it only names videos where they can be checked', () => {
 });
 
 test('free models are said to keep what they get, and are another receiver', () => {
-  const [paid, free] = [receiver('openai'), { ...receiver('openai'), isFree: true }];
+  const [paid, free] = [receiver('openrouter'), receiver('openrouter', { model: 'openrouter/free' })];
   assert.match(words(free), /may keep what you check and train their AI on it/);
   assert.doesNotMatch(words(paid), /train their AI/);
   assert.notEqual(receiverKey(free), receiverKey(paid));
-  assert.equal(receiverKey({ ...paid, isFree: undefined }), receiverKey(paid)); // so nobody is asked again without a reason
+  assert.equal(receiverKey(paid), 'openrouter company '); // as saved by earlier versions, so nobody is asked again without a reason
+  assert.match(noticeFor(paid, {}).again, /or start using free models\.$/);
+  assert.doesNotMatch(noticeFor(receiver('openai'), {}).again, /free/);
+});
+
+test('knows free models however they were chosen', () => {
+  const says = to => /train their AI/.test(words(to));
+  assert.ok(says(receiver('openrouter', { model: 'meta/some-model:free' })));
+  const server = { server_model: 'meta/some-model:free' }; // what the backend is set up with, which is not used with someone's own key
+  assert.ok(says(receiver('openrouter', {}, server)));
+  assert.ok(!says(receiver('openrouter', { key: 'k' }, server)));
+  assert.ok(says(receiver('custom', { baseUrl: 'https://openrouter.ai/api/v1', model: 'openrouter/free' })));
+  assert.ok(!says(receiver('openrouter')));
+  assert.ok(!says(receiver('openrouter', { model: 'meta/free-model' })));
+  assert.ok(!says(receiver('openai', { model: 'x:free' })));
 });
 
 test('another receiver has another key, another model does not', () => {

@@ -17,7 +17,7 @@ export function BeforeSending({ notice, onYes, onCancel, onChange }: Props) {
       <View style={s.notice}>
         <Text style={s.title} accessibilityRole="header">{notice.title}</Text>
         {notice.lines.map(line => <Text key={line} style={type.body}>{line}</Text>)}
-        <Text style={type.soft}>We ask once, and again if you change the AI provider.</Text>
+        <Text style={type.soft}>{notice.again}</Text>
         <Pressable style={({ pressed }) => [s.yes, pressed && s.pressed]} onPress={onYes} accessibilityRole="button">
           <Text style={s.yesText}>{notice.yes}</Text>
         </Pressable>

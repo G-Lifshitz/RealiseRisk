@@ -60,6 +60,12 @@ def test_apps_learn_if_the_servers_own_ai_is_on_its_computer(client, monkeypatch
     assert "10.0.0.5" not in r.text
 
 
+def test_apps_learn_which_model_the_server_is_set_up_with(client, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_MODEL", "meta/some-model:free")
+    models = {p["id"]: p["server_model"] for p in client.get("/providers").json()["providers"]}
+    assert models["openrouter"] == "meta/some-model:free" and models["mistral"] is None
+
+
 def test_key_test_returns_models_and_uses_the_users_key(client, provider):
     provider.reply({"data": [{"id": "claude-x", "display_name": "Claude X"}]})
     r = client.post("/providers/test", headers={"X-AI-Provider": "anthropic", "X-AI-Key": KEY})

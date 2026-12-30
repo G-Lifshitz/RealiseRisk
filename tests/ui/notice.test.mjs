@@ -41,6 +41,11 @@ test('even a local model leads to searches, unless they are turned off', () => {
   assert.doesNotMatch(words(receiver('ollama'), { lookUp: false }), /Wikipedia/);
 });
 
+test('a local model is said to make more mistakes, and only a local one', () => {
+  assert.match(words(receiver('ollama')), /make more mistakes/);
+  assert.doesNotMatch(words(receiver('openai')), /more mistakes/);
+});
+
 test('without the backend, it names what can be checked and searched then', () => {
   const direct = words(receiver('openai'), { lookUp: true, readsPages: true, isDirect: true });
   assert.match(direct, /the text of a page, text you paste, or an image\./);

@@ -48,7 +48,8 @@ export function noticeFor({ id, name, where, isFree = false }, { lookUp, readsPa
   if (where === 'computer') {
     return {
       title: 'This stays on your computer',
-      lines: [`${name} runs on this computer, so what you check isn\u2019t sent to an AI company.`, ...(lookUp ? [words] : [])],
+      lines: [`${name} runs on this computer, so what you check isn\u2019t sent to an AI company.`,
+        'Models that fit on a computer make more mistakes than the big ones, above all on health news.', ...(lookUp ? [words] : [])],
       yes: 'OK, check it',
       again,
     };

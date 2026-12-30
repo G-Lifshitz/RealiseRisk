@@ -127,8 +127,8 @@ def test_claude_prices_are_not_used_for_claude_models_elsewhere():
 
 
 @pytest.mark.parametrize("provider_id, model, url, is_local", [
-    ("ollama", "gemma4:31b", "http://localhost:11434/v1", True),
-    ("ollama", "gemma4:31b", "http://192.168.1.5:11434/v1", True),
+    ("ollama", "gemma4:26b", "http://localhost:11434/v1", True),
+    ("ollama", "gemma4:26b", "http://192.168.1.5:11434/v1", True),
     ("ollama", "gpt-oss:120b-cloud", "http://localhost:11434/v1", False),
     ("ollama", "gpt-oss:120b", "https://ollama.com/v1", False),
     ("custom", "some-model", "http://localhost:4000/v1", False),
@@ -140,8 +140,8 @@ def test_only_a_model_on_your_own_computer_is_free(provider_id, model, url, is_l
 
 def test_a_local_model_costs_nothing():
     meter = Meter(is_free=True)
-    meter.add("gemma4:31b", {"usage": {"prompt_tokens": 10, "completion_tokens": 5}})
-    assert meter.used.cost_usd == 0 and meter.used.input_tokens == 10
+    meter.add("gemma4:26b", {"prompt_eval_count": 10, "eval_count": 5})
+    assert meter.used.cost_usd == 0 and meter.used.input_tokens == 10 and meter.used.output_tokens == 5
 
 
 # --- What the API sends ---

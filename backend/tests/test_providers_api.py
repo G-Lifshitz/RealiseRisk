@@ -166,7 +166,7 @@ def test_malformed_base_urls_are_refused(client, dns, url):
 
 def test_loopback_base_url_only_works_from_this_computer(client):
     headers = {"X-AI-Provider": "ollama", "X-AI-Base-Url": "http://127.0.0.1:11434"}
-    assert resolve(headers).base_url == "http://127.0.0.1:11434/v1"
+    assert resolve(headers).base_url == "http://127.0.0.1:11434"
     for request in ({"host": "192.168.1.9", "headers": headers}, {"headers": {**headers, "X-Forwarded-For": "8.8.8.8"}}):
         with pytest.raises(ProviderError):
             resolve(**request)

@@ -14,6 +14,7 @@ from .anthropic import AnthropicClient
 from .base import ProviderError
 from .client import ProviderClient
 from .gemini import GeminiClient
+from .ollama import OllamaClient
 from .openai import ChatClient, ResponsesClient
 from .registry import PROVIDERS, ProviderInfo
 
@@ -25,6 +26,7 @@ HEADERS = [PROVIDER_HEADER, MODEL_HEADER, KEY_HEADER, BASE_URL_HEADER]
 
 _CLIENTS = {
     "anthropic": AnthropicClient, "gemini": GeminiClient, "responses": ResponsesClient, "chat": ChatClient,
+    "ollama": OllamaClient,
 }
 _KEY = re.compile(r"[!-~]{1,1000}")
 _MODEL = re.compile(r"[\w.:/@+~-]{1,200}", re.ASCII)

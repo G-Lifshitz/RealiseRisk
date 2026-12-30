@@ -9,7 +9,7 @@ from typing import Any, Dict, Literal, Optional
 class ProviderInfo:
     id: str
     name: str
-    api: Literal["anthropic", "gemini", "responses", "chat"]
+    api: Literal["anthropic", "gemini", "responses", "chat", "ollama"]
     base_url: str
     default_model: str
     key_url: str = ""
@@ -137,9 +137,9 @@ _ALL = [
     ProviderInfo(
         id="ollama",
         name="Ollama (on your computer)",
-        api="chat",
+        api="ollama",
         base_url="http://localhost:11434/v1",
-        default_model="gemma4:31b",
+        default_model="gemma4:26b",
         needs_key=False,
         env_base_url=True,
         client_base_url=True,

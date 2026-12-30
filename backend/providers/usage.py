@@ -77,6 +77,8 @@ def _count(usage: Dict[str, Any]) -> Tuple[int, int, int]:
     if "promptTokenCount" in usage:  # Gemini
         read = get("promptTokenCount") + get("toolUsePromptTokenCount")
         return read, get("cachedContentTokenCount"), get("candidatesTokenCount") + get("thoughtsTokenCount")
+    if "eval_count" in usage:  # Ollama
+        return get("prompt_eval_count"), 0, get("eval_count")
     details = usage.get("input_tokens_details") or usage.get("prompt_tokens_details") or {}
     # Claude counts reused tokens apart from the others. OpenAI and those that copy it include them.
     apart = get("cache_read_input_tokens")
@@ -98,7 +100,7 @@ class Meter:
     def add(self, model: str, answer: Dict[str, Any]) -> None:
         """Count one call from the provider's answer to it."""
         global total
-        usage = answer.get("usage") or answer.get("usageMetadata")
+        usage = answer.get("usage") or answer.get("usageMetadata") or (answer if "eval_count" in answer else None)  # Ollama
         if not isinstance(usage, dict):
             return self.add_unknown()
         read, reused, written = _count(usage)

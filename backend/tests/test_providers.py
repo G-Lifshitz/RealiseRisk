@@ -44,6 +44,7 @@ ANSWERS = {
         "output": [{"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": "{}"}]}],
     },
     "chat": {"choices": [{"finish_reason": "stop", "message": {"content": "{}"}}]},
+    "ollama": {"done_reason": "stop", "message": {"content": "{}"}},
 }
 
 
@@ -161,6 +162,33 @@ def test_chat_request(provider):
     assert "max_tokens" in body
 
 
+def test_ollama_request(provider):
+    provider.reply(ANSWERS["ollama"])
+    ask(make("ollama"), schema=SCHEMA, images=[IMAGE])
+    body = provider.body()
+    assert str(provider.requests[0].url) == "http://localhost:11434/api/chat"
+    assert body["messages"] == [
+        {"role": "system", "content": "Be exact."}, {"role": "user", "content": "Hello", "images": [PIXELS]},
+    ]
+    assert body["format"] == PORTABLE
+    assert body["think"] is False and body["stream"] is False
+
+
+@pytest.mark.parametrize("text", ["", "word " * 3000, "word " * 12_000, "\u05de\u05d9\u05dc\u05d4 " * 6000])
+def test_ollama_is_asked_for_enough_room(provider, text):
+    provider.reply(ANSWERS["ollama"])
+    asyncio.run(make("ollama").complete(system=ANALYSIS_SYSTEM, user=text))
+    options = provider.body()["options"]
+    words = (len(ANALYSIS_SYSTEM) + len(text)) / 4  # tokens, roughly
+    assert options["num_ctx"] >= max(16_384, words + options["num_predict"])
+
+
+def test_ollama_says_how_to_get_a_missing_model(provider):
+    provider.reply({"error": "model 'gemma4:26b' not found"}, status=404)
+    e = failure(make("ollama"))
+    assert e.code == "model_not_found" and "ollama pull gemma4:26b" in e.message
+
+
 def test_groq_uses_its_vision_model_only_for_images(provider):
     for _ in range(3):
         provider.reply(ANSWERS["chat"])
@@ -215,6 +243,7 @@ def test_schema_conversion_keeps_nullable_and_refuses_what_it_cannot_express():
         ("mistral", {"choices": [{"finish_reason": "content_filter", "message": {}}]}, "refused"),
         ("mistral", {"choices": [{"finish_reason": "length", "message": {"content": "{"}}]}, "truncated"),
         ("deepseek", {"choices": [{"finish_reason": "stop", "message": {"content": " "}}]}, "empty"),
+        ("ollama", {"done_reason": "length", "message": {"content": "{"}}, "truncated"),
         ("openrouter", {"error": {"code": 402, "message": "no credits"}}, "no_credit"),
     ],
 )
@@ -306,6 +335,10 @@ def test_model_lists(provider):
 
     provider.reply({"data": [{"id": "claude-x", "display_name": "Claude X"}]})
     assert asyncio.run(make("anthropic").list_models()) == [{"id": "claude-x", "name": "Claude X"}]
+
+    provider.reply({"data": [{"id": "gemma4:26b"}]})
+    assert asyncio.run(make("ollama").list_models()) == [{"id": "gemma4:26b", "name": "gemma4:26b"}]
+    assert provider.requests[-1].url.path == "/v1/models"
 
     chat = {"name": "models/gemini-x", "displayName": "Gemini X", "supportedGenerationMethods": ["generateContent"]}
     provider.reply({"models": [chat, {"name": "models/aqa", "supportedGenerationMethods": ["generateAnswer"]}]})

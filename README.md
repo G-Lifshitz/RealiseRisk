@@ -136,7 +136,7 @@ The extension alone works with OpenAI, Claude and OpenRouter, and never uses the
 | [Mistral](https://console.mistral.ai/home?profile_dialog=api-keys) | `mistral-large-latest` | Yes | Yes | No |
 | [Groq](https://console.groq.com/keys) | `openai/gpt-oss-120b` | Yes, with `qwen/qwen3.8-27b` | Yes | No |
 | [DeepSeek](https://platform.deepseek.com/api_keys) | `deepseek-flash` | Yes | No | No |
-| [Ollama](https://ollama.com) | `gemma4:31b` | Depends on the model | No | No |
+| [Ollama](https://ollama.com) | `gemma4:26b` | Depends on the model | No | No |
 | Any OpenAI-compatible server | You choose | Depends on the model | No | No |
 
 Providers without a web search still look claims up in Wikipedia, its sources and medical research. Gemini has a search, but its terms don't let apps open the pages it finds. To search Google with any provider, set `SERPAPI_KEY` on the backend.
@@ -146,6 +146,15 @@ Providers without a web search still look claims up in Wikipedia, its sources an
 Keys stay in the app you typed them into and are passed on only to the provider you chose. [SECURITY.md](SECURITY.md) has the details.
 
 To add a provider with an OpenAI-compatible API, add an entry to [`backend/providers/registry.py`](backend/providers/registry.py).
+
+### A model on your own computer
+
+With [Ollama](https://ollama.com), the analysis stays on your computer and costs nothing. Run `ollama pull gemma4:26b`, a download of 16 GB, and choose Ollama in Settings. What you should know:
+
+- **It needs a powerful computer.** The model took up to 24 GB of memory in our tests. On a MacBook with an M5 Pro, an analysis took 20 to 30 seconds.
+- **It is weaker.** Of 15 poorly supported health stories, it rated 10 as low risk. It rated all 10 well supported ones correctly.
+- **Smaller isn't better.** `gemma4:12b` takes about 10 GB, but it was slower and flagged 7 of the 10 well supported stories.
+- **Look-ups still go online.** Search words go to Wikipedia and other search services, unless you turn off **Look up claims in other sources**.
 
 ### Free models
 

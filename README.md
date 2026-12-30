@@ -216,13 +216,15 @@ They use the Python in `.venv`, or the one in `PYTHON`, and ports of their own, 
 
 The web app and the extension share the interface in `web/ui`, and the mobile app uses its marks and strokes. After changing it, run `scripts/sync_ui.sh` to update their copies. The extension also has copies of the prompts, answer formats, prices, providers and word lists in `backend/`. After changing those, run `python scripts/export_prompts.py`.
 
+`python scripts/pack_extension.py` makes the zip for the Chrome Web Store. It stops if a file is missing, if code would be loaded from the internet, or if something looks like a key. The texts and pictures for the store are in [`docs/store`](docs/store).
+
 ```text
 backend/     FastAPI service and tests
 extension/   Chrome extension (Manifest V3)
 web/         Web app, shared interface and sample results
 mobile/      Expo / React Native app
 training/    Experiment: data for training a small model of our own
-scripts/     Manual API client, and the scripts that copy the shared interface and the prompts
+scripts/     Manual API client, and the scripts that copy the shared parts and get the extension ready for the store
 tests/       Tests for the shared interface and the extension, and browser tests for both apps
 ```
 

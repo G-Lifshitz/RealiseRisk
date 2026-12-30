@@ -30,3 +30,6 @@ tests/browser/test-results/
 
 # Training texts and drafts: other people's content, kept on this computer
 training/data/
+
+# Answers from paid model comparisons
+backend/evals/results/

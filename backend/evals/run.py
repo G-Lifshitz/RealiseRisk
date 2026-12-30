@@ -85,8 +85,8 @@ def check(case: Case, result: AnalyzeResponse, calls: int) -> List[Tuple[str, bo
     return checks
 
 
-async def run_case(client: LLMClient, case: Case) -> Tuple[int, int]:
-    """Run and print one case. Returns (passed, total)."""
+async def analyze_case(client: LLMClient, case: Case) -> Tuple[AnalyzeResponse, int]:
+    """Returns (result, model calls)."""
     text = case_text(case)
     counter = CountingClient(client)
     result = await analyze_with_llm(
@@ -98,7 +98,13 @@ async def run_case(client: LLMClient, case: Case) -> Tuple[int, int]:
         source_type=case.source_type,
         heuristic_signals=run_heuristics(text)[1],
     )
-    checks = check(case, result, counter.calls)
+    return result, counter.calls
+
+
+async def run_case(client: LLMClient, case: Case) -> Tuple[int, int]:
+    """Run and print one case. Returns (passed, total)."""
+    result, calls = await analyze_case(client, case)
+    checks = check(case, result, calls)
     print(f"\n{case.id}")
     for name, passed, got in checks:
         print(f"  {'pass' if passed else 'FAIL'}  {name}{f'  [{got}]' if got else ''}")

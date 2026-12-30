@@ -38,7 +38,8 @@ RealiseRisk
 > • Two looks: a tabloid front page or a printed receipt
 >
 > WHAT YOU NEED
-> • An API key from OpenRouter, OpenAI or Anthropic (Claude). They charge you for its use, and every result shows what it used.
+> • An account at OpenRouter, which you connect by approving RealiseRisk on its site, or an API key from OpenAI or Anthropic (Claude). They charge you for its use, and every result shows what it used.
+> • Or OpenRouter's free models, if you turn them on. They allow about 10 checks a day at most, are slower and make more mistakes. The companies that run them may keep what you check and train their AI on it, so don't use them for anything private.
 > • Nothing else. If you run the free, open-source RealiseRisk backend on your computer, you can also check links to other pages, search the whole web and use other AI providers. The extension doesn't check videos, only the project's web app and mobile app do. The steps are on the project page.
 >
 > YOUR PRIVACY

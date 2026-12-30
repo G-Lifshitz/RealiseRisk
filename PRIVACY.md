@@ -10,7 +10,7 @@ RealiseRisk checks an article, a text or an image when you ask it to. This page 
 - We, the people who make RealiseRisk, never receive your API keys, the pages you check or your results.
 - There are no accounts, no ads and no tracking. The apps send us no usage data.
 - To check something, RealiseRisk has to send it to the AI provider you choose. To compare claims, it also searches other sources. Both are described below.
-- Before the first check, the apps say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, or turn on the backend in the extension.
+- Before the first check, the apps say where things go. Nothing is sent to an AI provider until you agree. They ask again if you change the provider, and in the extension also if you start using OpenRouter's free models or turn on the backend.
 
 ## When the extension looks at a page
 
@@ -53,9 +53,13 @@ The backend keeps nothing on disk. It uses temporary files in two cases and dele
 - in the web app and the mobile app, the sound of a video you check
 - for each claim that is looked up: the claim, search words, and passages from the pages that were found
 
+If you choose OpenRouter's free models, each request goes to a company that OpenRouter picks. OpenRouter allows such companies to keep what they get and to train their models on it. The extension never uses free models unless you turn them on.
+
 If you choose OpenRouter, it passes requests on to the company that runs the model, and web searches go to a search company called Exa.
 
 What a provider does with this, and how long it keeps it, is set by its own terms and your account settings. Some use what you send to train their models, most often on free plans. Read your provider's terms before you check anything private.
+
+**OpenRouter, when you press "Connect with OpenRouter".** Chrome opens a window with OpenRouter's own site, where you sign in or make an account. We don't see your password or what you do there. OpenRouter learns the name RealiseRisk, the address of the extension and the spending limit we suggest. If you approve, the extension gets an API key and keeps it like one that you pasted. If you don't, nothing changes. You can delete the key in Settings and, to end it for good, on [OpenRouter's site](https://openrouter.ai/settings/keys).
 
 **Search services and websites.** Up to three claims per check are looked up. You can turn this off in Settings, and still look up a claim yourself by pressing its button. Then these are sent, by the backend or, without it, by the extension:
 

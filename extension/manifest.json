@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "description": "Marks the claims on the page you're reading and shows what other sources say, with quotes and links. You decide what to believe.",
   "minimum_chrome_version": "123",
-  "permissions": ["activeTab", "contextMenus", "offscreen", "scripting", "sidePanel", "storage"],
+  "permissions": ["activeTab", "contextMenus", "identity", "offscreen", "scripting", "sidePanel", "storage"],
   "optional_host_permissions": ["http://127.0.0.1:8000/*"],
   "action": {
     "default_title": "Check this page with RealiseRisk",

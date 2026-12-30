@@ -6,6 +6,7 @@ import { costOf } from './prices.js';
 const TIMEOUT_MS = 180_000;
 const RETRY_S = 2;
 const MAX_RETRY_S = 20;
+const LONG_WAIT_S = 600; // only the daily limit of OpenRouter's free models takes longer than this
 // Half for the answer and half for thinking, which counts too.
 const MAX_TOKENS = 16_000;
 
@@ -249,6 +250,10 @@ function errorFor(name, status, body, hasImage) {
   if (status === 403) {
     return error('invalid_key', `This API key is not allowed to do that on ${name}. Check its permissions and region.`);
   }
+  if (status === 404 && text.includes('data policy')) {
+    return error('model_not_found', `Your privacy settings at ${name} rule out every company that runs this model. `
+      + 'Change them on its website, or pick another model in Settings.');
+  }
   if (status === 404 || ([400, 422].includes(status) && has(NO_MODEL))) {
     return error('model_not_found', `${name} does not offer this model to your key. Pick another one in Settings.`);
   }
@@ -364,10 +369,15 @@ async function send(provider, key, request, options) {
     // OpenAI doesn't let browsers read these two headers.
     if (isRetry || !isBusy || res.headers.get('x-should-retry') === 'false') throw failure;
     const asked = Number.parseFloat(res.headers.get('retry-after'));
-    const seconds = asked >= 0 ? asked : RETRY_S;
+    const free = Number(res.headers.get('x-ratelimit-reset')); // from OpenRouter for its free models, in milliseconds
+    const untilFree = (free - Date.now()) / 1000;
+    const seconds = asked >= 0 ? asked : untilFree > 0 ? untilFree : RETRY_S;
     if (seconds > MAX_RETRY_S) {
       if (failure.code === 'rate_limited') {
-        failure.message = `${provider.name} asks you to wait ${Math.round(seconds)} seconds before trying again.`;
+        failure.message = seconds === untilFree && seconds > LONG_WAIT_S
+          ? `You have used all of today\u2019s free requests on ${provider.name}. There are new ones at `
+            + `${new Date(free).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Until then, pick a paid model in Settings.`
+          : `${provider.name} asks you to wait ${Math.round(seconds)} seconds before trying again.`;
       }
       throw failure;
     }

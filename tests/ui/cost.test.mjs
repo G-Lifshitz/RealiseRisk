@@ -21,6 +21,7 @@ test('one call without a price means tokens, never a made-up price', () => {
 
 test('a local model and an answer from earlier cost nothing', () => {
   assert.deepEqual(costLine([used(0)]), { label: 'AI cost, local model', amount: 'none' });
+  assert.deepEqual(costLine([used(0)], false, 'free model'), { label: 'AI cost, free model', amount: 'none' });
   assert.deepEqual(costLine([saved, saved]), { label: 'AI cost, saved check', amount: 'none' });
   assert.deepEqual(costLine([saved, used(0.07)]), { label: 'Estimated AI cost', amount: '$0.07' });
 });

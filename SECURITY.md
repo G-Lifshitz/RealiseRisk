@@ -13,6 +13,11 @@ If you posted a key by accident, delete it at the provider first. Removing it fr
   - Chrome extension: in extension storage that websites and content scripts can't read. You can choose to have it forgotten when Chrome closes. Chrome does not encrypt this storage.
   - Mobile app: in the iOS Keychain or Android's encrypted storage.
 - **Without the backend:** the extension sends the key over HTTPS to the provider it belongs to, in a request header, and nowhere else. It never follows a redirect with it. The key is not in a URL, a log, a saved result or anything a web page can see. A program that happens to run where the backend would be doesn't get it either, because the extension only goes there after you turn the backend on in Settings and allow it when Chrome asks.
+- **Connecting OpenRouter:** the extension uses [OpenRouter's sign-in with PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth), in a window that Chrome opens for it.
+  - Every attempt has a new random verifier and state. OpenRouter gets only the SHA-256 of the verifier (S256), and what comes back counts only with the state of that attempt.
+  - The address that comes back holds a code, which Chrome gives to the extension without loading a page. Nobody can turn the code into a key without the verifier. That stays in memory and is sent once, over HTTPS, to swap the code for the key.
+  - The key is saved in one step at the end. If you cancel or something fails, the settings stay as they were. If the panel is closed at the very last moment, OpenRouter may have made a key that RealiseRisk doesn't have. You can delete it there.
+  - OpenRouter advises web apps not to keep keys in the browser, because every script of their site can read them. Extension storage is closed to websites, but it isn't encrypted. A spending limit on the key keeps the damage small if it ever leaks, so we suggest one.
 - **On the way to the backend:** apps send the key in the `X-AI-Key` header, never in a URL or a request body. This is plain HTTP, meant for a backend on the same computer. Put HTTPS in front of it for anything else.
 - **In the backend:** a key is used for that one request. It is not stored, logged or cached. Error messages are written by RealiseRisk, because providers sometimes repeat part of a key in theirs.
 - **Hosted demo:** it has no backend and does not accept keys.
@@ -47,7 +52,7 @@ When you check a link, the backend opens that link too, in the same way and up t
 
 When you check the page you are on, the Chrome extension reads that page itself, or sends it to the backend if you use one, so pages behind a login work too. It does this only after you press "Check this story" or "Get the receipts", or "Check this link" with the address of that page. It leaves out anything typed into form fields, and scripts, except for data about the author and date. No script of a page runs in the extension. The page's text then goes to the AI provider you chose, so don't check pages with private information you wouldn't paste there yourself.
 
-Before the first check, the apps name the AI provider and what it will get, and send nothing until you agree. They ask again when the provider changes, or when you turn on the backend in the extension.
+Before the first check, the apps name the AI provider and what it will get, and send nothing until you agree. They ask again if you change the provider, and in the extension also if you start using OpenRouter's free models or turn on the backend.
 
 Images from the right-click menu can be on a site that keeps extensions out. The backend, if you use one, then opens the image with the same limits as other pages, up to 20 MB, and returns it as a download that a browser won't run.
 

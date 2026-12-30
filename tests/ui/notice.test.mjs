@@ -53,6 +53,14 @@ test('it only names videos where they can be checked', () => {
   assert.match(extension, /the text of a page or link, text you paste, or an image\./);
 });
 
+test('free models are said to keep what they get, and are another receiver', () => {
+  const [paid, free] = [receiver('openai'), { ...receiver('openai'), isFree: true }];
+  assert.match(words(free), /may keep what you check and train their AI on it/);
+  assert.doesNotMatch(words(paid), /train their AI/);
+  assert.notEqual(receiverKey(free), receiverKey(paid));
+  assert.equal(receiverKey({ ...paid, isFree: undefined }), receiverKey(paid)); // so nobody is asked again without a reason
+});
+
 test('another receiver has another key, another model does not', () => {
   const key = (...of) => receiverKey(receiver(...of));
   assert.equal(key('openai'), key('openai', { model: 'gpt-x' }));

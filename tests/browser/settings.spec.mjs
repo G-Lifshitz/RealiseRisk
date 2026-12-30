@@ -22,7 +22,7 @@ test('tests a key and offers the models it can use', async ({ open }) => {
   await settings.getByLabel('API key').fill(KEYS.works);
   await settings.getByRole('button', { name: 'Test key' }).click();
   await expect(settings.getByText('Works. 2 models to choose from.')).toBeVisible();
-  await settings.getByLabel('Model').selectOption('stand-in-model');
+  await settings.getByRole('combobox', { name: 'Model' }).selectOption('stand-in-model');
   await expect(settings.getByText('Saved.')).toBeVisible();
 });
 

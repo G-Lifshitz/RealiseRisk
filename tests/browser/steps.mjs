@@ -17,6 +17,7 @@ export const headlineOf = page => page.locator('.verdict h1');
 export async function openSettings(page) {
   await button(page, 'Settings').click();
   await expect(settingsOf(page).getByRole('radio', { name: 'OpenAI', exact: true })).toBeVisible();
+  await expect(settingsOf(page).locator('[name=provider]:checked')).toHaveCount(1); // its fields are there too
 }
 
 /**
@@ -36,7 +37,14 @@ export async function saveKey(page, key) {
   await closeSettings(page);
 }
 
+/** Without a key for OpenRouter, the extension offers to connect first. */
+async function showKeyField(page) {
+  const paste = settingsOf(page).getByRole('button', { name: 'Paste a key instead' });
+  if (await paste.isVisible()) await paste.click();
+}
+
 export async function enterKey(page, key) {
+  await showKeyField(page);
   const field = settingsOf(page).getByLabel('API key');
   await field.fill(key);
   await field.press('Tab');

@@ -28,14 +28,15 @@ export function receiverOf({ default_provider: byDefault, providers }, { provide
   return named(info.custom_base_url ? `the AI server at ${host || 'the address in Settings'}` : info.name, 'company');
 }
 
-/** Tells one receiver from another, to ask again when it changes. */
-export const receiverKey = ({ id, host, where }) => [id, where, host].join(' ');
+/** Tells one receiver from another, to ask again when it changes. isFree: see noticeFor. */
+export const receiverKey = ({ id, host, where, isFree = false }) => [id, where, host, ...(isFree ? ['free'] : [])].join(' ');
 
 /**
  * The words of the notice: { title, lines, yes }. `readsPages` is true where the page you are on can be checked, and
- * `isDirect` where that, a text or an image is all that can be. `videos` is false where videos can't be checked.
+ * `isDirect` where that, a text or an image is all that can be. `videos` is false where videos can't be checked. `isFree` is
+ * true for OpenRouter's free models.
  */
-export function noticeFor({ name, where }, { lookUp, readsPages, isDirect = false, videos = true }) {
+export function noticeFor({ name, where, isFree = false }, { lookUp, readsPages, isDirect = false, videos = true }) {
   const searches = isDirect ? 'Wikipedia and, for health and science, to Europe PMC' : 'Wikipedia and other search services';
   const words = `Search words from its claims still go to ${searches}. You can turn that off in Settings.`;
   const pages = isDirect ? 'the text of a page' : 'the text of a page or link';
@@ -50,6 +51,8 @@ export function noticeFor({ name, where }, { lookUp, readsPages, isDirect = fals
     title: `This goes to ${name}`,
     lines: [
       `RealiseRisk sends what you check to ${name}: ${pages}, text you paste, ${!isDirect && videos ? 'an image, or a video\u2019s sound' : 'or an image'}.`,
+      ...(isFree ? ['You chose its free models. The companies that run them may keep what you check and train their AI on it, so don\u2019t '
+        + 'check anything private.'] : []),
       ...(readsPages ? ['On a page where you are logged in, that includes what only you can see.'] : []),
       ...(where === 'own server' ? ['Where it goes from there depends on how that server is set up.'] : []),
       ...(lookUp ? [words.replace('still go', 'go')] : []),

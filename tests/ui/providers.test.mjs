@@ -384,6 +384,7 @@ const ERRORS = [
   [404, { message: 'not here' }, 'model_not_found', /Pick another one/],
   [413, { message: 'big' }, 'unsupported', /shorter/],
   [408, {}, 'timeout', /Try again/],
+  [404, { message: 'No endpoints found matching your data policy' }, 'model_not_found', /privacy settings at/],
   [429, { message: 'slow down' }, 'rate_limited', /Try again in a minute/],
   [500, { message: 'oops' }, 'provider_unavailable', /Try again later/],
   [529, { type: 'overloaded_error' }, 'provider_unavailable', /Try again later/],
@@ -413,6 +414,17 @@ test('pointless retries are skipped', async () => {
     const error = await failure(run('openai'));
     assert.equal(sent.length, 1);
     if (headers['Retry-After']) assert.match(error.message, /wait 300 seconds/);
+  }
+});
+
+test('OpenRouter says when there are free requests again', async () => {
+  for (const [seconds, message] of [[45, /asks you to wait 4[45] seconds/], [3 * 3600, /used all of today\u2019s free requests.*new ones at \d\d:\d\d/]]) {
+    sent = [];
+    reply({}, { status: 429, headers: { 'X-RateLimit-Reset': String(Date.now() + seconds * 1000) } });
+    const error = await failure(run('openrouter'));
+    assert.equal(error.code, 'rate_limited');
+    assert.match(error.message, message);
+    assert.equal(sent.length, 1);
   }
 });
 

@@ -44,8 +44,8 @@ const siteOf = url => new URL(url).hostname.replace(/^www\./, '');
  *   access to it, and with isClosed we can't get it. Leave it out where there is no such page.
  * shortcuts: { text: { label, get, empty } } to fill a field from the current page.
  * forget(): called when a check is stopped or its result is left.
- * Returns { fill(kind, value, from), warn(message), setCurrent(current), resume(check) }. `from` is the address of the page
- *   a text was selected on. resume shows a check that was started before, and calls analyze with isResumed.
+ * Returns { fill(kind, value, from), warn(message), trySample(sample), setCurrent(current), resume(check) }. `from` is the
+ *   address of the page a text was selected on. resume shows a check that was started before, and calls analyze with isResumed.
  */
 export function mountProof(root, { analyze, lookUp, settings, samples = [], shortcuts = {}, current = null, forget }) {
   const $ = {};
@@ -669,7 +669,7 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     $.again.hidden = $.foot.hidden = false;
     $.foot.replaceChildren(el('p', { class: 'end' }, link(isDemo ? 'Try another sample' : 'Check something else', () => back())));
     showFacts();
-    $.headline.focus({ preventScroll: true });
+    if (self === top) $.headline.focus({ preventScroll: true }); // on the landing page, the reader is somewhere else
     lookUpClaims();
   }
 
@@ -832,5 +832,5 @@ export function mountProof(root, { analyze, lookUp, settings, samples = [], shor
     fitText();
     fitTitle();
   });
-  return { fill, warn, setCurrent, resume };
+  return { fill, warn, trySample, setCurrent, resume };
 }

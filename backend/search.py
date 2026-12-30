@@ -23,6 +23,7 @@ _WIKIPEDIA = "https://en.wikipedia.org/w/api.php"
 _EUROPE_PMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
 _SERPAPI = "https://serpapi.com/search.json"
 _RESEARCH_TOPICS = ("public_health", "science", "climate")
+_JSON_HEADERS = {**HEADERS, "Accept": "application/json"}  # Europe PMC refuses a request that only accepts web pages
 
 RETRY_DELAY_S = 1.5
 SEARCH_FAILED = "This search failed: "  # how a limit starts
@@ -47,7 +48,7 @@ class Found:
 
 
 async def _get(url: str, params: Dict[str, Any]) -> Dict[str, Any]:
-    async with httpx.AsyncClient(timeout=10.0, verify=SSL_CTX, headers=HEADERS, transport=transport) as http:
+    async with httpx.AsyncClient(timeout=10.0, verify=SSL_CTX, headers=_JSON_HEADERS, transport=transport) as http:
         response = await http.get(url, params=params)
         response.raise_for_status()
         return response.json()

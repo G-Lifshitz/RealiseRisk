@@ -71,7 +71,8 @@ def web(monkeypatch):
         if isinstance(answer, Exception):
             raise answer
         if isinstance(answer, dict):
-            return httpx.Response(200, json=answer)
+            # Europe PMC refuses requests that don't accept JSON.
+            return httpx.Response(200, json=answer) if "json" in request.headers["accept"] else httpx.Response(406)
         return httpx.Response(200, html=answer) if isinstance(answer, str) else answer
 
     async def addresses(host, port):

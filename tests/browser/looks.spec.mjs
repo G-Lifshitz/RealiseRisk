@@ -1,6 +1,8 @@
 // The two looks, Tabloid and Receipts.
 import { expect, test } from './fixtures.mjs';
-import { button, checkText, expectResult, KEYS, openSettings, saveKey, settingsOf, STORY } from './steps.mjs';
+import {
+  button, checkText, closeSettings, expectResult, KEYS, openSettings, saveKey, settingsOf, STORY,
+} from './steps.mjs';
 
 /** The name is hidden behind a small picture, so people click the label. */
 const pick = (page, look) => settingsOf(page).locator('label', { hasText: look }).click();
@@ -33,7 +35,7 @@ test('checks a text in the Receipts look, and can switch while it waits', async 
   const page = await open();
   await openSettings(page);
   await pick(page, 'Receipts');
-  await page.keyboard.press('Escape');
+  await closeSettings(page, { withEscape: true });
   await saveKey(page, KEYS.slow);
   await checkText(page);
   await expect(page.locator('.printed .piece').first()).toBeVisible(); // comes out of the printer

@@ -1,7 +1,8 @@
 // Nothing is sent before the reader agrees to where it goes.
 import { expect, test } from './fixtures.mjs';
 import {
-  button, checkText, enterText, expectResult, hintOf, KEYS, noticeOf, openSettings, press, saveKey, settingsOf, STORY, STORY_TEXT,
+  button, checkText, closeSettings, enterText, expectResult, hintOf, KEYS, noticeOf, openSettings, press, saveKey,
+  settingsOf, STORY, STORY_TEXT,
 } from './steps.mjs';
 
 const agree = page => noticeOf(page).getByRole('button', { name: 'OK, send it' }).click();
@@ -46,7 +47,7 @@ test('asks again when the provider changes', async ({ open, backend }) => {
   await settingsOf(page).getByLabel('API key').fill('another-key');
   await settingsOf(page).getByLabel('API key').press('Tab');
   await expect(settingsOf(page).getByText('Saved.')).toBeVisible();
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
   await press(page, 'text');
   await expect(noticeOf(page)).toContainText('RealiseRisk sends what you check to Claude');
 
@@ -58,7 +59,7 @@ test('says that a local model keeps it on this computer', async ({ open, backend
   const page = await open();
   await openSettings(page);
   await settingsOf(page).getByRole('radio', { name: /^Ollama/ }).check();
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
   await enterText(page);
   await press(page, 'text');
   await expect(noticeOf(page)).toContainText('stays on your computer');

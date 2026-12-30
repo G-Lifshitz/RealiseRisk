@@ -17,11 +17,21 @@ export async function openSettings(page) {
   await expect(settingsOf(page).getByRole('radio', { name: 'OpenAI', exact: true })).toBeVisible();
 }
 
+/**
+ * Close the settings and wait until they have folded up. Until then everything below them moves, and when a button moves away
+ * between pressing and letting go of the mouse, the browser doesn't count that as a click.
+ */
+export async function closeSettings(page, { withEscape = false } = {}) {
+  if (withEscape) await page.keyboard.press('Escape');
+  else await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await expect(settingsOf(page)).toHaveJSProperty('offsetHeight', 0);
+}
+
 /** Type a key into the settings, as people do, and close them. */
 export async function saveKey(page, key) {
   await openSettings(page);
   await enterKey(page, key);
-  await settingsOf(page).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(page);
 }
 
 export async function enterKey(page, key) {

@@ -2,8 +2,8 @@
 import { clickButton, closePanel, workerOf } from './fixtures.mjs';
 import { expect, test } from './direct.mjs';
 import {
-  button, checkImage, checkLink, checkText, enterKey, expectResult, headlineOf, hintOf, IMAGE, KEYS, noticeOf, openSettings, POSTER,
-  press, saveKey, settingsOf, start, STORY,
+  button, checkImage, checkLink, checkText, closeSettings, enterKey, expectResult, headlineOf, hintOf, IMAGE, KEYS,
+  noticeOf, openSettings, POSTER, press, saveKey, settingsOf, start, STORY,
 } from './steps.mjs';
 
 const LOOKED_UP = '3 claims looked up: 1 disputed, 1 backed, 1 not settled';
@@ -13,7 +13,7 @@ async function useProvider(panel, name, key = KEYS.works) {
   await openSettings(panel);
   await settingsOf(panel).getByRole('radio', { name }).check();
   await enterKey(panel, key);
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
 }
 
 async function openPanel(context, page) {
@@ -138,7 +138,7 @@ test('says what to do without a key and with a wrong one', async ({ open, provid
   await settingsOf(panel).getByLabel('API key').fill(KEYS.refused);
   await settingsOf(panel).getByRole('button', { name: 'Test key' }).click();
   await expect(settingsOf(panel).getByText('OpenRouter did not accept this API key. Check it in Settings.')).toBeVisible();
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
   await start(panel, 'text');
   await expect(hintOf(panel)).toContainText('OpenRouter did not accept this API key. Check it in Settings.');
   expect(await panel.content()).not.toContain(KEYS.refused);
@@ -147,7 +147,7 @@ test('says what to do without a key and with a wrong one', async ({ open, provid
   await settingsOf(panel).getByLabel('API key').fill(KEYS.works);
   await settingsOf(panel).getByRole('button', { name: 'Test key' }).click();
   await expect(settingsOf(panel).getByText('Works. 1 models to choose from.')).toBeVisible();
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
   await start(panel, 'text');
   await expectLookedUp(panel);
   expect(providers.sent.every(({ path }) => !path.includes('key='))).toBe(true);

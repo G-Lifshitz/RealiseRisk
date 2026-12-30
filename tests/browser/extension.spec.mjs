@@ -1,7 +1,8 @@
 // What only the extension does: working with the page it is opened on.
 import { expect, test, workerOf } from './fixtures.mjs';
 import {
-  button, checkText, enterText, expectResult, headlineOf, hintOf, KEYS, openSettings, POSTER, press, saveKey, settingsOf, start, STORY,
+  button, checkText, closeSettings, enterText, expectResult, headlineOf, hintOf, KEYS,
+  openSettings, POSTER, press, saveKey, settingsOf, start, STORY,
 } from './steps.mjs';
 
 test('checks the open page as the reader sees it, without what they typed', async ({ open, context }) => {
@@ -113,7 +114,7 @@ test('turning the backend off gives back the access to it, and a no from Chrome 
   await expect(isOn).not.toBeChecked();
   await expect(settingsOf(panel).locator('.set-provs label')).toHaveCount(3);
   await backend.reset();
-  await settingsOf(panel).getByRole('button', { name: 'Close' }).click();
+  await closeSettings(panel);
   await checkText(panel);
   await expect(hintOf(panel)).toContainText('No AI provider is set up yet.');
   expect(backend.log()).toBe('');

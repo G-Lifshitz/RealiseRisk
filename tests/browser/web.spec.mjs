@@ -1,6 +1,6 @@
 // What only the web app does, and how it fits a phone and a desktop screen.
 import { expect, test } from './fixtures.mjs';
-import { checkText, expectResult, KEYS, openSettings, saveKey, start, STORY } from './steps.mjs';
+import { checkText, closeSettings, expectResult, KEYS, openSettings, saveKey, start, STORY } from './steps.mjs';
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
@@ -9,7 +9,7 @@ test('fits the screen at every step', async ({ open, size }) => {
   expect(await overflow(page), 'Before a check').toBeLessThanOrEqual(0);
   await openSettings(page);
   expect(await overflow(page), 'With the settings open').toBeLessThanOrEqual(0);
-  await page.keyboard.press('Escape');
+  await closeSettings(page, { withEscape: true });
   await saveKey(page, KEYS.works);
   await checkText(page);
   await expectResult(page, STORY, 'high');

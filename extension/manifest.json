@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "RealiseRisk",
   "version": "0.3.0",
-  "description": "Check articles, text and images for misinformation risk and AI-generated content.",
+  "description": "Marks the claims on the page you're reading and shows what other sources say, with quotes and links. You decide what to believe.",
   "minimum_chrome_version": "123",
   "permissions": ["activeTab", "contextMenus", "offscreen", "scripting", "sidePanel", "storage"],
   "optional_host_permissions": ["http://127.0.0.1:8000/*"],
@@ -11,8 +11,7 @@
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
+      "48": "icons/icon48.png"
     }
   },
   "background": {

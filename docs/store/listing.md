@@ -1,6 +1,6 @@
 # Store listing
 
-Text for the Chrome Web Store. It describes version 0.3.0, which works without the backend.
+Text for the Chrome Web Store. It describes version 0.3.0, which works without the backend. Checked against the store's [policies](https://developer.chrome.com/docs/webstore/program-policies/policies) on 30 December 2026.
 
 ## Name
 
@@ -8,7 +8,7 @@ RealiseRisk
 
 ## Summary
 
-At most 132 characters. The store takes it from `description` in `extension/manifest.json`, so it has to be changed there.
+[At most 132 characters](https://developer.chrome.com/docs/extensions/reference/manifest/description). The store takes it from `description` in `extension/manifest.json`. A test checks that both are the same.
 
 > Marks the claims on the page you're reading and shows what other sources say, with quotes and links. You decide what to believe.
 
@@ -47,6 +47,8 @@ At most 132 characters. The store takes it from `description` in `extension/mani
 > GOOD TO KNOW
 > AI makes mistakes, and so do sources. A claim without a source is not false, and a claim with sources is not proven. Open the quotes before you rely on them. This is not medical, legal or financial advice.
 >
+> The article, the sources and the AI's answers in the pictures are made up.
+>
 > RealiseRisk is open source under the MIT license.
 
 ## Links
@@ -69,11 +71,21 @@ Upload them in this order. All are 1280 x 800, the size the store prefers, and f
 | `screenshots/4-receipts-result.png` | The same result in the Receipts look |
 | `screenshots/5-receipts-marks.png` | The marks on the text |
 
-The article, the newspaper and the sources are invented, and the AI's answers were written for the pictures. The side panel and the backend are the real ones. The pictures are from version 0.2.0 and use the backend, so they show quotes from sites that only it can search. Take new pictures before you submit, and when the panel changes. This takes about 15 seconds, opens no window and needs no API key:
+The article, the newspaper and the sources are invented, and the AI's answers were written for the pictures. The side panel is the real one, without the backend. On its own it looks claims up in Wikipedia and in Europe PMC, so the invented sources are an encyclopedia and a site with medical reviews.
+
+Take new pictures when the panel changes. This takes about 20 seconds, opens no window and needs no API key:
 
 ```bash
-npm install --no-save playwright && npx playwright install --no-shell chromium
-PYTHON=.venv/bin/python node scripts/store_screenshots/shoot.mjs
+(cd tests/browser && npm install && npm run setup)
+node scripts/store_screenshots/shoot.mjs
 ```
 
 Look at every picture before you commit it. The script stops if the look-ups don't find what they should, but it can't tell if something looks wrong.
+
+## Icon and small picture
+
+| File | Where it goes |
+| --- | --- |
+| `extension/icons/icon128.png` | In the zip, for the store and for installing. It is `docs/brand/icon.svg` at 96 x 96 with 16 clear pixels on each side, as the store [asks](https://developer.chrome.com/docs/webstore/images) |
+| `extension/icons/icon16.png`, `icon32.png` and `icon48.png` | In the zip, for Chrome's toolbar and menus. They fill their square, and the two smallest are the simpler `web/icon.svg` |
+| `promo-440x280.png` | Upload it as the small promo tile. It is `docs/brand/promo.svg`. It is optional, but the store shows extensions without one after the others |
